@@ -218,7 +218,7 @@ struct VillageScene: View {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { zoom = abs(to - 1) < 0.08 ? 1 : to }   // 거의 제자리면 딱 맞춘다
                 S.tick(to < 1 ? 2 : 6); Haptic.buzz(4)
             })
-        .onChange(of: stage) { new in
+        .onChange(of: stage) { _, new in
             zoom = 1
             guard new > from || grewAt != .distantPast else { from = new; return }
             if grewAt != .distantPast { from = max(from, new - 1) }
@@ -563,7 +563,7 @@ struct ConcertScene: View {
         }
         .ignoresSafeArea()
         .onAppear { band.play(active) }
-        .onChange(of: active) { band.play($0) }
+        .onChange(of: active) { _, new in band.play(new) }
         .onDisappear { band.play(false) }
     }
 

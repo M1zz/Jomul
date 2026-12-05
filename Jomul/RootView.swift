@@ -206,10 +206,10 @@ struct RootView: View {
                 withAnimation(.easeInOut(duration: 1.2)) { faded = true }
             }
         }
-        .onChange(of: isOpen) { _ in reveal(); tuneIn() }
-        .onChange(of: placeOpen) { _ in reveal(); tuneIn() }
-        .onChange(of: page) { _ in reveal(); tuneIn() }
-        .onChange(of: world.stage) { _ in reveal() }
+        .onChange(of: isOpen) { reveal(); tuneIn() }
+        .onChange(of: placeOpen) { reveal(); tuneIn() }
+        .onChange(of: page) { reveal(); tuneIn() }
+        .onChange(of: world.stage) { reveal() }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .onAppear {
             S.muted = muted

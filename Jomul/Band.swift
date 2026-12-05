@@ -140,7 +140,7 @@ struct BandChip: View {
         }
         .ignoresSafeArea()
         .onDisappear { band.stop() }
-        .onChange(of: phase) { if $0 != .active { band.stop() } }
+        .onChange(of: phase) { _, new in if new != .active { band.stop() } }
     }
 }
 
