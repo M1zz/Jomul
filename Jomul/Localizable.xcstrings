@@ -3698,6 +3698,106 @@
           }
         }
       }
+    },
+    "차 마시기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tea Party"
+          }
+        }
+      }
+    },
+    "주전자로 차를 따라 손님에게 대접해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour tea from the pot and serve your guests."
+          }
+        }
+      }
+    },
+    "가게 놀이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shop Checkout"
+          }
+        }
+      }
+    },
+    "물건을 찍고 계산해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan the groceries and ring them up."
+          }
+        }
+      }
+    },
+    "팬케이크 요리": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pancake Kitchen"
+          }
+        }
+      }
+    },
+    "반죽을 붓고 휙 뒤집어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour the batter and flip the pancake."
+          }
+        }
+      }
+    },
+    "생일 케이크": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birthday Cake"
+          }
+        }
+      }
+    },
+    "케이크를 꾸미고 촛불을 켜요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decorate the cake and light the candles."
+          }
+        }
+      }
+    },
+    "아기 인형 돌보기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby Doll Care"
+          }
+        }
+      }
+    },
+    "아기 곰을 먹이고 재워요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feed the baby bear and rock it to sleep."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
