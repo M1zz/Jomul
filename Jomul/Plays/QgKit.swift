@@ -43,7 +43,7 @@ enum Qg {
         let s = min(W, H, 700)
         for i in 0..<9 {                                        // 햇빛 든 자리와 그늘진 자리
             let x = rnd(i, 0.618) * (W + 200) - 100, y = top + rnd(i, 0.371) * (H - top + 60)
-            ctx.fill(ellipsePath(x, y, s * (0.2 + rnd(i, 0.27) * 0.16), s * (0.06 + rnd(i, 0.71) * 0.05)), with: .color(i % 3 == 0 ? Color(hex: 0x4aa888, opacity: 0.1) : .white.opacity(0.1)))
+            ctx.fill(ellipsePath(x, y, s * (0.2 + rnd(i, 0.27) * 0.16), s * (0.06 + rnd(i, 0.71) * 0.05)), with: .color(i % 3 == 0 ? Color(hex: 0x4aa888, opacity: 0.06) : .white.opacity(0.1)))
         }
         let k = clamp(s * 0.045, 14, 24)
         for i in 0..<tufts {
@@ -81,7 +81,7 @@ enum Qg {
             q.r(-0.5, -0.06, 1.0, 0.06, 0, .black.opacity(0.08))
         }
         if smoke {
-            for i in 0..<3 { let f = (t * 0.25 + Double(i) / 3).truncatingRemainder(dividingBy: 1); d.e(0.28 + sin(f * 5 + Double(i)) * 0.05, -1.5 - f * 0.5, 0.05 + f * 0.07, 0.05 + f * 0.07, .white.opacity(0.6 * (1 - f))) }
+            for i in 0..<3 { let f = (t * 0.25 + Double(i) / 3).truncatingRemainder(dividingBy: 1); d.e(0.28 + sin(f * 5 + Double(i)) * 0.03, -1.5 - f * 0.26, 0.035 + f * 0.035, 0.035 + f * 0.035, .white.opacity(0.7 * (1 - f))) }
         }
     }
     /// 굵은 점으로 이어진 길(가는 점선 대신 통통한 알들)
