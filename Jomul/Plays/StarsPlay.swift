@@ -193,7 +193,7 @@ final class StarsPlay: ToyModel {
             ctx.thing(.tent, W * 0.3, gy - 6, k: k * 1.3, t: T, on: true); Qd.glow(ctx, W * 0.3, gy - k * 0.6, k * 1.6, Qd.C(0xffe08a), 0.3)
             ctx.thing(.fire, W * 0.66, gy + 4, k: k * 0.7, t: T); Qd.glow(ctx, W * 0.66, gy - k * 0.5, k * 2.2, Qd.C(0xf5a03a), 0.3 + 0.05 * sin(T * 9))
             ctx.thing(.bear, W * 0.74, gy + 2 - jh.up * k * 0.4, k: k * 0.95, t: T, flip: false, sx: jh.sx, sy: jh.sy)
-        } else { ctx.thing(.bear, W * 0.27, gy + 2 - jh.up * k * 0.4, k: k * 0.85, t: T, flip: true, sx: jh.sx, sy: jh.sy) }
+        } else { ctx.thing(.bear, W * 0.33, gy + 2 - jh.up * k * 0.4, k: k * 0.85, t: T, flip: true, sx: jh.sx, sy: jh.sy) }
     }
 }
 
