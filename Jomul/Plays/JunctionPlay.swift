@@ -293,7 +293,14 @@ final class JunctionPlay: ToyModel {
                     d.r(-0.02, -0.27, 0.62, 0.54, 0.26, Qb.dark(hex, 0.14)); d.r(0.0, -0.25, 0.56, 0.16, 0.08, .white.opacity(0.2))
                     d.e(0.4, 0, 0.17, 0.17, Color(hex: 0xf5c93a)); d.e(0.4, 0, 0.09, 0.09, Color(hex: 0x3a4055)); d.e(0.1, 0, 0.09, 0.09, Color(hex: 0xf5c93a))
                     d.r(-0.64, -0.34, 0.52, 0.68, 0.14, Color(hex: 0x4fa3dc)); d.r(-0.6, -0.3, 0.44, 0.2, 0.08, .white.opacity(0.28))
-                    for sg in [-1.0, 1.0] { d.e(0.63, sg * 0.2, 0.06, 0.07, Color(hex: 0xfff3b8)) }
+                    // 얼굴(선로 놀이의 기관차와 같은 생김새): 크림색 앞 범퍼에 깜빡이는 두 눈과 볼
+                    d.r(0.47, -0.31, 0.21, 0.62, 0.1, Qb.dark(hex, 0.3)); d.r(0.45, -0.31, 0.21, 0.62, 0.1, .cream)
+                    let blink = T.truncatingRemainder(dividingBy: 3.3) < 0.12 || toot < 0.25
+                    for sg in [-1.0, 1.0] {
+                        if blink { d.l([(0.56, sg * 0.17 - 0.07), (0.56, sg * 0.17 + 0.07)], .ink, 0.05) }
+                        else { d.e(0.56, sg * 0.17, 0.085, 0.09, .ink); d.e(0.585, sg * 0.17 - 0.03, 0.03, 0.03, .white) }
+                        d.e(0.5, sg * 0.27, 0.035, 0.03, Color(hex: 0xf2a0a0, opacity: 0.7))
+                    }
                 } else {
                     for sg in [-1.0, 1.0] { d.r(-0.14, sg * 0.4 - 0.08, 0.28, 0.16, 0.06, Color(hex: 0x3a4055)) }
                     d.r(-0.56, -0.36, 1.12, 0.72, 0.18, body)
@@ -395,7 +402,7 @@ extension Play {
             let q = a - Double(i) * 0.36
             var c2 = g; c2.translateBy(x: 50 + cos(q) * 40, y: 62 + sin(q) * 21 - 2); c2.rotate(by: .radians(atan2(cos(q) * 21, -sin(q) * 40)))
             c2.fill(Path(roundedRect: CGRect(x: -6.5, y: -5, width: 13, height: 10), cornerRadius: 3), with: .color(c))
-            if i == 0 { c2.fill(ellipsePath(3, 0, 2.2, 2.2), with: .color(.mustard)); c2.fill(Path(roundedRect: CGRect(x: -6, y: -4.5, width: 5, height: 9), cornerRadius: 2), with: .color(.sky)) }
+            if i == 0 { c2.fill(ellipsePath(1.5, 0, 1.9, 1.9), with: .color(.mustard)); c2.fill(Path(roundedRect: CGRect(x: 4, y: -4, width: 2.6, height: 8), cornerRadius: 1.2), with: .color(.cream)); for sg in [-1.0, 1.0] { c2.fill(ellipsePath(5.3, sg * 2, 0.9, 0.9), with: .color(.ink)) }; c2.fill(Path(roundedRect: CGRect(x: -6, y: -4.5, width: 5, height: 9), cornerRadius: 2), with: .color(.sky)) }
         }
     }
 }

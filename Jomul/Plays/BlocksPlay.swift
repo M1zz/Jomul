@@ -193,6 +193,25 @@ final class BlocksPlay: ToyModel {
         } else {
             Qb.picture(ctx, CGRect(x: W * 0.82 - u * 0.09, y: shelfY + b * 0.9, width: u * 0.18, height: u * 0.2), 0, T: T)
         }
+        if big {   // 큰 화면: 빈 벽에 허리 판벽과 구름 무늬, 벽 앞에 낮은 장난감장과 화분
+            let wy0 = floorY - b * 2.3
+            ctx.fill(Path(CGRect(x: -BLEED, y: wy0, width: W + BLEED * 2, height: floorY - wy0)), with: .color(.white.opacity(0.32)))
+            var gx = -BLEED + 20.0
+            while gx < W + BLEED { ctx.fill(Path(CGRect(x: gx, y: wy0 + 12, width: 3, height: floorY - wy0 - 12)), with: .color(Qb.c(0x8fa3b8, 0.16))); gx += 74 }
+            ctx.fill(Path(CGRect(x: -BLEED, y: wy0 + 5, width: W + BLEED * 2, height: 4)), with: .color(Qb.c(0x8fa3b8, 0.16)))
+            ctx.fill(Path(roundedRect: CGRect(x: -BLEED, y: wy0 - 6, width: W + BLEED * 2, height: 12), cornerRadius: 6), with: .color(Qb.c(0xfffaf0)))
+            for (fx, fy, fk) in [(0.4, 0.38, 1.0), (0.64, 0.62, 0.75), (0.9, 0.5, 0.9), (0.08, 0.66, 0.7)] { Qe.cloud(ctx, W * fx + sin(T * 0.2 + fx * 9) * 4, shelfY + (wy0 - shelfY) * fy, u * 0.075 * fk, o: 0.55) }
+            let cw = b * 2.7, chh = b * 1.75, cab = CGRect(x: W * (land ? 0.9 : 0.84) - cw / 2, y: floorY - chh, width: cw, height: chh)
+            ctx.fill(ellipsePath(Double(cab.midX), floorY + 3, cw * 0.56, 7), with: .color(.black.opacity(0.08)))
+            Qe.wood(ctx, cab, radius: 12, .beech, under: 0)
+            for j in 0..<2 {
+                let cub = CGRect(x: Double(cab.minX) + 12 + Double(j) * (cw - 12) / 2, y: Double(cab.minY) + 14, width: (cw - 36) / 2, height: chh - 28)
+                ctx.fill(Path(roundedRect: cub, cornerRadius: 8), with: .color(Qb.c(0xb98d5a))); ctx.fill(Path(roundedRect: cub.insetBy(dx: 0, dy: 0).offsetBy(dx: 0, dy: 5), cornerRadius: 8), with: .color(Qb.c(0xc79f6a)))
+                Qb.knick(ctx, j == 0 ? 1 : 3, Double(cub.midX), Double(cub.maxY) - 2, k: (chh - 28) * (j == 0 ? 0.62 : 0.6), T: T)
+            }
+            Qb.knick(ctx, 0, Double(cab.minX) + cw * 0.28, Double(cab.minY), k: b * 0.95, T: T); Qb.knick(ctx, 4, Double(cab.minX) + cw * 0.72, Double(cab.minY), k: b * 0.6, T: T)
+            Qb.plant(ctx, W * (land ? 0.04 : 0.055), floorY, k: b * 1.15, T: T)
+        }
         // 깔개
         Qb.rug(ctx, W / 2, floorY + (H - floorY) * 0.42, min(W * 0.62, b * 5.2), (H - floorY) * 0.36, 0xbfe0d6)
         drawChart(ctx, T)

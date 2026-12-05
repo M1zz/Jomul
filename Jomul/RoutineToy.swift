@@ -35,7 +35,8 @@ final class RoutineModel: ObservableObject, ToyModel {
     private var wide: Bool { W > H }
     private var trayH: Double { clamp(u * 0.2, 84, 130) }
     /// 쟁반은 손이 닿는 폭까지만(아이패드에서 끝에서 끝까지 늘어나지 않게)
-    private var trayW: Double { min(W - 20, 720) }
+    /// (가로로 든 전화에서는 쟁반 오른쪽에 쪽 점을 세로로 세울 자리를 남긴다)
+    private var trayW: Double { min(W - (low ? 76 : 20), 720) }
     /// 놀이 칸의 위·아래 끝. 가로로 든 전화는 홈 손잡이가 왼쪽에 있어 위를 비울 필요가 없고, 낮은 화면을 아껴 쓴다.
     private var low: Bool { wide && H < 500 }
     private var top: Double { low ? 8 : max(H * 0.09, 34) }
@@ -256,9 +257,11 @@ final class RoutineModel: ObservableObject, ToyModel {
         // 지금 몇 번째 일인지
         let n = Act.allCases.count
         for i in 0..<n {
-            let on = i == act.rawValue, x = W / 2 + (Double(i) - Double(n - 1) / 2) * 16
-            ctx.fill(ellipsePath(x, ty - 10, on ? 6.5 : 4.2, on ? 6.5 : 4.2), with: .color(.white.opacity(0.75)))
-            ctx.fill(ellipsePath(x, ty - 10, on ? 5 : 3.2, on ? 5 : 3.2), with: .color(on ? Color.coral : .ink.opacity(0.35)))
+            // 가로로 든 전화는 쟁반 위가 곧 그림(접시·욕조 발)이라, 점을 쟁반 오른쪽 옆에 세로로 세운다
+            let on = i == act.rawValue, off = Double(i) - Double(n - 1) / 2
+            let x = low ? tx + trayW + (W - tx - trayW) / 2 : W / 2 + off * 16, y = low ? H - trayH / 2 - 2 + off * min(8.6, (trayH - 14) / Double(n)) : ty - 10, k = low ? 0.82 : 1.0
+            ctx.fill(ellipsePath(x, y, (on ? 6.5 : 4.2) * k, (on ? 6.5 : 4.2) * k), with: .color(.white.opacity(0.75)))
+            ctx.fill(ellipsePath(x, y, (on ? 5 : 3.2) * k, (on ? 5 : 3.2) * k), with: .color(on ? Color.coral : .ink.opacity(0.35)))
         }
 
         // 도구·물건

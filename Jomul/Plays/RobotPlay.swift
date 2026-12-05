@@ -189,9 +189,11 @@ final class RobotPlay: ToyModel {
         ctx.fill(ellipsePath(W / 2, baseY - k * 2.9, k * 3.3, k * 3.5), with: .radialGradient(Gradient(colors: [.white.opacity(on ? 0.55 : 0.32), .white.opacity(0)]), center: CGPoint(x: W / 2, y: baseY - k * 2.9), startRadius: k, endRadius: k * 3.4))
         let side = wide || pad ? min(W / 2 - k * 2.2, q * 5.2) : W * 0.19          // 로봇 양옆 벽의 가운데까지 거리
         let lx = wide || pad ? W / 2 - k * 2.2 - side * 0.5 : W * 0.17, rx = W - lx
-        let top = wide ? H * 0.2 : H * (pad ? 0.17 : 0.14)
+        // 세로 전화기: 벽 소품을 위로 올리고, 맨 윗줄 화살 단추에 닿지 않는 높이에서 끝낸다
+        let narrow = !wide && !pad, limit = narrow ? baseY - 4.2 * k - chev.r * 1.5 - 12 : fy
+        let top = wide ? H * 0.2 : H * (pad ? 0.17 : 0.055)
         // 왼쪽: 구멍판에 걸린 연장
-        let bw = wide || pad ? min(side * 0.74, q * 3.6) : W * 0.27, bh = min(q * 3.9, fy - top - q * 0.9)
+        let bw = wide || pad ? min(side * 0.74, q * 3.6) : W * 0.27, bh = min(q * 3.9, fy - top - q * 0.9, limit - top)
         let board = CGRect(x: lx - bw / 2, y: top, width: bw, height: bh)
         ctx.fill(Path(roundedRect: board.offsetBy(dx: 0, dy: 4), cornerRadius: 12), with: .color(.black.opacity(0.07)))
         ctx.fill(Path(roundedRect: board, cornerRadius: 12), with: .color(Color(hex: 0xf1e2c4)))
@@ -209,7 +211,7 @@ final class RobotPlay: ToyModel {
         let spin = on ? onT * 2.4 : T * 0.12
         gear(ctx, rx - sw * 0.22, sy - q * 0.52, q * 0.42, spin, .mustard); gear(ctx, rx + sw * 0.16, sy - q * 0.4, q * 0.31, -spin * 1.35 + 0.3, .sage)
         if fy - sy > q * 3.3 {
-            let pr = CGRect(x: rx - sw * 0.42, y: sy + q * 0.75, width: sw * 0.84, height: min(q * 2.3, fy - sy - q * 1.5))
+            let pr = CGRect(x: rx - sw * 0.42, y: sy + q * 0.75, width: sw * 0.84, height: min(q * 2.3, fy - sy - q * 1.5, limit - sy - q * 0.75))
             ctx.fill(Path(roundedRect: pr.offsetBy(dx: 0, dy: 3), cornerRadius: 6), with: .color(.black.opacity(0.07)))
             ctx.fill(Path(roundedRect: pr, cornerRadius: 6), with: .color(Color(hex: 0x7fb3d9)))
             let b = ctx.pen(pr.midX, pr.maxY - pr.height * 0.14, k: min(pr.width, pr.height) * 0.2), wh = Color.white.opacity(0.85)

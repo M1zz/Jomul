@@ -190,7 +190,7 @@ final class ButterflyPlay: ToyModel {
         leafShape(ctx, W * 0.56, tw.y - u * 0.035, u * 0.06, -0.6 + sin(T * 1.4) * 0.05, 0x5fbf7a); leafShape(ctx, W * 0.9, tw.y - u * 0.085, u * 0.065, -2.4 + sin(T * 1.2) * 0.05, 0x8fd39a)
         // 지켜보는 달팽이
         let hop = joy < 0.6 ? sin(joy / 0.6 * .pi) * u * 0.03 : 0
-        ctx.thing(.snail, W * 0.84, H * 0.955 - hop, k: clamp(u * 0.065, 30, 44), t: T, a: joy < 1 ? joy : 0)
+        ctx.thing(.snail, W * 0.82, H * 0.955 - hop, k: clamp(u * 0.105, 42, 62), t: T, a: joy < 1 ? joy : 0)
     }
 
     func draw(_ ctx: GraphicsContext) {
@@ -210,10 +210,10 @@ final class ButterflyPlay: ToyModel {
         for j in 0..<max(1, stock) { leafShape(ctx, pile.x + Double(j - 2) * u * 0.035, pile.y - Double(j % 2) * u * 0.02, u * 0.085, -0.5 + Double(j) * 0.35 + sin(T * 1.5 + Double(j)) * 0.03, j % 2 == 0 ? light : green) }
         // 알
         if hasEgg {
-            let wob = eggWob < 0.4 ? sin(eggWob * 45) * 0.2 * (1 - eggWob / 0.4) : sin(T * 2) * 0.04, ek = u * 0.1
-            if stage == 0 { Qe.glow(ctx, egg.x, egg.y, ek * 1.2, .white, t: T, o: 0.7) }
+            let wob = eggWob < 0.4 ? sin(eggWob * 45) * 0.2 * (1 - eggWob / 0.4) : sin(T * 2) * 0.04, ek = clamp(u * 0.17, 58, 96)   // 알은 손끝에 걸리게 큼직하게
+            if stage == 0 { Qe.glow(ctx, egg.x, egg.y + u * 0.045 - ek * 0.55, ek * 1.1, .white, t: T, o: 0.7) }
             let d = ctx.pen(egg.x, egg.y + u * 0.045, k: ek).turned(0, 0, wob), crack = Color(hex: 0x8a7a66)
-            ctx.volume(Qe.box(egg.x, egg.y, ek * 1.2, ek * 1.4)) { l in
+            ctx.volume(Qe.box(egg.x, egg.y + u * 0.045 - ek * 0.55, ek * 1.2, ek * 1.5)) { l in
                 let e = l.pen(egg.x, egg.y + u * 0.045, k: ek).turned(0, 0, wob)
                 Qe.solid(e.g, ellipsePath(0, -0.55 * ek, 0.43 * ek, 0.56 * ek), Color(hex: 0xfdf8ea), under: ek * 0.08, shade: 0.12)
                 e.e(-0.15, -0.8, 0.1, 0.15, .white, -0.3); for (sx, sy) in [(0.1, -0.5), (-0.12, -0.3), (0.2, -0.82)] { e.e(sx, sy, 0.035, 0.035, Color(hex: 0xe6d9bd)) }

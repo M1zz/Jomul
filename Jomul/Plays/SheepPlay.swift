@@ -177,12 +177,31 @@ final class SheepPlay: ToyModel {
             var y = pen.minY + gw; while y < pen.maxY - gw * 0.5 { for x in [pen.minX, pen.maxX] where !(inward.1 == 0 && abs(x - gate.x) < 1 && abs(y - gate.y) < gw * 1.2) { post(l, CGPoint(x: x, y: y)) }; y += gw * 1.1 }
             for q in c { post(l, q) }
             for q in [g0, g1] { post(l, q, Color(hex: 0xc99a62)) }
-            let a = gateA * 1.3, end = CGPoint(x: g0.x + (tan.0 * cos(a) - inward.0 * sin(a)) * gw * 2, y: g0.y + (tan.1 * cos(a) - inward.1 * sin(a)) * gw * 2)
-            var door = Path(); door.move(to: CGPoint(x: g0.x, y: g0.y - rw * 0.9)); door.addLine(to: CGPoint(x: end.x, y: end.y - rw * 0.9))
-            l.stroke(door.offsetBy(dx: 0, dy: rw * 0.5), with: .color(Color(hex: 0xc94e3a)), style: StrokeStyle(lineWidth: rw * 1.1, lineCap: .round))
-            l.stroke(door, with: .color(.coral), style: StrokeStyle(lineWidth: rw * 1.1, lineCap: .round))
-            l.stroke(door.offsetBy(dx: 0, dy: -rw * 0.25), with: .color(.white.opacity(0.3)), style: StrokeStyle(lineWidth: rw * 0.25, lineCap: .round))
-            for j in 0...4 { let f = Double(j) / 4; post(l, CGPoint(x: g0.x + (end.x - g0.x) * f, y: g0.y + (end.y - g0.y) * f + rw * 0.4), j == 0 ? Color(hex: 0xc99a62) : .coral) }
+            // 문: 두 기둥에서 바깥으로 팔 벌리듯 젖혀진 나무 문짝 한 쌍(세로 널 셋, 가로대 둘, 빗장대, 경첩과 고리)
+            let a = gateA * 2.1, gh = rw * 3.1   // 직각을 넘겨 바깥으로 활짝(깔때기 모양으로 양을 맞는다)
+            func bar(_ p0: CGPoint, _ p1: CGPoint, _ w: Double, _ c: UInt32, _ under: UInt32) {
+                var b = Path(); b.move(to: p0); b.addLine(to: p1)
+                l.stroke(b.offsetBy(dx: 0, dy: w * 0.3), with: .color(Color(hex: under)), style: StrokeStyle(lineWidth: w, lineCap: .round))
+                l.stroke(b, with: .color(Color(hex: c)), style: StrokeStyle(lineWidth: w, lineCap: .round))
+                l.stroke(b.offsetBy(dx: 0, dy: -w * 0.22), with: .color(.white.opacity(0.28)), style: StrokeStyle(lineWidth: w * 0.22, lineCap: .round))
+            }
+            for (hinge, sg) in [(g0, 1.0), (g1, -1.0)] {
+                let dx = sg * tan.0 * cos(a) - inward.0 * sin(a), dy = sg * tan.1 * cos(a) - inward.1 * sin(a), len = gw * 0.97
+                func gp(_ f: Double, _ h: Double) -> CGPoint { CGPoint(x: hinge.x + dx * len * f, y: hinge.y + dy * len * f - gh * h) }
+                var sh = Path(); sh.move(to: gp(0.1, 0)); sh.addLine(to: gp(1, 0))
+                l.stroke(sh.offsetBy(dx: rw * 0.35, dy: rw * 0.55), with: .color(.black.opacity(0.1)), style: StrokeStyle(lineWidth: rw * 1.1, lineCap: .round))
+                for j in 0..<3 {
+                    let f = 0.24 + Double(j) * 0.27, w = 0.11
+                    var pk = Path(); pk.move(to: gp(f - w, 0.04)); pk.addLine(to: gp(f - w, 0.9)); pk.addQuadCurve(to: gp(f + w, 0.9), control: gp(f, 1.14)); pk.addLine(to: gp(f + w, 0.04)); pk.closeSubpath()
+                    l.fill(pk.offsetBy(dx: rw * 0.12, dy: rw * 0.14), with: .color(Color(hex: 0xa97a48)))
+                    l.fill(pk, with: .color(Color(hex: j % 2 == 0 ? 0xf2d09a : 0xe8bf82)))
+                }
+                bar(gp(0.04, 0.26), gp(0.99, 0.26), rw * 0.6, 0xd9a868, 0xa97a48); bar(gp(0.04, 0.72), gp(0.99, 0.72), rw * 0.6, 0xd9a868, 0xa97a48)
+                bar(gp(0.1, 0.3), gp(0.92, 0.68), rw * 0.4, 0xc99458, 0x9a6e40)
+                bar(gp(1, 0.04), gp(1, 0.96), rw * 0.72, 0xd9a868, 0xa97a48)
+                for h in [0.26, 0.72] { l.fill(Path(roundedRect: Qe.box(gp(0.06, h).x, gp(0.06, h).y, rw * 0.8, rw * 0.46), cornerRadius: rw * 0.15), with: .color(Color(hex: 0x6b5a4c))) }   // 경첩
+                if sg > 0 { l.stroke(ellipsePath(gp(1, 0.52).x, gp(1, 0.52).y + rw * 0.3, rw * 0.3, rw * 0.36), with: .color(Color(hex: 0x6b5a4c)), lineWidth: max(2.2, rw * 0.2)) }       // 고리
+            }
         }
         let depth = inward.0 == 0 ? pen.height : pen.width, span = (inward.0 == 0 ? pen.width : pen.height) / 5.6
         for i in 0..<5 {                                                                                                // 들어온 수만큼 켜지는 등

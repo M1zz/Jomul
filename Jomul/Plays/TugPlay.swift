@@ -11,12 +11,13 @@ final class TugPlay: ToyModel {
     private var wide: Bool { Qg.wide(W, H) }
     private var pad: Bool { Qe.pad(W, H) }
     private var k: Double { clamp(u * 0.125, 46, 66) }
-    private var range: Double { min(W * 0.1, 96) }
+    /// 줄이 끌려가는 폭. 좁은 화면에서는 끝까지 끌려가도 맨 바깥 동물이 화면 안에 남게 줄인다
+    private var range: Double { max(18, min(W * 0.1, 96, W / 2 - 6 - gap - Double(n - 1) * step - k * 1.15)) }
     private var feet: Double { H * (wide ? 0.62 : 0.6) }
     private var hz: Double { feet - k * 1.7 }                               // 잔디밭이 시작되는 높이
     private var n: Int { W > 640 ? 3 : 2 }
-    private var gap: Double { min(W * 0.2, k * 2.0) }
-    private var step: Double { min(W * 0.15, k * 1.7) }
+    private var gap: Double { min(W * 0.15, k * 2.0) }
+    private var step: Double { min(W * 0.125, k * 1.7) }
     private var padR: Double { clamp(u * 0.13, 44, 72) }                    // 북 단추
     private func padAt(_ side: Int) -> (x: Double, y: Double) {
         let s = side == 0 ? -1.0 : 1.0

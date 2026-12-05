@@ -36,7 +36,7 @@ final class DollsPlay: ToyModel {
     }
     /// 가까이 당겨 보는 정도: 처음엔 인형 하나가 화면 가득, 다 나오면 1
     private var zoomTo: Double {
-        let z0 = clamp(min(W * 0.56 / wid(0), H * 0.46 / base), 1, 2.2)
+        let z0 = clamp(min(W * 0.56 / wid(0), H * 0.46 / base), 1, big ? 1.45 : 2.2)   // 큰 화면에서는 덜 당겨서 인형은 손 크기로, 벽의 창·선반·액자가 함께 보이게
         return phase == 0 ? 1 + (z0 - 1) * (1 - Double(current) / 4) : 1
     }
     private func world(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - W / 2) / zoom.x + W / 2, y: (p.y - floorY) / zoom.x + floorY) }

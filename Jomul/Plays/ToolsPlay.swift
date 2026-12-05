@@ -271,12 +271,17 @@ final class ToolsPlay: ToyModel {
             let nx = Int(board.width / 22), ny = Int(board.height / 22)
             for a in 0..<nx { for b in 0..<ny { l.fill(ellipsePath(board.minX + (Double(a) + 0.5) * board.width / Double(nx), board.minY + (Double(b) + 0.5) * board.height / Double(ny), 2.2, 2.2), with: .color(Color(hex: 0xa48c66, opacity: 0.6))) } }
         }
-        if pad || wide {                                                // 창문
-            let wr = wide ? CGRect(x: W * 0.74, y: H * 0.14, width: min(W * 0.2, 220), height: H * 0.34) : CGRect(x: W * 0.68, y: H * 0.36, width: W * 0.24, height: H * 0.17)
+        do {                                                            // 창문(세로 전화기에서는 공구 판과 작업대 사이 벽을 채우는 넓은 창)
+            let top = board.maxY + 26, wr = wide ? CGRect(x: W * 0.74, y: H * 0.14, width: min(W * 0.2, 220), height: H * 0.34) : (pad ? CGRect(x: W * 0.68, y: H * 0.36, width: W * 0.24, height: H * 0.17) : CGRect(x: W * 0.17, y: top, width: W * 0.66, height: max(60, by - k * 0.72 - top)))
             N2.plank(ctx, wr.insetBy(dx: -8, dy: -8), rad: 10, 0xfbf6ec, thick: 3, grain: 0)
             ctx.fill(Path(roundedRect: wr, cornerRadius: 5), with: .color(Color(hex: 0xbfe3f2)))
             var c = ctx; c.clip(to: Path(roundedRect: wr, cornerRadius: 5))
             c.fill(ellipsePath(wr.midX, wr.maxY + wr.height * 0.2, wr.width * 0.8, wr.height * 0.5), with: .color(Color(hex: 0x9ed6a6)))
+            if !pad, !wide {                                            // 넓은 창밖: 먼 언덕과 나무, 새
+                c.fill(ellipsePath(wr.minX + wr.width * 0.1, wr.maxY + wr.height * 0.12, wr.width * 0.5, wr.height * 0.4), with: .color(Color(hex: 0xb7e2b9)))
+                Qe.tree(c, wr.maxX - wr.width * 0.16, wr.maxY - wr.height * 0.2, wr.height * 0.2, t: T, shadow: false)
+                Fx.flock(c, wr.width, y: wr.minY + wr.height * 0.3, s: 6, t: T, n: 3, speed: 9)
+            }
             c.fill(ellipsePath(wr.minX + wr.width * 0.28, wr.minY + wr.height * 0.3, 14, 14), with: .color(Color(hex: 0xf7d354)))
             for q in [-1.0, 0, 1] { c.fill(ellipsePath(wr.maxX - wr.width * 0.3 + q * 13 + sin(T * 0.3) * 8, wr.minY + wr.height * 0.36 - (q == 0 ? 6 : 0), 12, 9), with: .color(.white)) }
             ctx.fill(Path(CGRect(x: wr.midX - 3, y: wr.minY, width: 6, height: wr.height)), with: .color(Color(hex: 0xfbf6ec)))

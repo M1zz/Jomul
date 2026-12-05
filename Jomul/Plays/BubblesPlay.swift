@@ -152,9 +152,13 @@ final class BubblesPlay: ToyModel {
         let T = clock.T, q = clamp(u * 0.11, 40, 64), pad = Qe.pad(W, H)
         Qe.sky(ctx, W, H, 0xb9e2f5, 0xf0f9fc, to: gy)
         Qe.sun(ctx, W * 0.82, H * (wide ? 0.2 : 0.15), q * 0.6 * (1 + Qe.squash(sunT, amp: 0.1)), t: T)
-        Qe.cloud(ctx, (W * 0.2 + T * 5).truncatingRemainder(dividingBy: W + 300) - 150, H * 0.2, q * 0.7)
-        Qe.cloud(ctx, (W * 0.7 + T * 3.5).truncatingRemainder(dividingBy: W + 300) - 150, H * 0.33, q * 0.48, o: 0.8)
         let far = gy - q * 2.1, midY = gy - q * 0.85
+        // 하늘을 채우는 먼 것들: 지평선 구름 둑, 깊이가 다른 구름, 열기구, 새 떼, 아득한 산
+        Fx.clouds(ctx, W, top: H * (wide ? 0.14 : 0.13), bottom: far - q * (wide ? 1.2 : 2.6), k: q * 0.62, t: T, n: wide ? 5 : 7, seed: 3)
+        Fx.balloon(ctx, W * (wide ? 0.3 : 0.2), H * (wide ? 0.26 : 0.3), q * (pad ? 0.5 : 0.4), t: T)
+        Fx.flock(ctx, W, y: H * (wide ? 0.4 : 0.44), s: q * 0.16, t: T, n: 3)
+        Fx.bank(ctx, W, y: far - q * (wide ? 0.9 : 1.5), k: q * 1.1, t: T, o: 0.6)
+        Qe.hill(ctx, W, H, y: far - q * (wide ? 0.5 : 1.0), amp: q * 0.8, len: W * 0.22, phase: 2.9, Color(hex: 0xd6f0e0))
         Qe.hill(ctx, W, H, y: far, amp: q * 0.6, len: W * 0.3, phase: 0.6, Color(hex: 0xc5ecc9))
         ctx.thing(.house, W * (wide ? 0.6 : 0.66), Qe.hillY(W * (wide ? 0.6 : 0.66), y: far, amp: q * 0.6, len: W * 0.3, phase: 0.6) + q * 0.12, k: q * 0.5, t: T, shadow: false)
         Qe.pine(ctx, W * 0.42, Qe.hillY(W * 0.42, y: far, amp: q * 0.6, len: W * 0.3, phase: 0.6) + 6, q * 0.42, t: T, c: 0x7fcfa0, shadow: false)
