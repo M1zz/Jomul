@@ -14,7 +14,8 @@ final class KitePlay: ToyModel {
     private var u: Double { Qe.unit(W, H) }
     private var wide: Bool { W > H * 1.1 }
     private var fk: Double { clamp(u * 0.105, 38, 60) }
-    private var bearAt: (x: Double, y: Double) { (W * (wide ? 0.16 : 0.22), sy(H * 0.2)) }
+    /// 곰은 높은 언덕 꼭대기에 서 있다: 연이 올라가 땅이 멀어져도 곰은 조금만 내려가 늘 화면 안에 남는다
+    private var bearAt: (x: Double, y: Double) { (W * (wide ? 0.16 : 0.22), H * 0.8 + min(cam * 0.25, H * 0.07)) }
     private var hover: Double { H * (wide ? 0.62 : 0.56) }                 // 산들바람에 떠 있는 높이
     private var sunT = 9.0, pinT = 9.0, shake = 9.0
     // 세상 좌표: x는 화면 그대로, h는 놀이 칸 바닥에서 위로 잰 높이(화면보다 높이 올라간다)
@@ -121,11 +122,18 @@ final class KitePlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, !leaves.isEmpty else { return }
-        let T = clock.T, k = clamp(u * 0.135, 48, 72), q = clamp(u * 0.11, 40, 64)
+        let T = clock.T, k = clamp(u * 0.135, 48, 72), q = clamp(u * 0.11, 40, 64), pad = Qe.pad(W, H)
         // 하늘: 올라갈수록 짙어진다
         let high = clamp(cam / (H * 1.3), 0, 1)
         ctx.fill(Path(Qe.full(W, H)), with: .linearGradient(Gradient(colors: [Color(hex: 0x8fc9ee), Color(hex: 0xbfe3f5), Color(hex: 0xeef8fc)]), startPoint: CGPoint(x: 0, y: -H * 1.3 + cam), endPoint: CGPoint(x: 0, y: H * 0.75 + cam)))
         Qe.sun(ctx, W * 0.84, H * (wide ? 0.2 : 0.15) + cam * 0.25, q * 0.62 * (1 + Qe.squash(sunT, amp: 0.1)), t: T)
+        // 멀리: 지평선 구름 둑, 낮은 구름, 새 떼, 열기구, 다른 아이들의 연
+        Fx.bank(ctx, W, y: sy(H * 0.4), k: q * 1.2, t: T, o: 0.6)
+        Fx.clouds(ctx, W, top: sy(H * 0.9), bottom: sy(H * 0.5), k: q * 0.55, t: T, n: wide ? 4 : 5, seed: 5, o: 0.8)
+        Fx.balloon(ctx, W * (wide ? 0.34 : 0.26), sy(H * 0.86), q * (pad ? 0.5 : 0.4), t: T, c: 0x8fb8e8)
+        Fx.flock(ctx, W, y: sy(H * 0.74), s: q * 0.16, t: T, n: 3, dir: -1)
+        Fx.farKite(ctx, W * (wide ? 0.44 : 0.3), sy(H * 0.66), q * 0.24, t: T, c: Color(hex: 0x8fb8e8), c2: Color(hex: 0x6fa0d8))
+        Fx.farKite(ctx, W * (wide ? 0.72 : 0.9), sy(H * 0.6), q * 0.19, t: T + 2, c: Color(hex: 0xb9a0e0), c2: Color(hex: 0x9a80c8))
         for (i, c) in clouds.enumerated() { Qe.cloud(ctx, c.x, sy(c.h), c.k, o: i % 2 == 0 ? 0.95 : 0.8) }
         var land = ctx
         land.translateBy(x: 0, y: cam)
@@ -137,6 +145,14 @@ final class KitePlay: ToyModel {
         ctx.thing(.pinwheel, W * (wide ? 0.82 : 0.8), sy(H * 0.17), k: u * 0.1 * (1 + Qe.squash(pinT, amp: 0.1)), t: pin)
         // 곰: 연을 올려다보며 줄을 잡고, 세게 당기면 뒤로 버틴다
         let b = bearAt, taut = clamp(hypot(vx, vh) / 300, 0, 1), cheer = bear.joy < 1.1
+        let lift = cam - (b.y - H * 0.8)                                       // 땅이 곰보다 더 멀어진 만큼: 발밑 언덕 꼭대기가 드러난다
+        if lift > 1 {
+            var m = ctx; m.opacity = min(1, lift / (H * 0.06))
+            let mw = max(W * (wide ? 0.34 : 0.62), fk * 5.2), mh = H * 0.5
+            m.fill(ellipsePath(b.x + mw * 0.1, b.y + mh - fk * 0.16, mw, mh), with: .linearGradient(Gradient(colors: [Color(hex: 0x9ddcaa), Color(hex: 0x78c98f)]), startPoint: CGPoint(x: 0, y: b.y - fk * 0.2), endPoint: CGPoint(x: 0, y: H)))
+            m.fill(ellipsePath(b.x + mw * 0.1, b.y + mh - fk * 0.16, mw, mh), with: .linearGradient(Gradient(colors: [.white.opacity(0.22), .white.opacity(0)]), startPoint: CGPoint(x: 0, y: b.y - fk * 0.2), endPoint: CGPoint(x: 0, y: b.y + fk * 0.5)))
+            for (i, dx) in [-1.5, 1.3, 2.3].enumerated() { let tx = b.x + dx * fk, ty = b.y + fk * (0.25 + abs(dx) * 0.16); if i == 1 { Qe.flower(m, tx, ty, q * 0.2, c: .mustard, t: T + wxWind) } else { Qe.tuft(m, tx, ty, q * 0.26, c: Color(hex: 0x66bb80), t: T + wxWind) } }
+        }
         bear.draw(ctx, b.x, b.y, k: fk, armL: cheer ? 2.6 : 0.42 + taut * 0.5, armR: raise, lean: -taut * 0.07)
         for l in leaves {
             var g = ctx; g.translateBy(x: l.x, y: sy(l.h)); g.rotate(by: .radians(l.rot))
