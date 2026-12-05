@@ -64,7 +64,7 @@ final class ShakersPlay: ToyModel {
         hit += dt; jingleT += dt; hopT += dt; joy += dt; idle += dt; dance *= exp(-dt * 1.6)
         guard dt > 0 else { return }
         var dev = CGPoint.zero                                             // 기기를 흔든 가속도(px/s²)
-        if let m = motion.deviceMotion { dev = CGPoint(x: m.userAcceleration.x * 2600, y: -m.userAcceleration.y * 2600) }
+        if let m = motion.deviceMotion { dev = CGPoint(x: m.userAcceleration.x * 4000, y: -m.userAcceleration.y * 4000) }
         let demo = Qi.demo == 1
         // 마라카스: 손가락을 따라가고, 구슬은 머리가 움직이는 반대쪽으로 쏠려 벽에 부딪힌다
         for i in 0..<2 {
