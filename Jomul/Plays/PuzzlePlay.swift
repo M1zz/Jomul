@@ -85,7 +85,7 @@ final class PuzzlePlay: ToyModel {
         if pieces.isEmpty {
             deal(true)
             if N2.demo == 1 { for i in pieces.indices where i != 1 { pieces[i].home = true; let h = homeOf(pieces[i]); pieces[i].x = h.x; pieces[i].y = h.y } }
-            if N2.demo >= 10 { round = N2.demo >= 30 ? 2 : (N2.demo >= 20 ? 1 : 0); pics = Array(0..<6); pic = N2.demo % 10; let g = Self.grids[round]; cols = g.0; rows = g.1
+            if N2.demo >= 10 { round = N2.demo >= 30 ? 2 : (N2.demo >= 20 ? 1 : 0); pics = Array(0..<6); pic = min(5, N2.demo % 10); let g = Self.grids[round]; cols = g.0; rows = g.1
                 pieces = (0..<cols * rows).map { Piece(col: $0 % cols, row: $0 / cols) }; order = Array(pieces.indices); scatter(fly: false)
                 for i in pieces.indices { pieces[i].x = pieces[i].fx * W; pieces[i].y = pieces[i].fy * H; pieces[i].a = pieces[i].restA } }
             if N2.demo == 2 || (10..<20).contains(N2.demo) { for i in pieces.indices { pieces[i].home = true; let h = homeOf(pieces[i]); pieces[i].x = h.x; pieces[i].y = h.y; pieces[i].a = 0 }; doneT = 0.8 }
@@ -336,7 +336,7 @@ final class PuzzlePlay: ToyModel {
     private func tapElse(_ p: CGPoint) {
         let cp = catPt
         if hypot(p.x - cp.x, p.y - (cp.y - 20)) < 50 { catJoy = 0; cat.v = -10; S.mew(); sparks.hearts(cp.x, cp.y - 60, n: 1); Haptic.buzz(6); return }
-        S.wood(PENTA[Int(p.x / max(1, W) * 5) % 10] * 0.5, 0.3); Haptic.buzz(3); sparks.add(0, p.x, p.y, vy: -90, life: 0.5, size: 0.6)
+        S.wood(PENTA[clamp(Int(p.x / max(1, W) * 5), 0, 9)] * 0.5, 0.3); Haptic.buzz(3); sparks.add(0, p.x, p.y, vy: -90, life: 0.5, size: 0.6)
     }
 }
 
