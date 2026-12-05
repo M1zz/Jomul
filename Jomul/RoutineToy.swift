@@ -128,7 +128,7 @@ final class RoutineModel: ObservableObject, ToyModel {
                 let f = [(0.1, 0.62), (0.3, 0.86), (0.5, 0.56), (0.32, 0.36), (0.56, 0.9)][i]
                 let fh = bot - tidyFloor
                 p.hx = W / 2 + (f.0 - 0.5) * tidyW; p.hy = tidyFloor + fh * f.1
-                p.tx = W / 2 + 0.31 * tidyW; p.ty = tidyFloor + fh * 0.42
+                p.tx = min(W / 2 + 0.31 * tidyW, W - boxK * 1.12); p.ty = tidyFloor + fh * 0.42
             } else if !scrubs { p.tx = ax + items[i].1 * R; p.ty = ay + items[i].2 * R }
             p.x = p.hx; p.y = p.hy
             return p
@@ -331,8 +331,9 @@ final class RoutineModel: ObservableObject, ToyModel {
         switch act {
         case .teeth, .face, .hair, .hands:
             let cy = ay + (act == .hands ? 1.12 : 1.3) * R
-            Prop.tiles(ctx, W, wainY: min(cy - R * 0.9, top + (cy - top) * 0.62), toY: cy, step: step)
-            hang(ctx, wallCells(half: R * 1.25, heroTop: ay - frame.up * R, wallBot: cy - R * 0.2), act == .hands ? [3, 2, 1, 0, 5, 4] : act == .hair ? [0, 1, 2, 4, 3, 6] : [1, 2, 0, 3, 5, 4])
+            let wainY = min(cy - R * 0.9, top + (cy - top) * 0.62)
+            Prop.tiles(ctx, W, wainY: wainY, toY: cy, step: step)
+            hang(ctx, wallCells(half: R * 1.25, heroTop: ay - frame.up * R, wallBot: wainY - top > 300 ? wainY - step * 0.3 : cy - R * 0.2), act == .hands ? [3, 2, 1, 0, 5, 4] : act == .hair ? [0, 1, 2, 4, 3, 6] : [1, 2, 0, 3, 5, 4])
         case .bath:
             let fy = ay + 1.55 * R
             Prop.tiles(ctx, W, wainY: top + (fy - top) * 0.42, toY: fy, step: step)
@@ -354,11 +355,12 @@ final class RoutineModel: ObservableObject, ToyModel {
             Prop.dots(ctx, W, y0: -BLEED * 0.3, y1: fy, step: step * 0.9, c: C(0xffffff, 0.6))
             ctx.fill(Path(CGRect(x: -BLEED, y: fy - step * 0.3, width: W + BLEED * 2, height: step * 0.3)), with: .color(.white))
             Prop.planks(ctx, W, H, y: fy, step: step * 0.55, base: C(0xdcb786), line: C(0xc99a62, 0.6))
-            hang(ctx, wallCells(half: R * 1.15, heroTop: ay - frame.up * R, wallBot: fy - step * 0.5), [0, 6, 5, 7, 4, 9])
+            let closet = ax - R * 1.3 > 200, ck = clamp(R * 0.7, 60, 120)
+            hang(ctx, wallCells(half: R * 1.15, heroTop: ay - frame.up * R, wallBot: fy - step * 0.5), closet ? [0, 6, 99, 7, 99, 9] : [0, 6, 5, 7, 4, 9])
             let rw = min(R * 1.6, W * 0.46)
             ctx.fill(ellipsePath(ax, ay, rw, R * 0.34), with: .color(C(0xc94a38))); ctx.fill(ellipsePath(ax, ay - 3, rw, R * 0.33), with: .color(.coral))
             ctx.stroke(ellipsePath(ax, ay - 3, rw * 0.82, R * 0.25), with: .color(.cream), style: StrokeStyle(lineWidth: R * 0.045, dash: [R * 0.12, R * 0.1]))
-            if ax - R * 1.3 > 200 { wardrobe(ctx, ax - R * 1.3 - min(ax - R * 1.3, 420) * 0.5, fy + R * 0.12, clamp(R * 0.7, 60, 120)) }
+            if closet { wardrobe(ctx, max(ck * 1.5 + (low ? 70 : 12), ax - R * 1.3 - min(ax - R * 1.3, 420) * 0.5), fy + R * 0.12, ck) }
         case .tidy:
             let fy = tidyFloor
             ctx.fill(Path(all), with: .color(C(0xd3ebf3)))
@@ -380,7 +382,7 @@ final class RoutineModel: ObservableObject, ToyModel {
             Prop.dots(ctx, W, y0: -BLEED * 0.3, y1: fy, step: step * 0.9, c: C(0xffffff, 0.16))
             ctx.fill(Path(CGRect(x: -BLEED, y: fy - step * 0.3, width: W + BLEED * 2, height: step * 0.3)), with: .color(C(0xdfe2f2)))
             Prop.planks(ctx, W, H, y: fy, step: step * 0.55, base: C(0xb89468), line: C(0x9a7850, 0.6))
-            hang(ctx, wallCells(half: R * 1.7, heroTop: ay - frame.up * R, wallBot: fy - step * 0.4), ax - R * 1.9 > 150 ? [10, 99, 6, 5, 4, 99] : [99, 10])
+            hang(ctx, wallCells(half: R * 1.7, heroTop: ay - frame.up * R, wallBot: fy - step * 0.4), ax - R * 1.9 > 150 ? [10, 6, 5, 99, 4] : [99, 10])
             ctx.fill(ellipsePath(ax, ay + 2.0 * R, R * 2.1, R * 0.42), with: .color(C(0x8a70c0))); ctx.fill(ellipsePath(ax, ay + 2.0 * R - 3, R * 2.1, R * 0.41), with: .color(.plum))
         }
     }
@@ -704,6 +706,10 @@ final class RoutineModel: ObservableObject, ToyModel {
             let p = Pen(g: l, k: R)
             p.e(0, ty + 0.3, 0.78, 0.2, C(0xd8dfe6)); p.e(0, ty + 0.27, 0.78, 0.2, .white); p.e(0, ty + 0.27, 0.56, 0.13, C(0xeef3f6))
             p.g.stroke(p.ellPath(0, ty + 0.27, 0.67, 0.165), with: .color(.sky.opacity(0.55)), lineWidth: R * 0.025)
+            if W / 2 > R * 2.5 {   // 넓은 식탁: 꽃병과 컵도 놓인다
+                Prop.plant(p.moved(-2.05, ty + 0.4, 0.5))
+                p.r(1.85, ty + 0.02, 0.36, 0.42, 0.08, .mustard); p.r(1.85, ty + 0.02, 0.36, 0.1, 0.05, C(0xfff0b8)); p.g.stroke(p.ellPath(2.26, ty + 0.22, 0.1, 0.12), with: .color(.mustard), lineWidth: R * 0.06)
+            }
             let eaten = pieces.filter { $0.done }.count
             for j in 0..<min(eaten * 2, 8) { p.e(-0.3 + Double(j) * 0.09, ty + 0.27 + sin(Double(j) * 2.3) * 0.05, 0.03, 0.02, [C(0xe6b876), C(0xf28a3a), .sage][j % 3]) }
             for s in [-1.0, 1.0] {
