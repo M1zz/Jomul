@@ -142,7 +142,10 @@ final class CapsulePlay: ToyModel {
         var top = Path(); top.addArc(center: CGPoint(x: 0, y: -split * r), radius: r, startAngle: .radians(.pi), endAngle: .radians(0), clockwise: false); top.closeSubpath()
         var bot = Path(); bot.addArc(center: CGPoint(x: 0, y: split * r), radius: r, startAngle: .radians(0), endAngle: .radians(.pi), clockwise: false); bot.closeSubpath()
         g.opacity = 1 - min(1, split * 0.9)
-        g.fill(bot, with: .color(Color(hex: 0xfbf6ec))); g.fill(top, with: .color(col))
+        g.fill(bot, with: .color(Color(hex: 0xf8efdc))); g.fill(top, with: .color(col))
+        var low = Path(); low.addArc(center: CGPoint(x: 0, y: split * r), radius: r, startAngle: .radians(0.35), endAngle: .radians(.pi - 0.35), clockwise: false); low.closeSubpath()
+        g.fill(low, with: .color(Color(hex: 0xd9c7a6, opacity: 0.55)))                       // 아래쪽 그늘: 유리 속에서도 공 하나하나가 읽히게
+        if split < 0.02 { g.stroke(ellipsePath(0, 0, r, r), with: .color(Color(hex: 0x7a6650, opacity: 0.32)), lineWidth: max(1, r * 0.07)) }
         g.fill(Path(roundedRect: CGRect(x: -r, y: -split * r - r * 0.09, width: r * 2, height: r * 0.18), cornerRadius: r * 0.06), with: .color(shade(Self.caps[c % 6], -0.15)))
         g.fill(ellipsePath(-r * 0.36, -split * r - r * 0.5, r * 0.26, r * 0.15, -0.6), with: .color(.white.opacity(0.6)))
     }
