@@ -19,7 +19,7 @@ final class WhoSoundPlay: ToyModel {
     private var wide: Bool { W > H * 1.15 && !big }                                                  // 낮고 넓은 화면(전화 가로)
     private var u: Double { Qc.unit(W, H) }
     private var nc: Int { big ? 4 : 3 }                                                              // 넓은 화면에서는 그림패가 넷
-    private var bk: Double { wide ? min(W * 0.17, H * 0.33) : min(W * 0.3, H * 0.2, 185) }           // 헛간 크기 단위
+    private var bk: Double { wide ? min(W * 0.17, H * 0.33) : min(W * 0.27, H * 0.2, 185) }           // 헛간 크기 단위
     private var barn: CGPoint { wide ? CGPoint(x: W * 0.3, y: H * 0.84) : CGPoint(x: W / 2, y: H * (big ? 0.57 : 0.6)) }   // 헛간 발밑
     private var hz: Double { barn.y - bk * 0.55 }                                                    // 땅이 시작되는 높이
     private var cs: Double { wide ? min(W * 0.135, H * 0.36, 150) : min(W * 0.27, H * 0.19, 124) }   // 그림패 한 변
@@ -29,13 +29,14 @@ final class WhoSoundPlay: ToyModel {
         return CGPoint(x: W / 2 + (Double(i) - Double(nc - 1) / 2) * gap, y: H * (big ? 0.82 : 0.845))
     }
     private var sunAt: CGPoint { CGPoint(x: wide ? W * 0.9 : W * 0.82, y: H * (wide ? 0.2 : 0.17)) }
-    private var hayAt: CGPoint { CGPoint(x: barn.x - bk * (wide ? 1.75 : 1.5), y: barn.y + bk * 0.12) }
-    private var flowerAt: CGPoint { CGPoint(x: barn.x + bk * (wide ? 1.55 : 1.42), y: barn.y + bk * 0.14) }
+    private var hayAt: CGPoint { CGPoint(x: barn.x - bk * (big ? 1.75 : (wide ? 1.5 : 1.32)), y: barn.y + bk * (big ? 0.12 : (wide ? 0.06 : 0.3))) }
+    private var flowerAt: CGPoint { wide ? CGPoint(x: W * 0.485, y: H * 0.97) : CGPoint(x: barn.x + bk * (big ? 1.55 : 1.36), y: barn.y + bk * (big ? 0.14 : 0.32)) }
+    private var fk: Double { big ? bk : bk * (wide ? 0.62 : 0.8) }                                           // 해바라기·건초 크기
 
     /// 넓은 화면의 마당 식구들: 나무·풍차·연못·양·병아리
     private func layProps() {
         props = QcProps(); laidFor = CGSize(width: W, height: H)
-        guard big else { return }
+        guard big else { if !wide { props.add(.windmill, W * 0.14, hz + 6, min(38, bk * 0.36)) }; return }
         let y = hz, k = bk
         props.add(.windmill, W * 0.84, y + k * 0.12, 62)
         props.add(.tree, W * 0.1, y + k * 0.5, 104)
@@ -157,7 +158,7 @@ final class WhoSoundPlay: ToyModel {
         Qc.sun(ctx, s.x, s.y, u * 0.062 * sp, t: T + (sunPop < 1.2 ? (1.2 - sunPop) * 6 : 0))
         for i in 0..<(big ? 5 : 3) {
             let span = W + 360, x = (T * (7 + Double(i) * 4) + Double(i) * span * 0.37).truncatingRemainder(dividingBy: span) - 180
-            Qc.cloud(ctx, x, H * (0.13 + 0.07 * Double(i % 3) + 0.03 * Double(i / 3)) + (wide ? 0 : H * 0.02), u * (0.05 - 0.008 * Double(i % 3)), 0.9)
+            Qc.cloud(ctx, x, H * (0.13 + 0.07 * Double(i % 3) + 0.03 * Double(i / 3)) + (wide ? 0 : H * 0.02), u * (0.07 - 0.012 * Double(i % 3)), 0.9)
         }
         Qc.hill(ctx, W, H, y: y + 4, amp: u * 0.2, phase: 0.6, Color(hex: 0xbfe6c6), bumps: 1.3)
         Qc.hill(ctx, W, H, y: y + 4, amp: u * 0.1, phase: 3.4, Color(hex: 0xa3dcb0), bumps: 2.1)
@@ -248,9 +249,9 @@ final class WhoSoundPlay: ToyModel {
         yard(ctx, T)
         props.draw(ctx, t: T, only: [.tree, .pine, .pond, .duck])
         let hp = hayAt, hw = Qc.wobble(hay, dur: 0.5, freq: 24)             // 건초 더미
-        Qc.contact(ctx, hp.x, hp.y, k * 0.55)
+        Qc.contact(ctx, hp.x, hp.y, fk * 0.55)
         ctx.volume(CGRect(x: hp.x - k * 0.5, y: hp.y - k * 0.7, width: k, height: k * 0.7)) { l in
-            let d = Pen(g: { var q = l; q.translateBy(x: hp.x, y: hp.y); q.scaleBy(x: 1 + hw * 0.08, y: 1 - hw * 0.1); return q }(), k: k)
+            let d = Pen(g: { var q = l; q.translateBy(x: hp.x, y: hp.y); q.scaleBy(x: 1 + hw * 0.08, y: 1 - hw * 0.1); return q }(), k: fk)
             d.r(-0.46, -0.62, 0.92, 0.62, 0.12, Color(hex: 0xe6c260)); d.r(-0.46, -0.62, 0.92, 0.2, 0.1, Color(hex: 0xf1d48a))
             for x in [-0.2, 0.2] { d.r(x - 0.035, -0.62, 0.07, 0.62, 0.02, Color(hex: 0xc99a62)) }
             for y in [-0.4, -0.2] { d.l([(-0.38, y), (-0.27, y + 0.03)], Color(hex: 0xc9a440), 0.03); d.l([(0.0, y + 0.02), (0.12, y)], Color(hex: 0xc9a440), 0.03); d.l([(0.3, y), (0.4, y + 0.03)], Color(hex: 0xc9a440), 0.03) }
@@ -258,7 +259,7 @@ final class WhoSoundPlay: ToyModel {
         drawBarn(ctx, T)
         let fp = flowerAt, fn = Qc.wobble(nod, dur: 0.8, freq: 14) * 0.3      // 해바라기
         Qc.contact(ctx, fp.x, fp.y, k * 0.25)
-        let fd = Pen(g: { var q = ctx; q.translateBy(x: fp.x, y: fp.y); return q }(), k: k).turned(0, 0, sin(T * 1.1) * 0.03 + fn)
+        let fd = Pen(g: { var q = ctx; q.translateBy(x: fp.x, y: fp.y); return q }(), k: fk).turned(0, 0, sin(T * 1.1) * 0.03 + fn)
         fd.l([(0, 0), (0.02, -0.95)], Color(hex: 0x4fa873), 0.07)
         fd.e(-0.18, -0.4, 0.2, 0.08, Color(hex: 0x5fbf7a), 0.5); fd.e(0.2, -0.58, 0.2, 0.08, Color(hex: 0x5fbf7a), -0.5)
         for i in 0..<12 { let a = Double(i) * TAU / 12 + T * 0.1; fd.e(0.02 + cos(a) * 0.24, -1.05 + sin(a) * 0.24, 0.13, 0.07, Color(hex: 0xf5c93a), a) }
@@ -277,7 +278,7 @@ final class WhoSoundPlay: ToyModel {
             cg.rotate(by: .radians(Qc.wobble(wig[i], dur: 0.5, freq: 30) * 0.14 + sin(T * 1.3 + Double(i) * 2) * 0.012 - e * 0.3 * (Double(i) - 1)))
             let sc = press[i].x * (found && !right ? 0.9 : 1)
             cg.scaleBy(x: sc, y: sc)
-            if found && !right { cg.opacity = 0.55 }
+            if found && !right { cg.opacity = 0.72 }
             let tint: UInt32 = [0xbfe0f2, 0xfbe7a6, 0xc4ead8, 0xf6cfc6][i]
             cg.volume(CGRect(x: -cs / 2, y: -cs / 2, width: cs, height: cs)) { l in
                 l.fill(Qc.rrect(-cs / 2, -cs / 2 + cs * 0.05, cs, cs, cs * 0.2), with: .color(Color(hex: 0xc9a06c)))

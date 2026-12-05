@@ -344,7 +344,6 @@ struct QcBear {
         for s in [-1.0, 1.0] {                                           // 발
             let up = s < 0 ? footL : footR
             d.e(s * 0.42, -0.12 - up, 0.32, 0.18, brownD); d.e(s * 0.42, -0.1 - up, 0.17, 0.09, tan)
-            for j in [-1.0, 0.0, 1.0] { d.e(s * 0.42 + j * 0.13, -0.22 - up + abs(j) * 0.02, 0.045, 0.04, tan) }
         }
         if !armsFront { arms(d) }
         d.e(0, -0.9, 0.76 * br, 0.8, brownD); d.e(-0.025, -0.94, 0.735 * br, 0.765, brown)                    // 몸통(아래가 그늘)
