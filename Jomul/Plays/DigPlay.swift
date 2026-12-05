@@ -26,7 +26,7 @@ final class DigPlay: ToyModel {
     private var dy0: Double { dig.minY }
     private var dw: Double { dig.width }
     private var dh: Double { dig.height }
-    private var sk: Double { wide ? min(H * 0.085, W * 0.043, 50) : min(H * 0.07, W * 0.085, 54) }
+    private var sk: Double { wide ? min(H * 0.085, W * 0.043, 50) : min(H * 0.07, W * 0.076, 54) }
     private var board: (x: Double, y: Double) { wide ? (W * 0.2, H * 0.42) : (W / 2, H * 0.215) }
     private var bk: Double { clamp(min(u * 0.085, min(dw / (wide ? 3 : 2), dh / (wide ? 2 : 3)) * 0.28), 26, 56) }
     private var br: Double { clamp(u * 0.08, 30, 46) }
@@ -138,17 +138,17 @@ final class DigPlay: ToyModel {
     private func drawCamp(_ ctx: GraphicsContext) {
         let T = clock.T, q = clamp(u * 0.11, 40, 64), pad = Qe.pad(W, H), hz = self.hz
         Qe.sky(ctx, W, H, 0xbfe3f2, 0xfbf0d4, to: hz)
-        Qe.sun(ctx, W * (wide ? 0.9 : 0.84), max(H * 0.1, hz * 0.52), q * 0.48, t: T)
+        Qe.sun(ctx, W * (wide ? 0.9 : 0.9), wide ? max(H * 0.07, hz * 0.45) : H * 0.115, q * 0.46, t: T)
         Qe.cloud(ctx, (W * 0.3 + T * 4).truncatingRemainder(dividingBy: W + 300) - 150, hz * 0.45, q * 0.5, o: 0.85)
         Qe.hill(ctx, W, H, y: hz - q * 0.25, amp: q * 0.5, len: W * 0.23, phase: 0.8, Color(hex: 0xf0cf96))
         Qe.hill(ctx, W, H, y: hz + q * 0.1, amp: q * 0.3, len: W * 0.37, phase: 2.6, Color(hex: 0xf5dca8))
         // 천막(누르면 펄럭)
-        let tx = wide ? W * 0.07 : W * 0.86, ty = hz + q * (wide ? 0.9 : 0.75), tk = q * (wide ? 0.8 : 0.72) * (1 + Qe.squash(tentT, amp: 0.06))
+        let tx = wide ? W * 0.07 : W * 0.12, ty = hz + q * (wide ? 0.9 : 0.6), tk = q * (wide ? 0.8 : 0.72) * (1 + Qe.squash(tentT, amp: 0.06))
         Qe.shadow(ctx, tx, ty, tk * 1.5)
         let t = ctx.pen(tx, ty, k: tk)
         t.p([(-1.5, 0), (0, -1.9), (1.5, 0)], .coral); t.p([(0, -1.9), (1.5, 0), (0.35, 0)], Color(hex: 0xc94a36)); t.p([(-0.42, 0), (0, -1.15), (0.42, 0)], Color(hex: 0x6a3a2e))
         t.p([(-0.42, 0), (0, -1.15), (-0.1, 0)], Color(hex: 0xf7ead2)); t.l([(0, -1.9), (0, -2.35)], .walnut, 0.07); t.p([(0, -2.35), (0.55, -2.2 + sin(T * 4) * 0.05), (0, -2.02)], .mustard)
-        ctx.thing(.cactus, wide ? W * 0.33 : W * 0.04, hz + q * (wide ? 0.6 : 1.3), k: q * 0.5, t: T)
+        ctx.thing(.cactus, wide ? W * 0.33 : W * 0.95, hz + q * (wide ? 0.6 : 1.5), k: q * 0.5, t: T)
         if pad || wide { ctx.thing(.cactus, W * (wide ? 0.62 : 0.3), hz + q * 0.5, k: q * 0.38, t: T + 1); ctx.thing(.rock, W * (wide ? 0.8 : 0.68), hz + q * 0.55, k: q * 0.34, t: T) }
         // 가까운 모래땅
         Qe.hill(ctx, W, H, y: hz + q * (wide ? 1.0 : 0.9), amp: q * 0.14, len: W * 0.5, phase: 4.4, Color(hex: 0xf3dfb4), Color(hex: 0xedd3a0))
@@ -224,7 +224,15 @@ final class DigPlay: ToyModel {
             if v > 0.97 { top.addEllipse(in: box); if i % 7 == 3 { dots.addEllipse(in: CGRect(x: c.x - 2 + Double(i % 5), y: c.y - 2, width: 4.5, height: 3.5)) } }
             else { g.fill(Path(ellipseIn: box), with: .color(Color(hex: 0xedd6a2, opacity: v * 2 - 1))) }
         }
-        g.fill(top, with: .color(Color(hex: 0xedd6a2))); g.fill(dots, with: .color(Color(hex: 0xcfb07a)))
+        g.fill(top, with: .color(Color(hex: 0xedd6a2)))
+        var rp = g; rp.clip(to: top)                                         // 안 건드린 모래의 물결 무늬(쓸면 같이 사라진다)
+        for i in 0..<Int(dh / 46) + 1 {
+            var l = Path(); let y = dig.minY + 30 + Double(i) * 46, x0 = dig.minX + dig.width * (0.08 + 0.5 * (Double(i) * 0.618).truncatingRemainder(dividingBy: 1)), w = dig.width * 0.3
+            l.move(to: CGPoint(x: x0, y: y)); l.addCurve(to: CGPoint(x: x0 + w, y: y), control1: CGPoint(x: x0 + w * 0.3, y: y - 9), control2: CGPoint(x: x0 + w * 0.7, y: y + 9))
+            rp.stroke(l, with: .color(Color(hex: 0xdcc288, opacity: 0.8)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+            rp.stroke(l.applying(CGAffineTransform(translationX: -w * 0.45, y: 21)), with: .color(.white.opacity(0.35)), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+        }
+        g.fill(dots, with: .color(Color(hex: 0xcfb07a)))
         g.fill(Path(CGRect(x: dig.minX, y: dig.minY, width: dig.width, height: 10)), with: .linearGradient(Gradient(colors: [.black.opacity(0.16), .black.opacity(0)]), startPoint: CGPoint(x: 0, y: dig.minY), endPoint: CGPoint(x: 0, y: dig.minY + 10)))
         // 모서리 말뚝과 줄
         for (fx, fy) in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)] {
