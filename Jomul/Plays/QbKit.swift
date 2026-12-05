@@ -123,6 +123,18 @@ enum Qb {
                 }
                 y -= s * 0.8; row += 1
             }
+        case 5, 6:                                          // 마름모 / 박음질 땀
+            let s = u * 0.17
+            var row = 0, y = floorY - s * 0.7
+            while y > -BLEED {
+                var x = W / 2 + (row % 2 == 0 ? 0 : s / 2) - (((W / 2 + BLEED) / s).rounded(.up)) * s
+                while x < x1 {
+                    if pattern == 5 { let k = u * 0.016; ctx.fill(Path { $0.move(to: CGPoint(x: x, y: y - k)); $0.addLine(to: CGPoint(x: x + k, y: y)); $0.addLine(to: CGPoint(x: x, y: y + k)); $0.addLine(to: CGPoint(x: x - k, y: y)); $0.closeSubpath() }, with: .color(pc)) }
+                    else { ctx.fill(Path(roundedRect: CGRect(x: x - u * 0.022, y: y - u * 0.005, width: u * 0.044, height: u * 0.01), cornerRadius: u * 0.005), with: .color(pc)) }
+                    x += s
+                }
+                y -= s * 0.62; row += 1
+            }
         case 2:
             let s = u * 0.13
             var x = W / 2 - (((W / 2 + BLEED) / s).rounded(.up)) * s
@@ -181,7 +193,7 @@ enum Qb {
         let sill = CGRect(x: out.minX - fw * 0.8, y: out.maxY - fw * 0.3, width: out.width + fw * 1.6, height: fw * 1.1)
         ctx.volume(sill) { l in Qb.box(l, sill, fw * 0.5, trim) }
         guard let cu = curtain else { return }
-        let top = Double(out.minY) - fw * 1.2, bot = Double(out.maxY) + fw * 0.4, cw = w * 0.36
+        let top = Double(out.minY) - fw * 1.2, bot = Double(out.maxY) + fw * 0.4, cw = w * 0.3
         for s in [-1.0, 1.0] {
             let ex = s < 0 ? Double(out.minX) - fw * 1.2 : Double(out.maxX) + fw * 1.2
             var p = Path()
@@ -223,7 +235,7 @@ enum Qb {
     static func picture(_ ctx: GraphicsContext, _ r: CGRect, _ kind: Int, frame: UInt32 = beech, T: Double = 0) {
         let fw = Double(min(r.width, r.height)) * 0.1
         ctx.volume(r) { l in
-            Qb.box(l, r, fw * 0.8, frame, grain: true)
+            Qb.box(l, r, fw * 0.8, frame, grain: frame != 0xfffaf0)
             l.fill(Path(roundedRect: r.insetBy(dx: fw, dy: fw), cornerRadius: fw * 0.3), with: .color(c(0xfffaf0)))
         }
         let k = Double(min(r.width, r.height)) * 0.27, d = ctx.pen(Double(r.midX), Double(r.midY), k: k)

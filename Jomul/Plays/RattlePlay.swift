@@ -28,11 +28,11 @@ final class RattlePlay: ToyModel {
     private var matY: Double { H * (big ? 0.82 : W > H ? 0.9 : 0.87) }           // 받침이 놓인 높이
     private var palR: Double { min(u * 0.125, H * 0.1) }
     private var gap: Double { big ? min(W * 0.3, 330) : W * 0.25 }
-    private var palY: Double { H * (big ? 0.66 : W > H ? 0.8 : 0.665) }
+    private var palY: Double { H * (big ? 0.66 : W > H ? 0.8 : 0.645) }
     /// 친구 발밑(0 펭귄, 1 병아리)
     private func pal(_ j: Int) -> CGPoint { CGPoint(x: big ? W / 2 + (j == 0 ? -0.5 : 0.5) * gap : W / 2, y: palY) }
     private var pals: Int { big ? 2 : 1 }
-    private func home(_ i: Int) -> CGPoint { CGPoint(x: W / 2 + (big ? Double(i - 1) : (i == 0 ? -1 : 1)) * gap, y: matY - R * 2.36) }
+    private func home(_ i: Int) -> CGPoint { CGPoint(x: W / 2 + (big ? Double(i - 1) : (i == 0 ? -1 : 1)) * gap, y: matY - R * 2.56) }
     private func beadR(_ i: Int) -> Double { R * [0.115, 0.175, 0.145][i] }
 
     private func place() {
@@ -138,8 +138,8 @@ final class RattlePlay: ToyModel {
             Qb.plant(ctx, W * 0.1, floorY + u * 0.06, k: u * 0.2, T: T)
             Qb.knick(ctx, 2, W * 0.9, floorY + u * 0.08, k: u * 0.16)
         } else {
-            Qb.picture(ctx, CGRect(x: W * (land ? 0.3 : 0.12) - ps / 2 + (land ? 0 : ps * 0.3), y: H * (land ? 0.26 : 0.27), width: ps, height: ps * 1.15), 4, T: T)
-            Qb.picture(ctx, CGRect(x: W * (land ? 0.7 : 0.88) - ps / 2 - (land ? 0 : ps * 0.3), y: H * (land ? 0.3 : 0.29), width: ps * 1.1, height: ps * 0.9), 5, frame: 0xfffaf0, T: T)
+            Qb.picture(ctx, CGRect(x: W * (land ? 0.42 : 0.12) - ps / 2 + (land ? 0 : ps * 0.3), y: H * (land ? 0.25 : 0.27), width: ps, height: ps * 1.15), 4, T: T)
+            Qb.picture(ctx, CGRect(x: W * (land ? 0.58 : 0.88) - ps / 2 - (land ? 0 : ps * 0.3), y: H * (land ? 0.28 : 0.29), width: ps * 1.1, height: ps * 0.9), 5, frame: 0xfffaf0, T: T)
         }
         // 깔개와 방석
         Qb.rug(ctx, W / 2, matY - (matY - floorY) * 0.34, big ? gap * 1.75 : max(W * 0.56, u * 0.9), big ? (matY - floorY) * 0.9 : (H - floorY) * 0.46, 0x9fd9c8)

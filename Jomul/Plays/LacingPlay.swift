@@ -99,7 +99,7 @@ final class LacingPlay: ToyModel {
             var tx = b.hx, ty = b.hy + sin(clock.T * 2 + Double(i)) * u * 0.005
             if doneT >= 0 {
                 let a = (18 + 144 * Double(b.on) / Double(N - 1)) * .pi / 180
-                tx = ring.x + cos(a) * ring.r; ty = ring.y + sin(a) * ring.r * 0.92
+                tx = ring.x + cos(a) * ring.r; ty = ring.y + sin(a) * ring.r * 0.85
             } else if b.on >= 0 {
                 let n = rope[nodes - 4 - b.on * 5]          // 먼저 꿴 구슬이 매듭 쪽 끝으로 미끄러진다
                 tx = n.x; ty = n.y
@@ -118,12 +118,12 @@ final class LacingPlay: ToyModel {
         return poke < 0.4 ? sin(poke / 0.4 * .pi) * fR * 0.16 : 0
     }
     /// 목걸이가 걸리는 둥근 자리(친구 목 둘레)
-    private func ringSpot() -> (x: Double, y: Double, r: Double) { let R = fR * grow.x; return (fpos.x, fpos.y - hop - R * 1.38, R * 1.2) }
+    private func ringSpot() -> (x: Double, y: Double, r: Double) { let R = fR * grow.x; return (fpos.x, fpos.y - hop - R * 1.28, R * 1.02) }
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, !rope.isEmpty else { return }
         let T = clock.T, dancing = doneT >= 0, u = u, f = fpos, z = zone, R = fR
-        Qb.room(ctx, W, H, wall: 0xd5ebe6, floor: 0xe6cba0, floorY: floorY, pattern: land && !big ? 0 : 1)
+        Qb.room(ctx, W, H, wall: 0xd5ebe6, floor: 0xe6cba0, floorY: floorY, pattern: 6)
         // 벽
         if !land {
             let py = floorY - u * (big ? 0.5 : 0.36)
@@ -164,7 +164,7 @@ final class LacingPlay: ToyModel {
         if dancing {
             let ring = ringSpot()
             var arc = Path(); arc.addArc(center: .zero, radius: 1, startAngle: .degrees(-12), endAngle: .degrees(192), clockwise: false)
-            let tf = CGAffineTransform(translationX: ring.x, y: ring.y).scaledBy(x: ring.r, y: ring.r * 0.92)
+            let tf = CGAffineTransform(translationX: ring.x, y: ring.y).scaledBy(x: ring.r, y: ring.r * 0.85)
             ctx.stroke(arc.applying(tf), with: .color(cordC), style: cord)
         } else {
             var line = Path(); line.addLines(rope)
@@ -247,7 +247,7 @@ final class LacingPlay: ToyModel {
     }
 
     private func drawBead(_ ctx: GraphicsContext, _ b: Bead, _ i: Int) {
-        let r = br * (1 + b.near * 0.1), T = clock.T
+        let r = br * (1 + b.near * 0.1) * (1 - 0.5 * clamp((grow.x - 1) / 0.2, 0, 1)), T = clock.T      // 목걸이가 되면 친구 목에 맞게 작아진다
         if b.near > 0.02 { Qb.glow(ctx, b.x, b.y, r * 1.9, Qb.c(0xfff3b0), 0.7 * b.near) }
         if b.on < 0 { Qb.shadow(ctx, b.x, b.y + r * 0.82, r * 0.95, o: 0.13, flat: 0.3) }
         var g = ctx

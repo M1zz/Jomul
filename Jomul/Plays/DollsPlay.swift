@@ -12,7 +12,7 @@ final class DollsPlay: ToyModel {
     private var W = 0.0, H = 0.0
     private var u: Double { Qb.unit(W, H) }
     private var big: Bool { Qb.big(W, H) }
-    private var base: Double { min(W * 0.36, H * 0.5, 250) }     // 가장 큰 인형의 키
+    private var base: Double { min(W * 0.395, H * 0.5, 250) }     // 가장 큰 인형의 키
     private var floorY: Double { H * (big ? 0.68 : W > H ? 0.8 : 0.7) }      // 인형이 서는 높이(서랍장 위)
     private var dolls = [Doll](repeating: Doll(), count: 5)
     private var held: [Int: Int] = [:]                       // 손가락 → 인형
@@ -29,7 +29,7 @@ final class DollsPlay: ToyModel {
     private var centers: [Double] {
         var order = [Int](repeating: 0, count: 5)
         for i in 0..<5 { order[dolls[i].slot] = i }
-        let gap = base * 0.05, total = (0..<5).reduce(0) { $0 + wid($1) } + gap * 4
+        let gap = base * 0.012, total = (0..<5).reduce(0) { $0 + wid($1) } + gap * 4
         var x = W / 2 - total / 2, out: [Double] = []
         for s in 0..<5 { let w = wid(order[s]); out.append(x + w / 2); x += w + gap }
         return out

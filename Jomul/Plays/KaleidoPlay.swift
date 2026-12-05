@@ -8,7 +8,7 @@ final class KaleidoPlay: ToyModel {
     private struct Finger { var p: CGPoint; var t0: Double; var moved = 0.0 }
     /// 루비, 호박, 에메랄드, 사파이어, 자수정, 장미, 물빛, 진주
     private static let gems: [UInt32] = [0xec4a62, 0xf8b83a, 0x2fc792, 0x3f8ff2, 0xa66cec, 0xff8fb4, 0x58dfd6, 0xfff1d0]
-    private static let gx = 4, gy = 3
+    private static let gx = 5, gy = 4
 
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
@@ -27,7 +27,7 @@ final class KaleidoPlay: ToyModel {
         lastHue = h
         let cx = Double(cell % Self.gx), cy = Double(cell / Self.gx)
         return Piece(x: (cx + 0.5 + .random(in: -0.22...0.22)) / Double(Self.gx), y: (cy + 0.5 + .random(in: -0.22...0.22)) / Double(Self.gy),
-                     kind: .random(in: 0..<8), hex: Self.gems[h], s: .random(in: 0.062...0.105), rot: .random(in: 0..<TAU), born: born, cell: cell)
+                     kind: .random(in: 0..<8), hex: Self.gems[h], s: .random(in: 0.05...0.088), rot: .random(in: 0..<TAU), born: born, cell: cell)
     }
 
     func tick(_ date: Date, _ size: CGSize) {
@@ -63,11 +63,11 @@ final class KaleidoPlay: ToyModel {
             if j % 2 == 0 { g.rotate(by: .radians(twist + Double(j) * wa)) }
             else { g.rotate(by: .radians(twist + Double(j + 1) * wa)); g.scaleBy(x: 1, y: -1) }   // 홀수 쪽은 거울상
             g.clip(to: wedge)
-            drawPieces(g, L: u * 0.98, xmax: far, ymax: far * sin(wa) + 4, T: T)
+            drawPieces(g, L: u * 1.1, xmax: far, ymax: far * sin(wa) + 4, T: T)
         }
         // 가운데: 어둑한 자리 위에 또렷한 보석 꽃 한 송이
-        ctx.fill(ellipsePath(c.x, c.y, u * 0.2, u * 0.2), with: .radialGradient(Gradient(stops: [.init(color: Color(hex: 0x161a4a, opacity: 0.92), location: 0), .init(color: Color(hex: 0x161a4a, opacity: 0.8), location: 0.55), .init(color: Color(hex: 0x161a4a, opacity: 0), location: 1)]),
-                                                                              center: c, startRadius: 0, endRadius: u * 0.2))
+        ctx.fill(ellipsePath(c.x, c.y, u * 0.15, u * 0.15), with: .radialGradient(Gradient(stops: [.init(color: Color(hex: 0x161a4a, opacity: 0.92), location: 0), .init(color: Color(hex: 0x161a4a, opacity: 0.8), location: 0.55), .init(color: Color(hex: 0x161a4a, opacity: 0), location: 1)]),
+                                                                              center: c, startRadius: 0, endRadius: u * 0.15))
         var m = ctx
         m.translateBy(x: c.x, y: c.y); m.rotate(by: .radians(twist)); m.scaleBy(x: zoom * zoom, y: zoom * zoom)
         let breath = 1 + sin(T * 1.4) * 0.04
@@ -122,6 +122,18 @@ final class KaleidoPlay: ToyModel {
     private func drawPieces(_ g: GraphicsContext, L: Double, xmax: Double, ymax: Double, T: Double) {
         let nx = Int((xmax / L).rounded(.up)), ny = Int((ymax / L).rounded(.up)), u = u
         var halo = g; halo.blendMode = .plusLighter
+        // 밑에 깔린 큰 빛 번짐: 색유리 너머로 물든 듯
+        for w in 0..<4 {
+            var qx = ((0.13 + Double(w) * 0.27) * L + ox * 0.6).truncatingRemainder(dividingBy: L), qy = ((0.2 + Double(w * 3 % 4) * 0.23) * L + oy * 0.6).truncatingRemainder(dividingBy: L)
+            if qx < 0 { qx += L }; if qy < 0 { qy += L }
+            let r = L * 0.3, hex = Self.gems[(w * 2 + taps) % 7]
+            let sh = GraphicsContext.Shading.radialGradient(Gradient(colors: [Qb.c(hex, 0.2), Qb.c(hex, 0)]), center: .zero, startRadius: 0, endRadius: r)
+            for ix in -1..<nx { for iy in -1..<ny {
+                let x = qx + Double(ix) * L, y = qy + Double(iy) * L
+                if x + r < 0 || x - r > xmax || y + r < 0 || y - r > ymax { continue }
+                var a = halo; a.translateBy(x: x, y: y); a.fill(ellipsePath(0, 0, r, r), with: sh)
+            } }
+        }
         for (i, p) in pieces.enumerated() {
             var qx = (p.x * L + ox).truncatingRemainder(dividingBy: L), qy = (p.y * L + oy).truncatingRemainder(dividingBy: L)
             if qx < 0 { qx += L }; if qy < 0 { qy += L }
