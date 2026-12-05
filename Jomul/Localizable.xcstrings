@@ -4018,6 +4018,106 @@
           }
         }
       }
+    },
+    "갈림길 기차": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch Track Train"
+          }
+        }
+      }
+    },
+    "손잡이를 톡 쳐서 기차가 갈 길을 바꿔요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the lever to switch the train's track."
+          }
+        }
+      }
+    },
+    "텃밭 수확": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garden Harvest"
+          }
+        }
+      }
+    },
+    "익은 열매를 잡아당겨 바구니에 담아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull the ripe fruit off and fill the basket."
+          }
+        }
+      }
+    },
+    "잠자리 잡기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catch Dragonflies"
+          }
+        }
+      }
+    },
+    "잠자리채로 잠자리를 잡아 채집통에 넣어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catch dragonflies with the net and carry them to the bug box."
+          }
+        }
+      }
+    },
+    "똑똑 누구세요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knock Knock"
+          }
+        }
+      }
+    },
+    "문을 열어 찾아온 손님을 만나요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the door and meet whoever is knocking."
+          }
+        }
+      }
+    },
+    "군고구마": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roasted Sweet Potato"
+          }
+        }
+      }
+    },
+    "고구마를 굽고 부채질해서 친구들과 나눠 먹어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roast sweet potatoes, fan the fire, and share them with friends."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
