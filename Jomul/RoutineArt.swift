@@ -59,16 +59,26 @@ extension Pen {
         g.stroke(ellPath(x, y, r, r), with: .color(C(0xffffff, 0.95 * o)), lineWidth: max(1, 0.12 * r * k))
         e(x - r * 0.35, y - r * 0.38, r * 0.26, r * 0.16, C(0xffffff, 0.95 * o), -0.6)
     }
-    /// 흙 자국: 동그라미 몇 개가 뭉친 철퍽 자국 + 튄 방울 + 윤기
+    /// 진흙 자국: 잿빛 도는 흙색의 철퍽 자국 + 사방으로 튄 방울 + 젖은 윤기와 모래알(초콜릿처럼 보이지 않게)
     func mud(_ x: Double, _ y: Double, _ s: Double, _ seed: Double) {
         guard s > 0.01 else { return }
-        let c = C(0x6b4a3a), sh = C(0x553a2c)
+        let c = C(0x8f7d68), sh = C(0x6c5d4d), wet = C(0xa89a85), grit = C(0x5e5144, 0.75)
         var lobes: [(Double, Double, Double)] = [(0, 0, 1.0)]
         for j in 0..<5 { let a = seed * 3 + Double(j) * 1.26, r = 0.5 + 0.14 * sin(seed * 7 + Double(j) * 3); lobes.append((cos(a) * 0.72, sin(a) * 0.55, r)) }
+        // 튄 방울: 가운데에서 바깥으로 길쭉하게, 멀수록 작게
+        for j in 0..<7 {
+            let a = seed * 2 + Double(j) * 0.93 + sin(seed * 5 + Double(j)) * 0.3, far = 1.45 + 0.75 * abs(sin(seed * 11 + Double(j) * 2.3)), r = s * (0.2 - 0.06 * (far - 1.45) / 0.75) * (j % 3 == 0 ? 1.2 : 0.8)
+            let px = x + cos(a) * s * far, py = y + sin(a) * s * far * 0.82
+            e(px, py + r * 0.3, r * 1.35, r * 0.8, sh, atan2(sin(a) * 0.82, cos(a))); e(px, py, r * 1.35, r * 0.8, c, atan2(sin(a) * 0.82, cos(a)))
+            if j % 2 == 0 { e(px + cos(a) * r * 2.1, py + sin(a) * r * 1.8, r * 0.42, r * 0.36, c) }
+            e(px - r * 0.3, py - r * 0.25, r * 0.4, r * 0.18, C(0xffffff, 0.5), -0.5)
+        }
         for l in lobes { e(x + l.0 * s, y + l.1 * s + s * 0.09, l.2 * s, l.2 * s * 0.86, sh) }
         for l in lobes { e(x + l.0 * s, y + l.1 * s, l.2 * s, l.2 * s * 0.86, c) }
-        for j in 0..<2 { let a = seed * 2 + Double(j) * 2.6; e(x + cos(a) * s * 1.75, y + sin(a) * s * 1.35, s * 0.2, s * 0.18, c) }
-        e(x - s * 0.34, y - s * 0.36, s * 0.3, s * 0.13, C(0xffffff, 0.4), -0.5); e(x + s * 0.05, y - s * 0.5, s * 0.08, s * 0.06, C(0xffffff, 0.4))
+        e(x + s * 0.12, y + s * 0.1, s * 0.62, s * 0.4, wet, 0.2)                                  // 물기 어린 가운데
+        for j in 0..<5 { let a = seed * 4 + Double(j) * 1.9, d = 0.25 + 0.5 * abs(sin(seed * 9 + Double(j))); e(x + cos(a) * s * d, y + sin(a) * s * d * 0.8, s * 0.055, s * 0.05, grit) }   // 모래알
+        e(x - s * 0.34, y - s * 0.38, s * 0.36, s * 0.13, C(0xffffff, 0.6), -0.5); e(x + s * 0.08, y - s * 0.52, s * 0.09, s * 0.07, C(0xffffff, 0.6))
+        e(x + s * 0.42, y + s * 0.28, s * 0.16, s * 0.07, C(0xffffff, 0.35), -0.4)
     }
     /// 작은 세균: 통통한 몸, 뿔 세 개, 심술 난 눈썹. 무섭지 않게 동글동글
     func germ(_ x: Double, _ y: Double, _ s: Double, _ c: Color, _ t: Double) {
