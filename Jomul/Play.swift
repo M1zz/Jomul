@@ -79,11 +79,9 @@ enum Plays {
                     plays: [.cups, .seek, .memory, .stones, .tug, .beepath, .world]),
         PlayVillage(name: "별밤 마을", sky: (0x1f2a4d, 0x3a4a80), ground: (0x4a5a94, 0x36457a), night: true, decor: [.cabin, .pine, .telescope], fliers: [.star, .comet, .lantern],
                     plays: [.goodnight, .fireworks, .stars, .flashlight]),
-        // 아래 두 마을은 그림과 자리(아홉 곳)를 먼저 마련해 둔 것. 놀이는 임시로 채워 두었다(진짜 놀이로 바꿀 것).
         PlayVillage(name: "소꿉 마을", sky: (0xfbd3bc, 0xfff5e8), ground: (0xf7dcb8, 0xf0c898), decor: [.stall, .cake, .icecream], fliers: [.bird],
-                    plays: [.world, .world, .world, .world, .world, .world, .world, .world, .world]),
-        PlayVillage(name: "장난감 가게", sky: (0xb9e3ee, 0xf2fbf8), ground: (0xcfeee4, 0xb5e1d3), decor: [.gift, .robot, .ball], fliers: [.balloon],
-                    plays: [.world, .world, .world, .world, .world, .world, .world, .world, .world]),
+                    plays: [.dressup, .icecream, .cutting, .pizza, .tea, .market]),
+        //TOYSHOP
     ]
     static let all: [Play] = villages.flatMap { $0.plays }
     static func index(_ p: Play) -> Int { all.firstIndex { $0.id == p.id } ?? 0 }
