@@ -115,11 +115,12 @@ final class FishingPlay: ToyModel {
         }
     }
 
+    private var sunAt: (x: Double, y: Double) { (W * 0.87, wide ? H * 0.14 : H * 0.115) }
     /// 하늘과 바다: 해, 구름, 먼 섬, 깊이에 따라 짙어지는 물, 모래 바닥의 물풀과 조개
     private func drawSea(_ ctx: GraphicsContext) {
         let T = clock.T, q = clamp(u * 0.1, 38, 60)
         Qe.sky(ctx, W, H, 0xbfe6f5, 0xe9f6fb, to: sy)
-        Qe.sun(ctx, W * 0.84, max(H * 0.13, sy * 0.48), q * 0.62 * (1 + Qe.squash(sunT, amp: 0.1)), t: T)
+        Qe.sun(ctx, sunAt.x, sunAt.y, q * 0.56 * (1 + Qe.squash(sunT, amp: 0.1)), t: T)
         Qe.cloud(ctx, (W * 0.22 + T * 6).truncatingRemainder(dividingBy: W + 300) - 150, sy * 0.5, q * 0.62)
         Qe.cloud(ctx, (W * 0.8 + T * 4).truncatingRemainder(dividingBy: W + 300) - 150, sy * 0.74, q * 0.42, o: 0.8)
         // 먼 섬: 야자수와 등대
@@ -262,7 +263,7 @@ final class FishingPlay: ToyModel {
                 let q = clamp(u * 0.1, 38, 60), b = onBoat(-1.15, -1.6)
                 if hypot(x - b.x, y - b.y) < bk * 1.5 { bear.cheer(); S.boing(PENTA[5], 0.4); Haptic.buzz(5); sparks.hearts(x, y - 24, n: 1); return }
                 if hypot(x - gullX, y - sy * 0.36) < q * 1.1 { gullHop = 0; S.glass(PENTA[9] * 2, 0.3); S.glass(PENTA[7] * 2, 0.25); Haptic.buzz(4); sparks.add(5, gullX, y - 24, vy: -50, life: 1); return }
-                if hypot(x - W * 0.84, y - max(H * 0.13, sy * 0.48)) < q * 1.1 { sunT = 0; S.bell(PENTA[8], 0.25); Haptic.buzz(4); sparks.burst(x, y, n: 8, kind: 0, speed: 130, colors: [.mustard, .white]); return }
+                if hypot(x - sunAt.x, y - sunAt.y) < q * 1.1 { sunT = 0; S.bell(PENTA[8], 0.25); Haptic.buzz(4); sparks.burst(x, y, n: 8, kind: 0, speed: 130, colors: [.mustard, .white]); return }
             }
             if y > H - bk * 1.6 { weed = 0 }
             fingers[id] = (x, y); hookT = clamp(y, sy + 10, H - 24)
