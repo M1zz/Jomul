@@ -15,7 +15,7 @@ final class MemoryPlay: ToyModel {
 
     init() { deal() }
     private func deal() {
-        let n = big ? (round < 1 ? 4 : 6) : (round < 2 ? 3 : 4)
+        let n = big ? 6 : (round < 2 ? 3 : 4)
         let kinds = Array(Self.pool.shuffled().prefix(n))
         cards = (kinds + kinds).shuffled().map { Card(kind: $0) }
         open = []; waitT = 0; doneT = -1; born = 0
