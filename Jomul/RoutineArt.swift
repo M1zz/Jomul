@@ -59,18 +59,16 @@ extension Pen {
         g.stroke(ellPath(x, y, r, r), with: .color(C(0xffffff, 0.95 * o)), lineWidth: max(1, 0.12 * r * k))
         e(x - r * 0.35, y - r * 0.38, r * 0.26, r * 0.16, C(0xffffff, 0.95 * o), -0.6)
     }
-    /// 흙 자국: 둥글둥글한 덩어리 + 튄 방울 + 윤기
+    /// 흙 자국: 동그라미 몇 개가 뭉친 철퍽 자국 + 튄 방울 + 윤기
     func mud(_ x: Double, _ y: Double, _ s: Double, _ seed: Double) {
         guard s > 0.01 else { return }
-        var pts: [(Double, Double)] = []
-        for j in 0..<10 {
-            let a = Double(j) / 10 * TAU, rr = s * (1.0 + 0.2 * sin(seed * 5 + Double(j) * 2.4))
-            pts.append((x + cos(a) * rr * 1.15, y + sin(a) * rr * 0.9))
-        }
-        blob(pts.map { ($0.0, $0.1 + s * 0.08) }, C(0x54392a)); blob(pts, C(0x6e4c38))
-        for j in 0..<2 { let a = seed * 2 + Double(j) * 2.6; e(x + cos(a) * s * 1.55, y + sin(a) * s * 1.2, s * 0.2, s * 0.18, C(0x6e4c38)) }
-        e(x - s * 0.1, y - s * 0.12, s * 0.62, s * 0.4, C(0x80604a), -0.2)
-        e(x - s * 0.38, y - s * 0.32, s * 0.2, s * 0.09, C(0xffffff, 0.45), -0.5)
+        let c = C(0x6b4a3a), sh = C(0x553a2c)
+        var lobes: [(Double, Double, Double)] = [(0, 0, 1.0)]
+        for j in 0..<5 { let a = seed * 3 + Double(j) * 1.26, r = 0.5 + 0.14 * sin(seed * 7 + Double(j) * 3); lobes.append((cos(a) * 0.72, sin(a) * 0.55, r)) }
+        for l in lobes { e(x + l.0 * s, y + l.1 * s + s * 0.09, l.2 * s, l.2 * s * 0.86, sh) }
+        for l in lobes { e(x + l.0 * s, y + l.1 * s, l.2 * s, l.2 * s * 0.86, c) }
+        for j in 0..<2 { let a = seed * 2 + Double(j) * 2.6; e(x + cos(a) * s * 1.75, y + sin(a) * s * 1.35, s * 0.2, s * 0.18, c) }
+        e(x - s * 0.34, y - s * 0.36, s * 0.3, s * 0.13, C(0xffffff, 0.4), -0.5); e(x + s * 0.05, y - s * 0.5, s * 0.08, s * 0.06, C(0xffffff, 0.4))
     }
     /// 작은 세균: 통통한 몸, 뿔 세 개, 심술 난 눈썹. 무섭지 않게 동글동글
     func germ(_ x: Double, _ y: Double, _ s: Double, _ c: Color, _ t: Double) {
@@ -192,14 +190,14 @@ enum Bear {
         case 12:
             let body = d.ellPath(0, -0.92, 0.79, 0.83), c = d.clipped(d.rectPath(-1, -0.8, 2, 0.8))
             c.g.fill(body, with: .color(.sage))
-            for s in [-1.0, 1.0] { d.r(s * 0.4 - 0.3, -0.5, 0.6, 0.3, 0.12, .sage); d.r(s * 0.4 - 0.3, -0.27, 0.6, 0.08, 0.04, C(0x3a9a84)) }
+            for s in [-1.0, 1.0] { d.r(s * 0.4 - 0.3, -0.5, 0.6, 0.26, 0.12, .sage); d.r(s * 0.4 - 0.3, -0.31, 0.6, 0.08, 0.04, C(0x3a9a84)) }
             c.clipped(body).r(-1, -0.8, 2, 0.09, 0, C(0x3a9a84)); d.e(0, -0.6, 0.045, 0.045, .mustard)
         case 14:   // 소매(팔 붓으로 그린다)
             d.r(-0.24, -0.08, 0.48, 0.56, 0.2, .sky); d.r(-0.24, 0.38, 0.48, 0.1, 0.04, C(0x3a86bd))
         default:
             for s in [-1.0, 1.0] {
-                d.e(s * 0.43, -0.13, 0.36, 0.21, .coral); d.r(s * 0.43 - 0.36, -0.07, 0.72, 0.1, 0.05, .cream)
-                d.e(s * 0.43, -0.22, 0.13, 0.06, .cream); d.e(s * 0.43, -0.22, 0.04, 0.03, C(0xc94a38))
+                d.e(s * 0.44, -0.1, 0.38, 0.2, C(0xc94a38)); d.e(s * 0.44, -0.13, 0.38, 0.19, .coral); d.r(s * 0.44 - 0.36, -0.02, 0.72, 0.1, 0.05, .cream)
+                d.e(s * 0.44, -0.2, 0.14, 0.06, .cream); d.e(s * 0.44, -0.2, 0.04, 0.03, C(0xc94a38))
             }
         }
     }
@@ -207,7 +205,6 @@ enum Bear {
     /// 우리를 보고 선 곰. 원점은 발밑, 단위는 몸 놀이의 k. worn: 입은 옷, arms: 양팔 벌린 각도, hop: 뛰어오르는 다리
     static func standing(_ d: Pen, _ f: BearLook, worn: Set<Int>, arm: Double = 0.42, breathe: Double = 1, tilt: Double = 0) {
         for s in [-1.0, 1.0] { d.e(s * 0.42, -0.12, 0.32, 0.18, furD); d.e(s * 0.42, -0.1, 0.17, 0.09, tan) }
-        if worn.contains(13) { garment(d, 13) }
         for s in [-1.0, 1.0] {
             let a = d.turned(s * 0.62, -1.4, s * -arm)
             a.e(0, 0.36, 0.2, 0.46, fur); a.e(0, 0.74, 0.19, 0.17, furD); a.e(0, 0.76, 0.1, 0.08, tan)
@@ -216,6 +213,7 @@ enum Bear {
         d.e(0, -0.9, 0.76 * breathe, 0.8, furD); d.e(0, -0.93, 0.76 * breathe, 0.79, fur)
         d.e(0, -0.86, 0.47 * breathe, 0.5, tan); d.e(0, -0.62, 0.04, 0.03, furD)
         if worn.contains(12) { garment(d, 12) }
+        if worn.contains(13) { garment(d, 13) }
         if worn.contains(11) { garment(d, 11) }
         let h = d.turned(0, -1.98, tilt)
         head(Pen(g: h.g, k: d.k * 0.7), f)
@@ -423,6 +421,7 @@ enum RoutineIcon {
             for j in 0..<3 { let x = -0.5 + Double(j) * 0.26, y = -0.1 + Double(j) * 0.13; d.l([(x, y + 0.14), (x - 0.16, y + 0.5)], C(0x6fbfe6), 0.09); d.e(x - 0.24, y + 0.76, 0.06, 0.08, C(0x6fbfe6)) }
         case 10: Bear.garment(d.moved(0, 3.1, 1.25), 10)
         case 11:
+            let d = d.moved(0, 0, 0.82)
             for s in [-1.0, 1.0] { d.turned(s * 0.62, -0.5, s * -0.9).r(-0.26, -0.1, 0.52, 0.72, 0.16, .sky); d.turned(s * 0.62, -0.5, s * -0.9).r(-0.26, 0.46, 0.52, 0.14, 0.04, C(0x3a86bd)) }
             d.r(-0.68, -0.72, 1.36, 1.5, 0.2, .sky)
             for y in [-0.28, 0.04, 0.36] { d.r(-0.68, y, 1.36, 0.11, 0, C(0xfbf6ea, 0.85)) }
@@ -463,7 +462,7 @@ enum RoutineIcon {
             c.e(-0.75, 0, 0.4, 0.9, .coral); c.e(0.75, 0, 0.4, 0.9, .sky); c.r(-0.9, -0.95, 1.8, 0.4, 0, .mustard)
             d.eyes(0, -0.05, 0.2, 0.065); d.smile(0, 0.14, 0.1); d.blush(0, 0.12, 0.36)
         case 31:  // 블록
-            d.r(-0.72, -0.62, 1.44, 1.4, 0.16, C(0x3a9a84)); d.r(-0.72, -0.72, 1.44, 1.4, 0.16, .sage); d.r(-0.6, -0.6, 1.2, 0.2, 0.1, C(0xffffff, 0.22))
+            d.r(-0.72, -0.62, 1.44, 1.4, 0.16, C(0x7f62b8)); d.r(-0.72, -0.72, 1.44, 1.4, 0.16, .plum); d.r(-0.6, -0.6, 1.2, 0.2, 0.1, C(0xffffff, 0.22))
             d.eyes(0, -0.08, 0.22, 0.065); d.smile(0, 0.12, 0.1); d.blush(0, 0.1, 0.4)
         case 32:  // 자동차
             d.r(-0.6, -0.72, 1.1, 0.6, 0.24, .coral); d.r(-0.44, -0.6, 0.36, 0.3, 0.08, C(0xd8eef4)); d.r(0.02, -0.6, 0.36, 0.3, 0.08, C(0xd8eef4))

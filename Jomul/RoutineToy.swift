@@ -36,16 +36,19 @@ final class RoutineModel: ObservableObject, ToyModel {
     private var trayH: Double { clamp(u * 0.2, 84, 130) }
     /// 쟁반은 손이 닿는 폭까지만(아이패드에서 끝에서 끝까지 늘어나지 않게)
     private var trayW: Double { min(W - 20, 720) }
-    private var top: Double { max(H * 0.09, 34) }
-    private var bot: Double { H - trayH - 24 }
+    /// 놀이 칸의 위·아래 끝. 가로로 든 전화는 홈 손잡이가 왼쪽에 있어 위를 비울 필요가 없고, 낮은 화면을 아껴 쓴다.
+    private var low: Bool { wide && H < 500 }
+    private var top: Double { low ? 8 : max(H * 0.09, 34) }
+    private var bot: Double { H - trayH - 20 }
     private var SH: Double { bot - top }
     /// 일마다 그림이 차지하는 틀: 가로 몫, 기준점 위·아래 길이(R 단위), 크기 한도(아이패드에서도 손에 맞는 크기)
     private var frame: (w: Double, up: Double, down: Double, cap: Double) {
         switch act {
-        case .teeth, .face, .eat: return (0.36, 1.15, 1.75, 200)
-        case .hair: return (0.36, 1.42, 1.6, 195)
+        case .teeth, .face: return (0.4, 1.15, low ? 1.42 : 1.75, 200)
+        case .eat: return (0.4, 1.15, low ? 1.62 : 1.75, 200)
+        case .hair: return (0.39, 1.42, low ? 1.3 : 1.6, 195)
         case .hands: return (0.31, 1.5, 1.6, 185)
-        case .dress: return (0.34, 3.1, 0.4, 175)
+        case .dress: return (0.38, 3.1, 0.4, 175)
         case .bath: return (0.26, 1.35, 2.05, 160)
         case .sleep: return (0.275, 1.65, 2.15, 160)
         case .tidy: return (0.2, 1, 1, 130)
@@ -53,7 +56,7 @@ final class RoutineModel: ObservableObject, ToyModel {
     }
     private var R: Double { let f = frame; return min(W * f.w, SH / (f.up + f.down), f.cap) }
     private var ax: Double { W / 2 }
-    private var ay: Double { let f = frame; return top + (SH - (f.up + f.down) * R) * (scrubs || act == .eat ? 0.6 : 0.72) + f.up * R }
+    private var ay: Double { let f = frame; return top + (SH - (f.up + f.down) * R) * (act == .hands ? 0.6 : 0.72) + f.up * R }
     /// 문지르는 일에서 얼굴이 놓인 곳(R 단위)과 크기. 자국 자리는 얼굴 단위로 적는다.
     private var headC: (y: Double, s: Double) {
         switch act {
@@ -101,7 +104,7 @@ final class RoutineModel: ObservableObject, ToyModel {
         func sp(_ pts: [(Double, Double)]) -> [Spot] { pts.enumerated().map { Spot(x: $1.0, y: $1.1, seed: Double($0) * 1.7 + 0.4) } }
         switch act {
         case .teeth: spots = sp([(-0.375, 0.27), (-0.125, 0.27), (0.125, 0.27), (0.375, 0.27), (-0.315, 0.61), (-0.105, 0.61), (0.105, 0.61), (0.315, 0.61)])
-        case .face: spots = sp([(-0.5, -0.54), (0.42, -0.58), (-0.7, 0.22), (0.72, 0.16), (0.06, 0.02), (-0.12, 0.62)])
+        case .face: spots = sp([(-0.5, -0.54), (0.42, -0.58), (-0.72, 0.2), (0.72, 0.14), (0.0, -0.6), (-0.1, 0.66)])
         case .hair: spots = sp((0..<7).map { let a = -0.72 + Double($0) * 0.24; return (sin(a) * 0.92, -cos(a) * 0.84) })
         case .hands: spots = sp([(-0.98, -0.12), (-0.56, -0.16), (-0.76, 0.34), (-0.74, 0.68), (0.98, -0.12), (0.56, -0.16), (0.76, 0.34), (0.74, 0.68)])
         case .bath: spots = sp([(0.0, -0.66), (-0.66, 0.18), (0.68, 0.14), (0.0, 1.08), (-1.31, 1.78), (1.31, 1.78), (0.5, 0.95)])
@@ -207,11 +210,11 @@ final class RoutineModel: ObservableObject, ToyModel {
     private func face(_ mouth: Int = 0) -> BearLook {
         var f = BearLook()
         f.mouth = mouth; f.look = gaze
-        let c = T.truncatingRemainder(dividingBy: 5.3)
+        let c = (T + 2).truncatingRemainder(dividingBy: 5.3)
         f.ear = c < 0.5 ? sin(c * 26) * (1 - c / 0.5) : 0
         if doneT >= 0 { f.eyes = 1; f.brow = 1; f.ear = sin(doneT * 14) * max(0, 1 - doneT / 1.5); if mouth == 0 { f.mouth = 1 } }
         else if giggle < 0.4 { f.eyes = 2; f.brow = 0.5; if mouth == 0 { f.mouth = 1 } }
-        else if T.truncatingRemainder(dividingBy: 3.7) < 0.13 { f.eyes = 3 }
+        else if (T + 1.5).truncatingRemainder(dividingBy: 3.7) < 0.13 { f.eyes = 3 }
         return f
     }
     /// 숨 쉬며 오르내림 + 마쳤을 때 폴짝(R 단위)
@@ -315,6 +318,7 @@ final class RoutineModel: ObservableObject, ToyModel {
                 case 4, 5, 6: Prop.picture(d.moved(0, 0, 1.2), items[i] - 4)
                 case 7: Prop.clock(d.moved(0, 0, 1.1), T)
                 case 8: Prop.shelf(d.moved(0, 0.3), 1)
+                case 99: break
                 default: Prop.shelf(d.moved(0, 0.3), 2)
                 }
             }
@@ -351,8 +355,9 @@ final class RoutineModel: ObservableObject, ToyModel {
             ctx.fill(Path(CGRect(x: -BLEED, y: fy - step * 0.3, width: W + BLEED * 2, height: step * 0.3)), with: .color(.white))
             Prop.planks(ctx, W, H, y: fy, step: step * 0.55, base: C(0xdcb786), line: C(0xc99a62, 0.6))
             hang(ctx, wallCells(half: R * 1.15, heroTop: ay - frame.up * R, wallBot: fy - step * 0.5), [0, 6, 5, 7, 4, 9])
-            ctx.fill(ellipsePath(ax, ay, R * 1.6, R * 0.34), with: .color(C(0xc94a38))); ctx.fill(ellipsePath(ax, ay - 3, R * 1.6, R * 0.33), with: .color(.coral))
-            ctx.stroke(ellipsePath(ax, ay - 3, R * 1.3, R * 0.25), with: .color(.cream), style: StrokeStyle(lineWidth: R * 0.045, dash: [R * 0.12, R * 0.1]))
+            let rw = min(R * 1.6, W * 0.46)
+            ctx.fill(ellipsePath(ax, ay, rw, R * 0.34), with: .color(C(0xc94a38))); ctx.fill(ellipsePath(ax, ay - 3, rw, R * 0.33), with: .color(.coral))
+            ctx.stroke(ellipsePath(ax, ay - 3, rw * 0.82, R * 0.25), with: .color(.cream), style: StrokeStyle(lineWidth: R * 0.045, dash: [R * 0.12, R * 0.1]))
             if ax - R * 1.3 > 200 { wardrobe(ctx, ax - R * 1.3 - min(ax - R * 1.3, 420) * 0.5, fy + R * 0.12, clamp(R * 0.7, 60, 120)) }
         case .tidy:
             let fy = tidyFloor
@@ -375,13 +380,13 @@ final class RoutineModel: ObservableObject, ToyModel {
             Prop.dots(ctx, W, y0: -BLEED * 0.3, y1: fy, step: step * 0.9, c: C(0xffffff, 0.16))
             ctx.fill(Path(CGRect(x: -BLEED, y: fy - step * 0.3, width: W + BLEED * 2, height: step * 0.3)), with: .color(C(0xdfe2f2)))
             Prop.planks(ctx, W, H, y: fy, step: step * 0.55, base: C(0xb89468), line: C(0x9a7850, 0.6))
-            hang(ctx, wallCells(half: R * 1.7, heroTop: ay - frame.up * R, wallBot: fy - step * 0.4), wide ? [10, 4, 6, 5, 10, 4] : [5, 10, 6, 4])
+            hang(ctx, wallCells(half: R * 1.7, heroTop: ay - frame.up * R, wallBot: fy - step * 0.4), ax - R * 1.9 > 150 ? [10, 99, 6, 5, 4, 99] : [99, 10])
             ctx.fill(ellipsePath(ax, ay + 2.0 * R, R * 2.1, R * 0.42), with: .color(C(0x8a70c0))); ctx.fill(ellipsePath(ax, ay + 2.0 * R - 3, R * 2.1, R * 0.41), with: .color(.plum))
         }
     }
 
     /// 세면대 장(앞쪽): 흰 상판과 서랍, 그 위의 작은 살림
-    private func vanity(_ ctx: GraphicsContext, _ cy: Double) {
+    private func vanity(_ ctx: GraphicsContext, _ cy: Double, props: Bool = true) {
         ctx.fill(Path(CGRect(x: -BLEED, y: cy, width: W + BLEED * 2, height: H + BLEED - cy)), with: .color(C(0x5fb0a4)))
         let dw = clamp(R * 1.2, 120, 230)
         var x = ax - dw * 4.5
@@ -393,6 +398,7 @@ final class RoutineModel: ObservableObject, ToyModel {
         ctx.fill(Path(CGRect(x: -BLEED, y: cy + R * 0.16, width: W + BLEED * 2, height: R * 0.07)), with: .color(C(0x3a9a84, 0.55)))
         ctx.fill(Path(CGRect(x: -BLEED, y: cy - R * 0.02, width: W + BLEED * 2, height: R * 0.2)), with: .color(C(0xfbf6ea)))
         ctx.fill(Path(CGRect(x: -BLEED, y: cy - R * 0.02, width: W + BLEED * 2, height: R * 0.05)), with: .color(.white))
+        guard props else { return }
         // 상판 위: 양치 컵, 비누, (넓으면) 오리와 화분
         let off = min(W / 2 - R * 0.34, R * 1.62), k = R * 0.2
         ctx.volume(CGRect(x: 0, y: cy - R, width: W, height: R), soft: 0.4) { l in
@@ -501,7 +507,7 @@ final class RoutineModel: ObservableObject, ToyModel {
             let d = headPen(l)
             Bear.head(d, f)
             for s in spots { let st = state(s); d.mud(s.x, s.y, 0.17 * st.dirt, s.seed) }
-            for s in spots { let st = state(s); d.foam(s.x, s.y, 0.2 * st.foam, s.seed) }
+            for s in spots { let st = state(s); d.foam(s.x, s.y, 0.15 * st.foam, s.seed) }
             if doneT >= 0 { for s in [-1.0, 1.0] { d.twinkle(s * 0.72, -0.1 + s * 0.2, 0.12 + 0.04 * sin(T * 6 + s), .white, T) } }
         }
         vanity(g.shiftedBy(-ax, -ay), ay + 1.3 * R)
@@ -543,18 +549,16 @@ final class RoutineModel: ObservableObject, ToyModel {
         let cy = 1.12
         g.volume(box(2.2), light: 0.8, soft: 0.3) { l in
             let d = Pen(g: l, k: R)
-            d.e(0, 0.9, 1.0 * breathe, 1.05, Bear.furD); d.e(0, 0.86, 1.0 * breathe, 1.05, Bear.fur); d.e(0, 1.0, 0.6, 0.75, Bear.tan)
+            d.e(0, 0.9, 0.78 * breathe, 1.05, Bear.furD); d.e(0, 0.86, 0.78 * breathe, 1.05, Bear.fur); d.e(0, 1.0, 0.48, 0.75, Bear.tan)
             Bear.head(Pen(g: d.turned(0, -0.82 + bob, tilt).g, k: R * 0.62), f)
             for s in [-1.0, 1.0] {
-                d.l([(s * 0.84, 1.3), (s * 0.8, 0.62)], Bear.furD, 0.5); d.l([(s * 0.84, 1.3), (s * 0.8, 0.6)], Bear.fur, 0.44)
+                d.l([(s * 0.98, 1.3), (s * 0.84, 0.66)], Bear.furD, 0.34); d.l([(s * 0.98, 1.28), (s * 0.84, 0.64)], Bear.fur, 0.3)
                 Bear.paw(Pen(g: d.turned(s * 0.76, 0.26 + bob * 0.5, s * (0.1 + wave)).g, k: R * 0.46))
             }
         }
         // 세면대: 흰 대야와 수도꼭지. 헹굴 때는 물이 흐른다
         let d = Pen(g: g, k: R), run = phase == 1 || doneT >= 0
-        g.fill(Path(CGRect(x: -W, y: (cy + 0.1) * R, width: W * 2, height: H)), with: .color(C(0x5fb0a4)))
-        g.fill(Path(CGRect(x: -W, y: (cy + 0.34) * R, width: W * 2, height: R * 0.06)), with: .color(C(0x3a9a84, 0.5)))
-        d.r(-9, cy + 0.04, 18, 0.26, 0, C(0xfbf6ea)); d.r(-9, cy + 0.04, 18, 0.05, 0, .white)
+        vanity(g.shiftedBy(-ax, -ay), ay + (cy + 0.08) * R, props: false)
         g.volume(box(2.2), soft: 0.3) { l in
             let p = Pen(g: l, k: R)
             p.e(0, cy + 0.2, 1.3, 0.3, C(0xdfe9ee)); p.e(0, cy + 0.16, 1.3, 0.28, .white); p.e(0, cy + 0.18, 1.1, 0.2, C(0xdcecf2))
@@ -566,7 +570,7 @@ final class RoutineModel: ObservableObject, ToyModel {
             p.r(-0.09, cy - 0.3, 0.18, 0.42, 0.06, C(0x9aa8b2)); p.e(0, cy - 0.34, 0.2, 0.13, C(0xb8c4cc)); p.e(0, cy - 0.3, 0.08, 0.04, C(0x7f8a92)); p.e(-0.07, cy - 0.38, 0.06, 0.03, C(0xffffff, 0.7))
             for (s, c) in [(-1.0, Color.coral), (1.0, Color.sky)] { p.r(s * 0.36 - 0.05, cy - 0.04, 0.1, 0.16, 0.03, C(0x9aa8b2)); p.e(s * 0.36, cy - 0.07, 0.11, 0.08, c) }
         }
-        let cols: [Color] = [C(0x8fcf6a), .plum, .mustard, .coral]
+        let cols: [Color] = [C(0x8fcf6a), .plum, .mustard, .sky]
         for (i, s) in spots.enumerated() { let st = state(s); d.germ(s.x, s.y, 0.11 * min(1, st.dirt * 2), cols[i % 4], T + s.seed) }
         for s in spots { let st = state(s); d.foam(s.x, s.y, 0.16 * st.foam, s.seed) }
         if doneT >= 0 { for s in [-1.0, 1.0] { d.twinkle(s * 1.15, -0.25, 0.13 + 0.04 * sin(T * 6 + s), .white, T); d.twinkle(s * 0.5, 0.7, 0.08 + 0.03 * sin(T * 5 + s), .white, -T) } }
@@ -650,7 +654,7 @@ final class RoutineModel: ObservableObject, ToyModel {
 
     private func dress(_ g: GraphicsContext) {
         let worn = Set(pieces.filter { $0.done }.map { $0.kind }), won = doneT >= 0
-        let arm = won ? 0.42 + 1.7 * min(1, doneT * 4) + sin(doneT * 10) * 0.15 : 0.42 + sin(T * 1.8) * 0.02
+        let arm = won ? 0.42 + 2.15 * min(1, doneT * 4) + sin(doneT * 10) * 0.15 : 0.42 + sin(T * 1.8) * 0.02
         var gg = g
         gg.translateBy(x: 0, y: bob * R * 1.4)
         gg.volume(CGRect(x: -R * 1.4, y: -R * 3.2, width: R * 2.8, height: R * 3.3), light: 0.8, soft: 0.3) { l in
@@ -704,7 +708,7 @@ final class RoutineModel: ObservableObject, ToyModel {
             for j in 0..<min(eaten * 2, 8) { p.e(-0.3 + Double(j) * 0.09, ty + 0.27 + sin(Double(j) * 2.3) * 0.05, 0.03, 0.02, [C(0xe6b876), C(0xf28a3a), .sage][j % 3]) }
             for s in [-1.0, 1.0] {
                 let lift = doneT >= 0 ? abs(sin(doneT * 8 + s)) * 0.12 * max(0, 1 - doneT / 2.2) : 0
-                let hx = s * 1.02, hy = ty + 0.08 - lift
+                let hx = s * min(1.02, (W / 2 / R) - 0.3), hy = ty + 0.08 - lift
                 if s < 0 { p.l([(hx, hy), (hx, hy - 0.55)], C(0xb8c4cc), 0.07); p.e(hx, hy - 0.66, 0.11, 0.15, C(0xb8c4cc)); p.e(hx - 0.02, hy - 0.69, 0.05, 0.08, C(0xffffff, 0.5)) }
                 else { p.l([(hx, hy), (hx, hy - 0.5)], C(0xb8c4cc), 0.07); for j in [-1.0, 0.0, 1.0] { p.l([(hx + j * 0.07, hy - 0.5), (hx + j * 0.07, hy - 0.76)], C(0xb8c4cc), 0.045) }; p.l([(hx - 0.07, hy - 0.5), (hx + 0.07, hy - 0.5)], C(0xb8c4cc), 0.07) }
                 p.e(hx, hy + 0.03, 0.24, 0.2, Bear.furD); p.e(hx, hy, 0.24, 0.19, Bear.fur)
@@ -769,16 +773,16 @@ final class RoutineModel: ObservableObject, ToyModel {
         let asleep = doneT >= 0, d = Pen(g: g, k: R)
         let has = Set(pieces.filter { $0.done }.map { $0.kind }), drowsy = has.count >= 2
         var f = face()
-        if asleep { f.eyes = 3; f.mouth = 0; f.brow = 0; f.ear = 0; f.look = .zero } else if drowsy, T.truncatingRemainder(dividingBy: 3.7) < 1.2 { f.eyes = 3 }
+        if asleep { f.eyes = 3; f.mouth = 0; f.brow = 0; f.ear = 0; f.look = .zero } else if drowsy, (T + 2).truncatingRemainder(dividingBy: 3.7) < 1.2 { f.eyes = 3 }
         let br = asleep ? sin(T * 1.5) : sin(T * 1.8) * 0.4
         // 등불(넓으면 협탁 위, 좁으면 벽등)과 불빛
         let glow = asleep ? max(0.12, 1 - doneT * 0.8) : 1.0
-        let lp = ax - R * 1.9 > 150 ? CGPoint(x: 2.45, y: 0.1) : CGPoint(x: -1.2, y: -1.95)
+        let lp = ax - R * 1.9 > 150 ? CGPoint(x: 2.45, y: 0.1) : CGPoint(x: -1.05, y: -1.75)
         g.fill(ellipsePath(lp.x * R, (lp.y - 0.5) * R, R * 1.5, R * 1.5), with: .radialGradient(Gradient(colors: [C(0xfff0b8, 0.55 * glow), C(0xfff0b8, 0)]), center: CGPoint(x: lp.x * R, y: (lp.y - 0.5) * R), startRadius: R * 0.1, endRadius: R * 1.5))
         g.volume(box(3.2), soft: 0.4) { l in
             let p = Pen(g: l, k: R).moved(lp.x, lp.y)
             if lp.x > 0 { p.r(-0.5, 0, 1.0, 0.95, 0.08, C(0xc99a62)); p.r(-0.58, -0.06, 1.16, 0.14, 0.05, .beech); p.r(-0.38, 0.22, 0.76, 0.3, 0.05, .beech); p.e(0, 0.37, 0.05, 0.05, .walnut); p.r(-0.06, -0.4, 0.12, 0.36, 0.03, .walnut); p.e(0, -0.06, 0.2, 0.06, .walnut) }
-            else { p.r(-0.04, -0.3, 0.08, 0.5, 0.02, .walnut); p.e(0, 0.2, 0.12, 0.05, .walnut) }
+            else { p.r(-0.025, -9, 0.05, 8.2, 0, .walnut); p.e(0, -0.3, 0.1, 0.1, C(0xfff0b8)) }
             p.p([(-0.2, -0.86), (0.2, -0.86), (0.36, -0.34), (-0.36, -0.34)], asleep ? C(0xe8b52e) : .mustard); p.r(-0.36, -0.4, 0.72, 0.07, 0.03, C(0xffffff, 0.5))
         }
         // 침대: 머리판, 요, 베개
@@ -818,7 +822,7 @@ final class RoutineModel: ObservableObject, ToyModel {
         g.volume(box(2.6), soft: 0.4) { l in let p = Pen(g: l, k: R); p.r(-1.66, 1.82, 3.32, 0.34, 0.16, C(0xb07f48)); p.r(-1.66, 1.78, 3.32, 0.32, 0.16, C(0xc99a62)) }
         // 놓을 자리: 물건 모양이 은은하게 비친다
         if let i = hint {
-            var c = g; c.opacity = pulse + 0.12
+            var c = g; c.opacity = pulse
             c.drawLayer { l in
                 let p = Pen(g: l, k: R)
                 switch pieces[i].kind {
