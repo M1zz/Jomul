@@ -216,6 +216,6 @@ final class QiHold {
 
 /// 이 묶음의 놀이들. 마을에 넣을 때는 Plays.villages에 QiPlays.village를 더하면 된다.
 enum QiPlays {
-    static let all: [Play] = [.choir, .trumpet]
+    static let all: [Play] = [.choir, .trumpet, .violin]
     static let village = PlayVillage(name: "악기 마을", sky: (0xcfe6f7, 0xf3f8fd), ground: (0xb9a6e6, 0x9a7fd0), decor: [.tent, .tree, .flower], fliers: [.bird, .balloon], plays: all)
 }
