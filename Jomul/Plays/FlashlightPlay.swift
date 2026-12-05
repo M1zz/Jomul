@@ -92,10 +92,11 @@ final class FlashlightPlay: ToyModel {
         for f in friends where f.found { holes.append((f.x * W + fk * 0.5, f.y * H - fk * 0.7, R * 0.62 * min(1, f.t * 3) * (1 + sin(T * 3 + f.x * 9) * 0.03), 0.9)) }
         let gp = guideAt(T)
         if guide > 0.02 { holes.append((gp.x, gp.y, R * 0.72 * (1 + sin(T * 2.4) * 0.06), 0.8 * guide)) }
+        holes.append((W * 0.82, H * 0.19, max(W, H) * 0.95, 0.2))                                  // 달빛: 달 쪽이 어슴푸레 밝아 숨은 모습의 윤곽이 읽힌다
         var c = ctx
-        c.opacity = dark * 0.9
+        c.opacity = dark * 0.8
         c.drawLayer { l in
-            l.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .linearGradient(Gradient(colors: [Qd.C(0x0a0e26), Qd.C(0x151c40)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: H)))
+            l.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .linearGradient(Gradient(colors: [Qd.C(0x0c112e), Qd.C(0x1a2350)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: H)))
             l.blendMode = .destinationOut
             for h in holes {
                 l.fill(ellipsePath(h.x, h.y, h.r, h.r), with: .radialGradient(Gradient(stops: [.init(color: .black.opacity(h.o), location: 0), .init(color: .black.opacity(h.o), location: 0.55), .init(color: .clear, location: 1)]),

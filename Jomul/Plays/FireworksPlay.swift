@@ -5,7 +5,7 @@ import SwiftUI
 /// 여럿을 잇달아 터뜨리면 마을 집에 불이 켜지고 창문에서 웃는 얼굴이 내다본다. 언덕의 구경꾼들은 터질 때마다 폴짝 뛴다.
 final class FireworksPlay: ToyModel {
     private struct Rocket { var x: Double, y: Double, vx: Double, vy: Double; var power: Double; var t = 0.0, peep = 0.0; var hue: Int }
-    private struct Dot { var x: Double, y: Double, vx: Double, vy: Double; var px = 0.0, py = 0.0; var t = 0.0; var life: Double; var c: Color; var grav: Double; var drag: Double; var r: Double }
+    private struct Dot { var x: Double, y: Double, vx: Double, vy: Double; var px = 0.0, py = 0.0; var tx = -1e9, ty = 0.0; var t = 0.0; var life: Double; var c: Color; var grav: Double; var drag: Double; var r: Double }
     private struct Flick { var last: CGPoint; var at: Double; var vx = 0.0, vy = 0.0 }
     private struct Blast { var x: Double, y: Double; var t = 0.0; var c: Color; var size: Double }
     private static let hues: [[Color]] = [[.coral, .mustard], [.sky, .white], [.sage, .mustard], [.plum, Color(hex: 0xe9a6b0)], [.mustard, .white]]
@@ -49,14 +49,16 @@ final class FireworksPlay: ToyModel {
         rockets = live
         for i in dots.indices {
             dots[i].px = dots[i].x; dots[i].py = dots[i].y
+            if dots[i].tx < -1e8 { dots[i].tx = dots[i].x; dots[i].ty = dots[i].y }
             dots[i].t += dt; dots[i].vy += dots[i].grav * dt
             let k = exp(-dots[i].drag * dt); dots[i].vx *= k; dots[i].vy *= k
             dots[i].x += dots[i].vx * dt; dots[i].y += dots[i].vy * dt
+            let lag = min(1, dt * 5.5); dots[i].tx += (dots[i].x - dots[i].tx) * lag; dots[i].ty += (dots[i].y - dots[i].ty) * lag   // 꼬리 끝이 느긋하게 따라온다
         }
         dots.removeAll { $0.t > $0.life }
-        if dots.count > 700 { dots.removeFirst(dots.count - 700) }
+        if dots.count > 900 { dots.removeFirst(dots.count - 900) }
         for i in blasts.indices { blasts[i].t += dt }
-        blasts.removeAll { $0.t > 0.7 }
+        blasts.removeAll { $0.t > 1.0 }
     }
 
     /// 힘이 다한 곳에서 터진다. 모양은 튕긴 세기에 따라
@@ -68,20 +70,26 @@ final class FireworksPlay: ToyModel {
         }
         switch shape {
         case 0:   // 동그라미
-            for j in 0..<30 { let a = Double(j) / 30 * TAU; put(cos(a), sin(a), j) }
-            for j in 0..<12 { let a = Double(j) / 12 * TAU; put(cos(a) * 0.45, sin(a) * 0.45, j + 1) }
+            for j in 0..<36 { let a = Double(j) / 36 * TAU; put(cos(a), sin(a), j, r: 4) }
+            for j in 0..<20 { let a = (Double(j) + 0.5) / 20 * TAU; put(cos(a) * 0.66, sin(a) * 0.66, j + 1) }
+            for j in 0..<10 { let a = Double(j) / 10 * TAU; put(cos(a) * 0.32, sin(a) * 0.32, 1, life: 1.2, r: 3) }
         case 1:   // 버들: 길게 늘어진다
-            for _ in 0..<44 { let a = Double.random(in: 0...TAU), q = Double.random(in: 0.25...0.9); put(cos(a) * q, sin(a) * q - 0.25, 0, life: 2.4, grav: 0.55, drag: 1.5, r: 3) }
+            for j in 0..<60 { let a = Double.random(in: 0...TAU), q = Double.random(in: 0.2...0.9); put(cos(a) * q, sin(a) * q - 0.25, j % 5 == 0 ? 1 : 0, life: 2.4, grav: 0.55, drag: 1.5, r: 3.4) }
         case 2:   // 별
             for j in 0..<50 {
                 let f = Double(j) / 50 * 10, i = Int(f), w = f - Double(i)
                 let a0 = Double(i) * .pi / 5 - .pi / 2, a1 = a0 + .pi / 5, r0 = i % 2 == 0 ? 1.0 : 0.45, r1 = i % 2 == 0 ? 0.45 : 1.0
-                put((cos(a0) * r0) * (1 - w) + (cos(a1) * r1) * w, (sin(a0) * r0) * (1 - w) + (sin(a1) * r1) * w, j / 5, life: 1.8)
+                let sx = (cos(a0) * r0) * (1 - w) + (cos(a1) * r1) * w, sy = (sin(a0) * r0) * (1 - w) + (sin(a1) * r1) * w
+                put(sx, sy, j / 5, life: 1.8, r: 4)
+                if j % 2 == 0 { put(sx * 0.55, sy * 0.55, j / 5 + 1, life: 1.4, r: 3) }     // 속을 채우는 작은 별
             }
+            for j in 0..<8 { let a = Double(j) / 8 * TAU; put(cos(a) * 0.2, sin(a) * 0.2, 1, life: 1.0, r: 3) }
         default:  // 하트
             for j in 0..<48 {
                 let a = Double(j) / 48 * TAU
-                put(pow(sin(a), 3) * 0.95, -(13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) / 17, j / 6, life: 2.0, r: 3.8)
+                let hx = pow(sin(a), 3) * 0.95, hy = -(13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) / 17
+                put(hx, hy, j / 6, life: 2.0, r: 4.2)
+                if j % 2 == 0 { put(hx * 0.6, hy * 0.6, j / 6 + 1, life: 1.6, r: 3.2) }; if j % 4 == 0 { put(hx * 0.25, hy * 0.25, 1, life: 1.2, r: 3) }   // 속까지 찬 하트
             }
             sparks.hearts(r.x, r.y, n: 3)
         }
@@ -140,7 +148,24 @@ final class FireworksPlay: ToyModel {
         Qd.night(ctx, W, H, top: 0x10153a, bottom: 0x4a3f86, hz: 0.72, t: T, stars: big ? 130 : 70)
         Qd.moon(ctx, W * 0.84, H * 0.2, r: clamp(u * 0.075, 30, 48), t: T, sleepy: false)
         if flash > 0 { ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .color(flashC.opacity(flash * 0.07))) }
-        for b in blasts { let a = b.t / 0.7; Qd.glow(ctx, b.x, b.y, b.size * (0.5 + a * 0.9), b.c, 0.55 * (1 - a)) }
+        // 지나가는 밤구름과 별똥별(가만히 있을 때도 하늘이 살아 있다)
+        Fx.clouds(ctx, W, top: H * 0.12, bottom: H * 0.5, k: clamp(u * 0.1, 36, 60), t: T, n: big ? 6 : 4, seed: 7, o: 0.16, c: Qd.C(0x9aa0e8))
+        let sq = (T / 7).truncatingRemainder(dividingBy: 1), sn = Int(T / 7)
+        if sq < 0.16 {
+            let f = sq / 0.16, x0 = W * (0.15 + Qg.rnd(sn, 0.618) * 0.5), y0 = H * (0.1 + Qg.rnd(sn, 0.377) * 0.2), len = u * 0.55
+            let hx = x0 + len * f, hy = y0 + len * 0.45 * f, tl = u * 0.16 * sin(f * .pi)
+            var st = Path(); st.move(to: CGPoint(x: hx - tl, y: hy - tl * 0.45)); st.addLine(to: CGPoint(x: hx, y: hy))
+            ctx.stroke(st, with: .linearGradient(Gradient(colors: [.white.opacity(0), .white.opacity(0.9 * sin(f * .pi))]), startPoint: CGPoint(x: hx - tl, y: hy - tl * 0.45), endPoint: CGPoint(x: hx, y: hy)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            Qd.glow(ctx, hx, hy, 9, .white, 0.7 * sin(f * .pi))
+        }
+        for j in 0..<(big ? 5 : 3) { Qg.twinkle(ctx, W * Qg.rnd(j + 2, 0.713), H * (0.1 + Qg.rnd(j + 5, 0.291) * 0.4), 5 + 3 * abs(sin(T * 0.9 + Double(j) * 2)), .white.opacity(0.5 + 0.4 * sin(T * 0.9 + Double(j) * 2)), t: T) }
+        // 터진 자리: 번지는 빛, 속이 찬 빛 덩이, 퍼져 나가는 고리 두 겹
+        for b in blasts {
+            let a = b.t / 1.0, e = Qd.ease(min(1, a * 1.6))
+            Qd.glow(ctx, b.x, b.y, b.size * (0.5 + a * 0.9), b.c, 0.55 * (1 - a))
+            ctx.fill(ellipsePath(b.x, b.y, b.size * 0.75 * e, b.size * 0.75 * e), with: .radialGradient(Gradient(colors: [Color.white.opacity(0.5 * (1 - a) * (1 - a)), b.c.opacity(0.3 * (1 - a)), b.c.opacity(0)]), center: CGPoint(x: b.x, y: b.y), startRadius: 0, endRadius: b.size * 0.75 * e + 1))
+            for (q, w) in [(0.95, 5.0), (0.6, 3.5)] { ctx.stroke(ellipsePath(b.x, b.y, b.size * q * e, b.size * q * e), with: .color(b.c.opacity(0.35 * (1 - a) * (1 - a))), lineWidth: w * (1 - a) + 0.5) }
+        }
         Qd.hill(ctx, W, H, y: H * 0.66, amp: u * 0.09, phase: 0.4, waves: 2.6, Qd.C(0x2c2f66))
         Qd.hill(ctx, W, H, y: H * 0.71, amp: u * 0.05, phase: 2.6, waves: 1.7, Qd.C(0x263a5e))
         for j in 0..<(big ? 9 : 5) {                                       // 먼 숲
@@ -187,10 +212,14 @@ final class FireworksPlay: ToyModel {
         // 올라가는 폭죽과 불티
         for d in dots {
             let o = clamp(1 - d.t / d.life, 0, 1), tw = 0.75 + 0.25 * sin(d.t * 30 + d.x)
-            var tr = Path(); tr.move(to: CGPoint(x: d.px - (d.x - d.px) * 2, y: d.py - (d.y - d.py) * 2)); tr.addLine(to: CGPoint(x: d.x, y: d.y))
-            ctx.stroke(tr, with: .color(d.c.opacity(o * 0.45)), style: StrokeStyle(lineWidth: d.r * 1.3, lineCap: .round))
-            ctx.fill(ellipsePath(d.x, d.y, d.r * 2.6, d.r * 2.6), with: .color(d.c.opacity(o * 0.18)))
-            ctx.fill(ellipsePath(d.x, d.y, d.r, d.r), with: .color(d.c.opacity(min(1, o * 1.6) * tw)))
+            // 빛나는 꼬리: 넓고 옅은 빛 위에 또렷한 줄기, 머리에는 흰 심
+            var tr = Path(); tr.move(to: CGPoint(x: d.tx < -1e8 ? d.x : d.tx, y: d.tx < -1e8 ? d.y : d.ty)); tr.addLine(to: CGPoint(x: d.x, y: d.y))
+            ctx.stroke(tr, with: .color(d.c.opacity(o * 0.2)), style: StrokeStyle(lineWidth: d.r * 2.6, lineCap: .round))
+            ctx.stroke(tr, with: .color(d.c.opacity(o * 0.7)), style: StrokeStyle(lineWidth: d.r * 1.2, lineCap: .round))
+            ctx.fill(ellipsePath(d.x, d.y, d.r * 2.8, d.r * 2.8), with: .color(d.c.opacity(o * 0.2)))
+            ctx.fill(ellipsePath(d.x, d.y, d.r * 1.15, d.r * 1.15), with: .color(d.c.opacity(min(1, o * 1.6) * tw)))
+            if o > 0.35 { ctx.fill(ellipsePath(d.x, d.y, d.r * 0.5, d.r * 0.5), with: .color(.white.opacity((o - 0.35) * 1.3))) }
+            else if d.life > 1, Int(d.t * 24 + d.x) % 5 == 0 { Qg.twinkle(ctx, d.x, d.y, d.r * 2.2, .white.opacity(0.8), t: d.t) }   // 사그라들며 반짝
         }
         let rk = clamp(u * 0.04, 15, 22)
         for r in rockets {
