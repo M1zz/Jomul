@@ -325,17 +325,12 @@ struct RootView: View {
 
     @ViewBuilder
     private func toys(_ keep: EdgeInsets, _ safe: EdgeInsets) -> some View {
-        // 안전 영역 안에서 노는 장난감이 손잡이 자리까지 비키려면 더 들여야 하는 만큼
-        let extra = EdgeInsets(top: max(0, keep.top - safe.top), leading: max(0, keep.leading - safe.leading),
-                               bottom: 0, trailing: max(0, keep.trailing - safe.trailing))
         // 실로폰과 딸깍 판은 상태(켜 둔 불, 다이얼)가 남도록 늘 살려 둔다
         WoodToy()
-            .padding(extra)
-            .background(Color.linen.grain(Tex.speckle, opacity: 0.3).ignoresSafeArea())
+            .ignoresSafeArea()   // 그림을 화면 끝까지 칠한다(손잡이 자리는 놀이 칸 여백으로 비킨다)
             .opacity(playing == .wood ? 1 : 0).allowsHitTesting(playing == .wood).accessibilityHidden(playing != .wood)
         ClickToy()
-            .padding(extra)
-            .background(Color(hex: 0xc39766).grain(Tex.woodH, opacity: 0.55).ignoresSafeArea())
+            .ignoresSafeArea()
             .opacity(playing == .click ? 1 : 0).allowsHitTesting(playing == .click).accessibilityHidden(playing != .click)
         if playing == .jelly { JellyToy(model: jelly).ignoresSafeArea() }
         if playing == .pond { PondToy(model: pond).ignoresSafeArea() }
