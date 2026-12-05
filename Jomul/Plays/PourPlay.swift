@@ -21,8 +21,9 @@ final class PourPlay: ToyModel {
     private var restY: Double { H * (wide ? 0.8 : 0.79) }      // 선반 윗면
     private var waterY: Double { restY + (H - restY) * 0.5 }   // 욕조 물 높이
     private func home(_ i: Int) -> Double { wide ? fx(0.27 + (cups.count > 3 ? 0.15 : 0.17) * Double(i)) : fx(0.2 + 0.6 * Double(i) / Double(max(1, cups.count - 1))) }
-    private var spout: CGPoint { CGPoint(x: wide ? fx(0.1) : home(0), y: H * (wide ? 0.3 : 0.31)) }
-    private var knobAt: CGPoint { CGPoint(x: spout.x, y: spout.y - u * 0.13) }
+    private var spout: CGPoint { CGPoint(x: wide ? fx(0.1) : home(0), y: H * (wide ? 0.41 : 0.31)) }
+    private var pipeY: Double { spout.y - u * (wide ? 0.13 : 0.2) }
+    private var knobAt: CGPoint { CGPoint(x: spout.x, y: pipeY - clamp(u * 0.095, 36, 52) * 0.8) }
     private var wr: Double { min(u * 0.14, 84) }
     private var wheel: CGPoint { wide ? CGPoint(x: fx(0.89), y: restY - wr - u * 0.07) : CGPoint(x: fx(0.79), y: H * 0.53) }
     private var duck: CGPoint { CGPoint(x: fx(wide ? 0.55 : 0.6) + sin(clock.T * 0.5) * u * 0.05, y: waterY + 6 + sin(clock.T * 1.7) * 3) }
@@ -159,7 +160,7 @@ final class PourPlay: ToyModel {
             let b = ctx.pen(sx + ts * 0.42, sy, k: ts * 0.3)                    // 비누 병
             b.r(-0.42, -1.3, 0.84, 1.3, 0.22, Color(hex: 0xf2a0b0)); b.r(-0.14, -1.7, 0.28, 0.45, 0.08, .cream); b.r(-0.14, -1.75, 0.6, 0.16, 0.08, .cream); b.e(-0.2, -1.0, 0.07, 0.2, .white.opacity(0.5))
         }
-        if !wide || pad {                                             // 수건걸이
+        if pad {                                                      // 수건걸이
             let tx = wide ? fx(0.74) : fx(0.2), ty = wide ? wy + wh * 0.5 : H * 0.56, tw = ts * 1.1
             ctx.fill(Path(roundedRect: CGRect(x: tx - tw * 0.7, y: ty - 5, width: tw * 1.4, height: 10), cornerRadius: 5), with: .color(Color(hex: 0xaab4bd)))
             var towel = Path()
@@ -193,7 +194,7 @@ final class PourPlay: ToyModel {
     }
 
     private func drawTap(_ ctx: GraphicsContext) {
-        let T = clock.T, s = spout, py = knobAt.y, pw = clamp(u * 0.085, 30, 46), metal = Color(hex: 0xb4c0cb), kr = clamp(u * 0.095, 36, 52)
+        let T = clock.T, s = spout, py = pipeY, pw = clamp(u * 0.085, 30, 46), metal = Color(hex: 0xb4c0cb), kr = clamp(u * 0.095, 36, 52)
         let idle = tapRun <= 0 && !played
         if idle { Qe.glow(ctx, knobAt.x, knobAt.y, kr * 1.9, .mustard, t: T, o: 0.55) }
         var p = Path(); p.move(to: CGPoint(x: -BLEED, y: py)); p.addLine(to: CGPoint(x: s.x - pw * 0.2, y: py))
@@ -205,6 +206,7 @@ final class PourPlay: ToyModel {
         ctx.stroke(hi, with: .color(.white.opacity(0.5)), style: StrokeStyle(lineWidth: pw * 0.14, lineCap: .round))
         ctx.fill(Path(roundedRect: Qe.box(s.x, s.y - pw * 0.28, pw * 1.36, pw * 0.56), cornerRadius: pw * 0.2), with: .color(Color(hex: 0x93a1ae)))   // 물 나오는 주둥이
         ctx.fill(Path(roundedRect: Qe.box(s.x, s.y - pw * 0.36, pw * 1.36, pw * 0.36), cornerRadius: pw * 0.16), with: .color(metal))
+        ctx.fill(Path(roundedRect: Qe.box(knobAt.x, (knobAt.y + py) / 2, pw * 0.42, py - knobAt.y + 4), cornerRadius: 4), with: .color(Color(hex: 0x93a1ae)))   // 손잡이 대
         // 꽃 모양 손잡이: 물이 나오면 돌아간다
         let sq = Qe.squash(knobTap, amp: 0.14)
         var k = ctx; k.translateBy(x: knobAt.x, y: knobAt.y); k.rotate(by: .radians(knob * 1.2 + sin(T * 2) * 0.04 + (idle ? sin(T * 3.2) * 0.08 : 0))); k.scaleBy(x: 1 + sq, y: 1 - sq)
@@ -295,7 +297,7 @@ final class PourPlay: ToyModel {
         guard W > 0 else { return }
         switch phase {
         case .began:
-            if hypot(p.x - spout.x, p.y - (spout.y - u * 0.08)) < max(60, u * 0.2) {
+            if hypot(p.x - spout.x, p.y - (pipeY + u * 0.02)) < max(66, u * 0.24) {
                 tapFingers.insert(id); tapRun = max(tapRun, 3.5); knobTap = 0; played = true; S.tick(3); S.wood(PENTA[4], 0.3); Haptic.buzz(6)       // 한 번 눌러도 잠깐 흐르고, 누르고 있으면 계속 나온다
             } else if let i = cups.indices.filter({ cups[$0].held == nil && abs(p.x - cups[$0].x) < max(36, cw * 0.72) && abs(p.y - cups[$0].y) < max(42, ch * 0.72) }).min(by: { abs(cups[$0].x - p.x) < abs(cups[$1].x - p.x) }) {
                 cups[i].held = id; cups[i].land = 0.05; S.pop(); Haptic.buzz(5); carry(i, p)
