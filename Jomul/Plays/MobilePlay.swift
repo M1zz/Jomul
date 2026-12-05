@@ -20,7 +20,7 @@ final class MobilePlay: ToyModel {
     private var bunny: CGPoint { CGPoint(x: W * 0.5 - u * 0.62, y: railY - bearR * 0.5) }      // 넓은 화면에서만 함께 있는 토끼
     private var Hs: Double { min(H, 950) }
     /// 실 길이: 곰 머리 위에서 끝나도록 화면에 맞춘다
-    private var lenK: Double { clamp((railY - bearR * 1.75 - hub.y - r) / (Hs * 0.48), 0.55, 1.12) }
+    private var lenK: Double { clamp((railY - bearR * 2.5 - hub.y - r) / (Hs * 0.48), 0.55, 1.12) }
     private var A: Double { min(W * 0.36, H * 0.72, u * 0.74) }
     private var toys = [0.34, 0.46, 0.3, 0.42, 0.36, 0.48].map { Toy(len: $0) }
     private var last: [Int: CGPoint] = [:]

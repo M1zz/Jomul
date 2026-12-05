@@ -157,8 +157,8 @@ final class PopupPlay: ToyModel {
             Qb.plant(ctx, Double(box.minX) - u * 0.2, fy + u * 0.07, k: u * 0.24, T: T)
             Qb.knick(ctx, 5, Double(box.maxX) + u * 0.2, fy + u * 0.09, k: u * 0.3, T: T)
         } else {
-            let ww = u * 0.3, side = (W - Double(box.width)) / 4
-            Qb.window(ctx, CGRect(x: side - ww / 2 + u * 0.04, y: H * 0.2, width: ww, height: ww * 1.3), T: T, curtain: 0xf6c2b0)
+            let side = (W - Double(box.width)) / 4, ww = min(u * 0.3, side * 1.25)
+            Qb.window(ctx, CGRect(x: side - ww / 2, y: H * 0.2, width: ww, height: ww * 1.3), T: T, curtain: 0xf6c2b0)
             Qb.picture(ctx, CGRect(x: W - side - u * 0.13, y: H * 0.18, width: u * 0.22, height: u * 0.22), 1, T: T)
             Qb.picture(ctx, CGRect(x: W - side - u * 0.1, y: H * 0.38, width: u * 0.18, height: u * 0.22), 0, frame: 0xfffaf0, T: T)
             Qb.bunting(ctx, CGPoint(x: -20, y: H * 0.075), CGPoint(x: W + 20, y: H * 0.075), sag: u * 0.04, n: 13, size: u * 0.075, T: T)
@@ -194,7 +194,7 @@ final class PopupPlay: ToyModel {
         Qb.glow(g, x, y0 + dh * 0.55, dw * 0.6, Qb.c(0xffe9a8), 0.3 * clamp(L, 0, 1))
         g.fill(Path(CGRect(x: hole.minX, y: hole.maxY - dh * 0.13, width: dw, height: dh * 0.13)), with: .color(Qb.c(0x8f7fb8)))
         if L > 0.03 {                                         // 구멍 속에서 솟아오르는 동물
-            let k = min(dw, dh) * (pet[c] == 0 ? 0.47 : 0.33)
+            let k = min(dw, dh) * (pet[c] == 0 ? 0.56 : 0.41)
             let b = bounce[c]
             let hop = (b < 0.6 ? abs(sin(b / 0.6 * .pi * 2)) * (0.6 - b) : 0) + (doneT >= 0 && doneT < 2.8 ? abs(sin(doneT * 8 + Double(c))) * 0.14 : 0)
             let st = b < 0.3 ? sin(b / 0.3 * .pi) * 0.22 : 0                                  // 솟을 때 길쭉, 내려앉으며 납작

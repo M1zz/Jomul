@@ -12,9 +12,9 @@ final class BlocksPlay: ToyModel {
     private var W = 0.0, H = 0.0
     private var u: Double { Qb.unit(W, H) }
     private var big: Bool { Qb.big(W, H) }
-    private var b: Double { min(W * 0.148, H * 0.13, 96) }   // 블록 한 칸(아이패드에서도 손에 쥘 만한 크기)
+    private var b: Double { min(W * 0.148, H * 0.15, 96) }   // 블록 한 칸(아이패드에서도 손에 쥘 만한 크기)
     private var floorY: Double { H * 0.8 }
-    private var shelfY: Double { max(H * 0.17 + b * 0.5, floorY - b * 7.6) }
+    private var shelfY: Double { max(H * 0.17 + b * 0.5, floorY - b * 6.4) }
     private var blocks: [Block] = []
     private var held: [Int: Int] = [:]                       // 손가락 → 블록 id
     private var nextID = 0, shelfC = [0, 1, 2, 3], shelfPop = [QbSpring](repeating: QbSpring(1), count: 4)
@@ -179,14 +179,15 @@ final class BlocksPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, u = u, b = b, land = W > H
-        Qb.room(ctx, W, H, wall: 0xe4eef5, floor: 0xe8cfa6, floorY: floorY, pattern: 4)
+        Qb.room(ctx, W, H, wall: 0xdfeaf4, floor: 0xe8cfa6, floorY: floorY, pattern: 5)
         // 벽
         let first = shelfSpot(0), lastSpot = shelfSpot(3), sw = lastSpot.x - first.x + b * 2.3, sx = (first.x - b * 0.5 + lastSpot.x + b * 0.75) / 2
         if big {
             let ww = u * 0.36, wy = max(H * 0.07, shelfY - b * 1.3 - ww * 1.05)
             Qb.bunting(ctx, CGPoint(x: -20, y: H * 0.06), CGPoint(x: W + 20, y: H * 0.06), sag: u * 0.04, n: land ? 17 : 13, size: u * 0.07, T: T)
-            Qb.window(ctx, CGRect(x: W * 0.84 - ww / 2, y: wy + u * 0.1, width: ww, height: ww * 1.1), T: T, curtain: 0xf6d27a)
-            Qb.picture(ctx, CGRect(x: W * 0.16 - u * 0.1, y: wy + u * 0.3, width: u * 0.2, height: u * 0.24), 5, T: T)
+            Qb.window(ctx, CGRect(x: W * 0.8 - ww / 2, y: max(H * 0.1, wy), width: ww, height: ww * 0.9), T: T, curtain: 0xf6d27a)
+            Qb.picture(ctx, CGRect(x: W * 0.2 - u * 0.1, y: max(H * 0.11, wy + u * 0.04), width: u * 0.2, height: u * 0.24), 5, T: T)
+            Qb.picture(ctx, CGRect(x: W * 0.5 - u * 0.09, y: max(H * 0.1, wy), width: u * 0.18, height: u * 0.18), 0, frame: 0xfffaf0, T: T)
         } else if land {
             Qb.picture(ctx, CGRect(x: W * 0.9 - u * 0.11, y: H * 0.3, width: u * 0.22, height: u * 0.26), 0, T: T)
         } else {
@@ -226,7 +227,7 @@ final class BlocksPlay: ToyModel {
         let b = b, x = max(b * 0.42, W * (big ? 0.2 : 0.07)), top = shelfY + b * 0.6, cw = b * 0.44
         let r = CGRect(x: x - cw / 2, y: top, width: cw, height: floorY - top - b * 0.05)
         ctx.volume(r) { l in
-            Qb.box(l, r, cw * 0.3, 0xfbf0d4)
+            l.fill(Path(roundedRect: r, cornerRadius: cw * 0.3), with: .color(Qb.c(0xfbf0d4)))
             var n = 1
             while floorY - Double(n) * b > top + b * 0.2 {
                 let y = floorY - Double(n) * b

@@ -8,7 +8,7 @@ final class PeekabooPlay: ToyModel {
     private var W = 0.0, H = 0.0
     private var u: Double { Qb.unit(W, H) }
     private var big: Bool { Qb.big(W, H) }
-    private var R: Double { min(W * 0.27, H * 0.215, 122) }           // 머리 반지름
+    private var R: Double { min(W * 0.27, H * 0.215, 142) }           // 머리 반지름
     private var cx: Double { W / 2 }
     private var cy: Double { H * (big ? 0.5 : W > H ? 0.5 : 0.52) }   // 머리 가운데
     private var quiltY: Double { cy + R * 1.75 }                      // 앞 이불 가장자리
@@ -247,11 +247,12 @@ final class PeekabooPlay: ToyModel {
             case 0:                                                      // 두 손: 눈을 가렸다가 양옆으로 활짝
                 for s in [-1.0, 1.0] {
                     let wave = out ? sin(shown * 16 + s) * 0.06 * max(0, 1 - shown * 0.8) : 0
-                    let px = s * (0.37 + o * 1.02), py = -0.14 + o * 0.5 - (out ? 0.35 : 0) + wave
-                    d.l([(s * 0.7, 1.0), (px + s * 0.08, py + 0.3)], Qb.dark(p.body, 0.1), 0.34)
-                    d.e(px, py + 0.03, 0.44, 0.5, Qb.dark(p.body, 0.18)); d.e(px, py, 0.43, 0.48, Qb.c(p.body))
-                    d.e(px, py + 0.1, 0.2, 0.18, who >= 5 ? Qb.lite(p.body, 0.2) : Qb.c(p.soft))
-                    if who < 5 { for j in -1...1 { d.e(px + Double(j) * 0.2, py - 0.2, 0.075, 0.085, Qb.c(p.soft)) } }
+                    let px = s * (0.36 + o * 1.0), py = -0.13 + o * 0.5 - (out ? 0.35 : 0) + wave
+                    d.l([(s * 0.72, 1.0), (px + s * 0.1, py + 0.3)], Qb.dark(p.body, 0.22), 0.3)
+                    d.l([(s * 0.72, 1.0), (px + s * 0.1, py + 0.3)], Qb.dark(p.body, 0.08), 0.24)
+                    d.e(px, py + 0.02, 0.37, 0.4, Qb.dark(p.body, 0.3)); d.e(px, py - 0.01, 0.34, 0.37, who >= 5 ? Qb.lite(p.body, 0.12) : Qb.c(p.body))
+                    d.e(px, py + 0.08, 0.17, 0.15, who >= 5 ? Qb.lite(p.body, 0.3) : Qb.c(p.soft))
+                    for j in -1...1 { d.e(px + Double(j) * 0.17, py - 0.17, 0.065, 0.075, who >= 5 ? Qb.lite(p.body, 0.3) : Qb.c(p.soft)) }
                 }
             case 2:                                                      // 이불: 두 손으로 들고 있다가 내린다
                 guard !out else { break }
