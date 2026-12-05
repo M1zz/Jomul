@@ -7,9 +7,13 @@ final class SheepPlay: ToyModel {
     private struct Sheep { var x = 0.0, y = 0.0, vx = 0.0, vy = 0.0; var slot = -1; var flip = false; var ph = Double.random(in: 0...6); var joy = 9.0 }
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
-    private var u: Double { min(W, H) }
-    private var k: Double { u * 0.055 }
-    private var top: Double { H * 0.09 + k * 2.2 }
+    private var u: Double { Qe.unit(W, H) }
+    private var wide: Bool { Qg.wide(W, H) }
+    private var pad: Bool { Qe.pad(W, H) }
+    private var k: Double { clamp(u * 0.078, 27, 47) }
+    private var hz: Double { H * (wide ? 0.16 : 0.13) }                    // 풀밭이 시작되는 높이(그 위는 먼 하늘과 언덕)
+    private var top: Double { hz + k * 2.4 }
+    private var demoed = false
     private var flock: [Sheep] = []
     private var fingers: [Int: CGPoint] = [:]
     private var dog = CGPoint.zero, dogFlip = false, bark = 9.0
@@ -20,13 +24,15 @@ final class SheepPlay: ToyModel {
     private func layout() {
         let odd = round % 2 == 1
         if H >= W {
-            pen = CGRect(x: W * 0.2, y: odd ? H * 0.76 : H * 0.12, width: W * 0.6, height: H * 0.2)
+            let w = min(W * 0.64, 520), h = min(H * 0.2, 280)
+            pen = CGRect(x: (W - w) / 2, y: odd ? H * 0.95 - h : hz + k * 1.6, width: w, height: h)
             gate = CGPoint(x: W / 2, y: odd ? pen.minY : pen.maxY); inward = (0, odd ? 1 : -1)
         } else {
-            pen = CGRect(x: odd ? W * 0.03 : W * 0.77, y: H * 0.22, width: W * 0.2, height: H * 0.6)
+            let w = min(W * 0.22, 300), h = min(H * 0.56, 500), y = hz + (H - hz - h) * 0.55
+            pen = CGRect(x: odd ? W * 0.05 : W * 0.95 - w, y: y, width: w, height: h)
             gate = CGPoint(x: odd ? pen.maxX : pen.minX, y: pen.midY); inward = (odd ? -1 : 1, 0)
         }
-        gw = max(48, u * 0.14)
+        gw = clamp(u * 0.14, 50, 80)
     }
     private func scatter() {
         flock = []; count = 0; doneT = -1; gateA = 1
@@ -48,6 +54,12 @@ final class SheepPlay: ToyModel {
         W = Double(size.width); H = Double(size.height)
         let dt = clock.step(date); sparks.tick(dt); bark += dt
         if fresh { layout(); scatter() }
+        if !demoed {
+            demoed = true
+            if Qe.demo == 1 { for i in 0..<3 { flock[i].slot = i; let q = slot(i); flock[i].x = q.x; flock[i].y = q.y }; count = 3; fingers[-9] = CGPoint(x: W * 0.6, y: H * 0.62); dog = CGPoint(x: W * 0.6, y: H * 0.6) }   // (확인용) 셋은 들어갔고 둘을 모는 중
+            if Qe.demo == 2 { for i in 0..<5 { flock[i].slot = i; let q = slot(i); flock[i].x = q.x; flock[i].y = q.y }; count = 5; doneT = 1.0 }   // (확인용) 다 들어가 잠들었다
+        }
+        if Qe.demo == 2 { doneT = min(doneT, 2.5) }
         gateA += ((doneT >= 0 ? 0 : 1) - gateA) * min(1, dt * 5)
         if doneT >= 0 {
             doneT += dt; puff += dt
@@ -62,7 +74,7 @@ final class SheepPlay: ToyModel {
                 round += 1; count = 0; doneT = -1; layout()
             }
         }
-        let R = u * 0.42, dogs = fingers.values.map { CGPoint(x: $0.x, y: $0.y - u * 0.05) }
+        let R = u * 0.42, dogs = fingers.filter { $0.key != -9 }.values.map { CGPoint(x: $0.x, y: $0.y - u * 0.05) }
         for i in flock.indices {
             var s = flock[i]; s.joy += dt
             if s.slot >= 0 {
@@ -123,17 +135,26 @@ final class SheepPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        Backdrops.outdoor(ctx, W, H, hz: 0.1, t: clock.T)
-        for i in 0..<16 {   // 풀포기와 작은 꽃
-            let x = (Double(i) * 0.618 + 0.11).truncatingRemainder(dividingBy: 1) * W, y = H * 0.16 + (Double(i) * 0.371).truncatingRemainder(dividingBy: 1) * H * 0.8
-            let d = ctx.pen(x, y, k: k), sw = sin(clock.T * 1.3 + Double(i)) * 0.08
-            for s in [-1.0, 0.0, 1.0] { d.l([(s * 0.12, 0), (s * 0.3 + sw, -0.4)], Color(hex: 0x6fc98a), 0.08) }
-            if i % 4 == 0 { d.e(0.3, -0.3, 0.12, 0.12, i % 8 == 0 ? .cream : .mustard) }
-        }
+        let T = clock.T, s = u
+        // 먼 하늘과 언덕, 헛간. 그 아래로는 내려다본 풀밭
+        Qg.skyHills(ctx, W, H, hz: hz, t: T, clouds: false)
+        let bk = clamp(s * 0.1, 34, 56), bx = W * (wide ? 0.5 : 0.84)
+        Qg.cottage(ctx, bx, hz + bk * 0.1, bk, wall: 0xd9705a, roof: 0x8a5c4a, t: T, smoke: false)
+        let bd = ctx.pen(bx, hz + bk * 0.1, k: bk); bd.r(-0.2, -0.5, 0.4, 0.5, 0.04, Color(hex: 0xfdf3e0)); bd.l([(-0.18, -0.46), (0.18, -0.04)], Color(hex: 0xd9705a), 0.05); bd.l([(0.18, -0.46), (-0.18, -0.04)], Color(hex: 0xd9705a), 0.05)
+        Qe.tree(ctx, bx - bk * 1.5, hz + bk * 0.14, bk * 0.6, t: T, shadow: false); Qe.tree(ctx, W * (wide ? 0.2 : 0.1), hz + bk * 0.12, bk * 0.7, t: T, leaf: 0x7ccf9f, shadow: false)
+        Qg.meadow(ctx, W, H, top: hz + bk * 0.1, t: T, tufts: pad ? 34 : 20)
         // 우리: 짚 바닥, 울타리, 문, 등
-        ctx.fill(Path(roundedRect: pen, cornerRadius: k * 0.5), with: .color(Color(hex: 0xe9d3ad, opacity: 0.8)))
+        let straw = Path(roundedRect: pen.insetBy(dx: -k * 0.2, dy: -k * 0.2), cornerRadius: k * 0.6)
+        ctx.fill(straw.offsetBy(dx: 0, dy: 3), with: .color(.black.opacity(0.06)))
+        ctx.fill(straw, with: .color(Color(hex: 0xf0dcae)))
+        for i in 0..<18 {
+            let x = pen.minX + Qg.rnd(i, 0.618) * pen.width, y = pen.minY + Qg.rnd(i, 0.371) * pen.height, a = Qg.rnd(i, 0.27) * 3
+            var p = Path(); p.move(to: CGPoint(x: x - cos(a) * k * 0.3, y: y - sin(a) * k * 0.12)); p.addLine(to: CGPoint(x: x + cos(a) * k * 0.3, y: y + sin(a) * k * 0.12))
+            ctx.stroke(p, with: .color(Color(hex: i % 2 == 0 ? 0xd9bf82 : 0xfbeccb)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        }
         let tan = (-inward.1, inward.0), c = [CGPoint(x: pen.minX, y: pen.minY), CGPoint(x: pen.maxX, y: pen.minY), CGPoint(x: pen.maxX, y: pen.maxY), CGPoint(x: pen.minX, y: pen.maxY)]
         let g0 = CGPoint(x: gate.x - tan.0 * gw, y: gate.y - tan.1 * gw), g1 = CGPoint(x: gate.x + tan.0 * gw, y: gate.y + tan.1 * gw)
+        if doneT < 0, !fingers.isEmpty { Qe.glow(ctx, gate.x, gate.y, gw * 1.3, .white, t: T, o: 0.6) }                 // 문은 여기
         var rails = Path()
         for i in 0..<4 {
             let a = c[i], b = c[(i + 1) % 4]
@@ -142,53 +163,78 @@ final class SheepPlay: ToyModel {
                 rails.move(to: a); rails.addLine(to: near0 ? g0 : g1); rails.move(to: near0 ? g1 : g0); rails.addLine(to: b)
             } else { rails.move(to: a); rails.addLine(to: b) }
         }
-        ctx.volume(pen) { l in
-            l.stroke(rails, with: .color(.beech), style: StrokeStyle(lineWidth: k * 0.34, lineCap: .round))
-            for q in c + [g0, g1] { l.fill(ellipsePath(q.x, q.y, k * 0.3, k * 0.3), with: .color(.walnut)) }
+        let rw = clamp(k * 0.34, 9, 14)
+        func post(_ l: GraphicsContext, _ q: CGPoint, _ col: Color = .beech) {
+            l.fill(Path(roundedRect: CGRect(x: q.x - rw * 0.75, y: q.y - rw * 2.3, width: rw * 1.5, height: rw * 3.1), cornerRadius: rw * 0.6), with: .color(Color(hex: 0x9a744a)))
+            l.fill(Path(roundedRect: CGRect(x: q.x - rw * 0.75, y: q.y - rw * 2.6, width: rw * 1.5, height: rw * 3.1), cornerRadius: rw * 0.6), with: .color(col))
+            l.fill(ellipsePath(q.x - rw * 0.2, q.y - rw * 2.2, rw * 0.3, rw * 0.2), with: .color(.white.opacity(0.35)))
+        }
+        ctx.volume(pen.insetBy(dx: -rw * 2, dy: -rw * 3)) { l in
+            for (dy, col, w) in [(rw * 0.5, Color(hex: 0x9a744a), rw), (-rw * 0.1, Color.beech, rw), (-rw * 0.3, Color.white.opacity(0.3), rw * 0.25)] {
+                l.stroke(rails.offsetBy(dx: 0, dy: dy - rw * 0.6), with: .color(col), style: StrokeStyle(lineWidth: w, lineCap: .round))
+            }
+            var x = pen.minX + gw; while x < pen.maxX - gw * 0.5 { for y in [pen.minY, pen.maxY] where !(inward.0 == 0 && abs(y - gate.y) < 1 && abs(x - gate.x) < gw * 1.2) { post(l, CGPoint(x: x, y: y)) }; x += gw * 1.1 }
+            var y = pen.minY + gw; while y < pen.maxY - gw * 0.5 { for x in [pen.minX, pen.maxX] where !(inward.1 == 0 && abs(x - gate.x) < 1 && abs(y - gate.y) < gw * 1.2) { post(l, CGPoint(x: x, y: y)) }; y += gw * 1.1 }
+            for q in c { post(l, q) }
+            for q in [g0, g1] { post(l, q, Color(hex: 0xc99a62)) }
             let a = gateA * 1.3, end = CGPoint(x: g0.x + (tan.0 * cos(a) - inward.0 * sin(a)) * gw * 2, y: g0.y + (tan.1 * cos(a) - inward.1 * sin(a)) * gw * 2)
-            var door = Path(); door.move(to: g0); door.addLine(to: end)
-            l.stroke(door, with: .color(.coral), style: StrokeStyle(lineWidth: k * 0.3, lineCap: .round))
+            var door = Path(); door.move(to: CGPoint(x: g0.x, y: g0.y - rw * 0.9)); door.addLine(to: CGPoint(x: end.x, y: end.y - rw * 0.9))
+            l.stroke(door.offsetBy(dx: 0, dy: rw * 0.5), with: .color(Color(hex: 0xc94e3a)), style: StrokeStyle(lineWidth: rw * 1.1, lineCap: .round))
+            l.stroke(door, with: .color(.coral), style: StrokeStyle(lineWidth: rw * 1.1, lineCap: .round))
+            l.stroke(door.offsetBy(dx: 0, dy: -rw * 0.25), with: .color(.white.opacity(0.3)), style: StrokeStyle(lineWidth: rw * 0.25, lineCap: .round))
+            for j in 0...4 { let f = Double(j) / 4; post(l, CGPoint(x: g0.x + (end.x - g0.x) * f, y: g0.y + (end.y - g0.y) * f + rw * 0.4), j == 0 ? Color(hex: 0xc99a62) : .coral) }
         }
         let depth = inward.0 == 0 ? pen.height : pen.width, span = (inward.0 == 0 ? pen.width : pen.height) / 5.6
-        for i in 0..<5 {
-            let x = gate.x + inward.0 * depth + tan.0 * Double(i - 2) * span, y = gate.y + inward.1 * depth + tan.1 * Double(i - 2) * span
-            let lit = i < count, pulse = lit ? 1 + sin(clock.T * 4 + Double(i)) * 0.08 : 1
-            if lit { ctx.fill(ellipsePath(x, y, k * 0.75 * pulse, k * 0.75 * pulse), with: .color(Color.mustard.opacity(0.35))) }
-            ctx.fill(ellipsePath(x, y, k * 0.4, k * 0.4), with: .color(lit ? .mustard : Color(hex: 0xfbf6ea)))
-            ctx.stroke(ellipsePath(x, y, k * 0.4, k * 0.4), with: .color(.walnut), lineWidth: 2)
+        for i in 0..<5 {                                                                                                // 들어온 수만큼 켜지는 등
+            let x = gate.x + inward.0 * depth + tan.0 * Double(i - 2) * span, y = gate.y + inward.1 * depth + tan.1 * Double(i - 2) * span - rw * 2.8
+            let lit = i < count, lr = clamp(k * 0.42, 11, 17)
+            if lit { Qe.glow(ctx, x, y, lr * 2.6, .mustard, t: T + Double(i), o: 0.75) }
+            ctx.fill(Path(roundedRect: CGRect(x: x - 2, y: y, width: 4, height: rw * 1.6), cornerRadius: 2), with: .color(Color(hex: 0x9a744a)))
+            Qb.ball(ctx, x, y, lr * (lit ? 1 + sin(T * 4 + Double(i)) * 0.06 : 1), lit ? Qb.mustard : 0xf3ead8)
         }
         // 양과 개(아래쪽에 있는 것이 앞)
         let asleep = doneT > 0.8
-        for s in flock.sorted(by: { $0.y < $1.y }) {
-            let run = hypot(s.vx, s.vy) / u, hop = s.slot < 0 ? abs(sin(clock.T * 14 + s.ph)) * min(1, run * 3) * k * 0.35 : 0
-            let breathe = asleep && s.slot >= 0 ? 0.8 + sin(clock.T * 2 + s.ph) * 0.04 : 1 + sin(clock.T * 2.2 + s.ph) * 0.03
-            ctx.thing(.sheep, s.x, s.y - hop, k: k, t: clock.T, a: s.joy < 0.5 ? s.joy / 0.5 : 0, flip: s.flip, sy: breathe)
+        for sh in flock.sorted(by: { $0.y < $1.y }) {
+            let run = hypot(sh.vx, sh.vy) / s, hop = sh.slot < 0 ? abs(sin(T * 14 + sh.ph)) * min(1, run * 3) * k * 0.35 : (sh.joy < 0.5 ? sin(sh.joy / 0.5 * .pi) * k * 0.5 : 0)
+            let breathe = asleep && sh.slot >= 0 ? 0.82 + sin(T * 2 + sh.ph) * 0.04 : 1 + sin(T * 2.2 + sh.ph) * 0.03
+            ctx.thing(.sheep, sh.x, sh.y - hop, k: k, t: T, a: sh.joy < 0.5 ? sh.joy / 0.5 : 0, flip: sh.flip, sx: 2 - breathe, sy: breathe)
+            if asleep, sh.slot >= 0 { let f = (T * 0.5 + sh.ph).truncatingRemainder(dividingBy: 1); Qg.twinkle(ctx, sh.x + k * (0.6 + f * 0.4), sh.y - k * (1.5 + f), 3 + k * 0.12 * (1 - f), .white.opacity(1 - f)) }
         }
         drawDog(ctx)
         sparks.draw(ctx)
     }
 
+    /// 양치기 개(손가락 바로 위에서 뛴다): 흰 몸에 검은 얼룩, 짖을 때 폴짝
     private func drawDog(_ ctx: GraphicsContext) {
-        let hop = bark < 0.25 ? sin(bark / 0.25 * .pi) * k * 0.5 : 0, y = dog.y + k * 0.4 - hop
-        Backdrops.shadow(ctx, dog.x, dog.y + k * 0.45, k * 0.8)
+        let dk = k * 1.25, T = clock.T, busy = !fingers.isEmpty
+        let hop = bark < 0.25 ? sin(bark / 0.25 * .pi) * dk * 0.5 : (busy ? abs(sin(T * 12)) * dk * 0.12 : 0), y = dog.y + dk * 0.4 - hop
+        Qe.shadow(ctx, dog.x, dog.y + dk * 0.45, dk * 0.85, o: 0.12)
         var g = ctx; g.translateBy(x: dog.x, y: y); g.scaleBy(x: dogFlip ? -1 : 1, y: 1)
-        g.volume(CGRect(x: -k * 1.3, y: -k * 2, width: k * 2.6, height: k * 2.2)) { l in
-            let d = Pen(g: l, k: k * 1.15), wag = sin(clock.T * (fingers.isEmpty ? 5 : 16)) * 0.2
-            d.l([(0.5, -0.7), (0.85 + wag, -1.15)], .ink, 0.14)
-            for x in [-0.32, 0.32] { d.r(x - 0.08, -0.35, 0.16, 0.35, 0.06, .ink) }
-            d.e(0.05, -0.6, 0.62, 0.4, Color(hex: 0xfbf6ea)); d.e(0.3, -0.68, 0.34, 0.3, .ink)
-            d.e(-0.5, -1.02, 0.36, 0.33, Color(hex: 0xfbf6ea)); d.e(-0.3, -1.22, 0.16, 0.24, .ink, 0.5)
-            d.e(-0.86, -0.95, 0.09, 0.07, .ink); d.eyes(-0.58, -1.08, 0, 0.06)
-            if bark < 0.25 { d.e(-0.72, -0.82, 0.1, 0.12, .coral) } else { d.smile(-0.66, -0.88, 0.1) }
+        g.volume(CGRect(x: -dk * 1.4, y: -dk * 2, width: dk * 2.8, height: dk * 2.2)) { l in
+            let d = Pen(g: l, k: dk), wag = sin(T * (busy ? 16 : 5)) * 0.3, W0 = Color(hex: 0xfdfaf2), B = Color(hex: 0x3a4055)
+            d.turned(0.56, -0.74, wag).l([(0, 0), (0.34, -0.42)], B, 0.17); d.turned(0.56, -0.74, wag).e(0.38, -0.47, 0.1, 0.1, W0)
+            for (i, x) in [-0.36, -0.12, 0.2, 0.42].enumerated() { let sw = busy ? sin(T * 18 + Double(i) * 1.6) * 0.14 : 0; d.l([(x, -0.42), (x + sw, -0.06)], i % 2 == 0 ? B : W0, 0.18); d.e(x + sw - 0.03, -0.03, 0.12, 0.07, W0) }
+            Qe.solid(l, ellipsePath(0.06 * dk, -0.62 * dk, 0.66 * dk, 0.42 * dk), W0, under: dk * 0.07, shade: 0.12)
+            d.e(0.32, -0.72, 0.36, 0.3, B); d.e(-0.24, -0.5, 0.12, 0.1, B)
+            Qe.solid(l, ellipsePath(-0.52 * dk, -1.06 * dk, 0.4 * dk, 0.36 * dk), W0, under: dk * 0.05, shade: 0.1)
+            d.e(-0.3, -1.24, 0.2, 0.3, B, 0.5); d.e(-0.36, -1.1, 0.2, 0.2, B)
+            d.e(-0.82, -0.98, 0.2, 0.15, W0); d.e(-0.96, -1.02, 0.08, 0.065, B)
+            d.e(-0.58, -1.12, 0.07, 0.08, B); d.e(-0.6, -1.15, 0.026, 0.026, .white); d.e(-0.4, -1.12, 0.065, 0.075, W0); d.e(-0.4, -1.12, 0.045, 0.05, B)
+            d.e(-0.56, -0.92, 0.09, 0.06, Color(hex: 0xe9867a, opacity: 0.5))
+            if bark < 0.3 || busy { d.e(-0.78, -0.82, 0.08, 0.12, Color(hex: 0xee7f8f)) } else { d.smile(-0.76, -0.88, 0.09) }
+            d.e(-0.2, -0.9, 0.1, 0.2, .coral, -0.5)
         }
     }
 }
 
 extension Play {
-    static let sheep = Play(id: "sheep", name: "양 몰이", hint: "양을 살살 몰아 우리에 넣어요.", make: { SheepPlay() }) { g, t in
-        let d = g.pen(72, 86, k: 16)
-        d.l([(-0.9, -0.5), (0.9, -0.5)], .beech, 0.14); d.l([(-0.9, -1.0), (0.9, -1.0)], .beech, 0.14)
-        for x in [-0.9, 0.0, 0.9] { d.r(x - 0.1, -1.3, 0.2, 1.3, 0.06, .walnut) }
-        g.thing(.sheep, 34 + sin(t * 1.4) * 5, 86, k: 15, t: t, flip: true, shadow: false)
+    static let sheep = Play(id: "sheep", name: "양 몰이", hint: "양을 살살 몰아 우리에 넣어요.", make: { QeHost.make { SheepPlay() } }) { g, t in
+        g.fill(Path(roundedRect: CGRect(x: 52, y: 62, width: 44, height: 26), cornerRadius: 6), with: .color(Color(hex: 0xf0dcae)))
+        let d = g.pen(74, 86, k: 16)                                               // 울타리와 켜진 등
+        for y in [-0.5, -1.0] { d.r(-1.3, y - 0.09, 2.6, 0.18, 0.08, .beech) }
+        for x in [-1.25, -0.42, 0.42, 1.25] { d.r(x - 0.13, -1.4, 0.26, 1.4, 0.1, Color(hex: 0xc99a62)) }
+        d.e(0, -1.72, 0.2, 0.2, .mustard); d.e(0, -1.72, 0.34, 0.34, Color.mustard.opacity(0.3 + 0.2 * sin(t * 4)))
+        g.thing(.sheep, 34 + sin(t * 1.4) * 5, 86 - abs(sin(t * 5.6)) * 3, k: 16, t: t, flip: true, shadow: false)
+        g.thing(.sheep, 76, 80, k: 11, t: t, shadow: false)
     }
 }
