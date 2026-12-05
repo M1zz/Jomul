@@ -39,17 +39,17 @@ final class ColorsPlay: ToyModel {
     private var big: Bool { Qc.big(W, H) }
     private var wide: Bool { W > H * 1.15 }
     private var tableY: Double { wide ? H * (big ? 0.42 : 0.36) : obj.y + ok * 1.72 }   // 세로 화면에서는 이젤 발이 탁자에 닿게
-    private var bowl: CGPoint { wide ? CGPoint(x: W * (big ? 0.37 : 0.3), y: H * (big ? 0.64 : 0.56)) : CGPoint(x: W * 0.5, y: H * (big ? 0.6 : 0.64)) }
-    private var br: Double { u * 0.24 }
+    private var bowl: CGPoint { wide ? CGPoint(x: W * (big ? 0.37 : 0.3), y: H * (big ? 0.64 : 0.5)) : CGPoint(x: W * 0.5, y: H * (big ? 0.6 : 0.64)) }
+    private var br: Double { u * (wide && !big ? 0.21 : 0.24) }
     private var obj: CGPoint { wide ? CGPoint(x: W * 0.74, y: H * (big ? 0.36 : 0.47)) : CGPoint(x: W * 0.5, y: H * (big ? 0.25 : 0.27)) }
     private var ok: Double { wide && !big ? u * 0.17 : u * 0.145 }
     private var pr: Double { clamp(u * 0.115, 38, 70) }
     private func pot(_ i: Int) -> CGPoint {
-        if wide { return CGPoint(x: bowl.x + Double(i - 1) * min(W * 0.2, pr * 3.3), y: H * (big ? 0.87 : 0.89)) }
+        if wide { return CGPoint(x: bowl.x + Double(i - 1) * min(W * 0.2, pr * 3.3), y: H * (big ? 0.87 : 0.86)) }
         return CGPoint(x: W * 0.5 + Double(i - 1) * min(W * 0.3, pr * 3.3), y: H * (big ? 0.83 : 0.9))
     }
     private func wallSlot(_ i: Int) -> CGPoint {
-        if big { return wide ? CGPoint(x: W * (0.07 + 0.095 * Double(i)), y: H * 0.21) : CGPoint(x: W * (i % 2 == 0 ? 0.1 : 0.26), y: H * (i < 2 ? 0.14 : 0.27)) }
+        if big { return wide ? CGPoint(x: W * (0.07 + 0.095 * Double(i)), y: H * 0.27) : CGPoint(x: W * (i % 2 == 0 ? 0.1 : 0.26), y: H * (i < 2 ? 0.2 : 0.32)) }
         return wide ? CGPoint(x: W * (0.09 + 0.155 * Double(i)), y: H * 0.2) : CGPoint(x: W * (i % 2 == 0 ? 0.13 : 0.87), y: H * (i < 2 ? 0.2 : 0.345))
     }
     private var slotK: Double { wide && !big ? min(W * 0.05, H * 0.085) : (big ? 50 : u * 0.075) }
@@ -157,7 +157,7 @@ final class ColorsPlay: ToyModel {
         }
         if big {                                                         // 넓은 벽에는 창문
             let ww = 170.0, wx = wide ? W * 0.5 : W * 0.8
-            Qc.window(ctx, CGRect(x: wx - ww / 2, y: H * 0.1, width: ww, height: ww * 1.1), t: T, curtain: 0xf6c9a8)
+            Qc.window(ctx, CGRect(x: wx - ww / 2, y: H * 0.155, width: ww, height: ww * 1.1), t: T, curtain: 0xf6c9a8)
         }
         // 탁자 윗면(뒤쪽 모서리가 살짝 밝다)과 그 위의 종이 깔개
         ctx.fill(Path(CGRect(x: -BLEED, y: ty - 6, width: W + BLEED * 2, height: 10)), with: .color(Color(hex: 0x2f3b55, opacity: 0.08)))
@@ -180,6 +180,26 @@ final class ColorsPlay: ToyModel {
             let c = Self.pots[s.3].color.opacity(0.55)
             mg.fill(ellipsePath(b.x + s.0 * r, b.y + s.1 * r, s.2 * r, s.2 * r * 0.8), with: .color(c))
             mg.fill(ellipsePath(b.x + (s.0 + s.2 * 1.3) * r, b.y + (s.1 - s.2 * 0.7) * r, s.2 * r * 0.35, s.2 * r * 0.3), with: .color(c))
+        }
+    }
+
+    /// 벽 위쪽 줄에 걸린 색 견본(빨강·주황·노랑·초록·파랑·보라): 지금 그릇의 색이면 흔들린다
+    private func drawSwatches(_ ctx: GraphicsContext, _ T: Double) {
+        guard !wide || big else { return }                              // 낮은 화면에서는 벽이 좁아 그림만 붙인다
+        let y0 = H * (big ? 0.06 : 0.04), n = 6, sag = big ? 12.0 : 14.0, order = [1, 3, 2, 6, 4, 5]
+        let x0 = wide && !big ? W * 0.04 : -10.0, x1 = wide && !big ? W * 0.56 : W + 10
+        func at(_ f: Double) -> CGPoint { CGPoint(x: x0 + (x1 - x0) * f, y: y0 + sin(f * .pi) * sag) }
+        var line = Path(); line.move(to: at(0)); for i in 1...24 { line.addLine(to: at(Double(i) / 24)) }
+        ctx.stroke(line, with: .color(Color(hex: 0x8a6a4a)), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+        let w = min((x1 - x0) / Double(n) * 0.52, 58)
+        for i in 0..<n {
+            let p = at((Double(i) + 0.5) / Double(n)), m = order[i], hot = m == mask
+            var g = ctx; g.translateBy(x: p.x, y: p.y); g.rotate(by: .radians(sin(T * 1.3 + Double(i)) * 0.04 + (hot ? sin(T * 7) * 0.1 : 0)))
+            g.fill(Qc.rrect(-w / 2 + 2, 5, w, w * 1.05, 5), with: .color(Color(hex: 0x2f3b55, opacity: 0.1)))
+            g.fill(Qc.rrect(-w / 2, 2, w, w * 1.05, 5), with: .color(Color(hex: 0xfffdf6)))
+            g.fill(Qc.rrect(-w * 0.38, w * 0.16, w * 0.76, w * 0.76, w * 0.2), with: .color(Self.mixes[m].color))
+            g.fill(Qc.rrect(-w * 0.38, w * 0.16, w * 0.76, w * 0.26, w * 0.2), with: .color(.white.opacity(0.2)))
+            g.fill(Qc.rrect(-4, -5, 8, 14, 2.5), with: .color(Color(hex: 0xc99a62)))
         }
     }
 
@@ -292,20 +312,19 @@ final class ColorsPlay: ToyModel {
 
     private func drawPot(_ ctx: GraphicsContext, _ i: Int, _ T: Double) {
         let c = pot(i), q = pr, s = potPress[i].x, col = Self.pots[i], taken = drags.values.contains { $0.pot == i }
-        Qc.contact(ctx, c.x, c.y + q * 0.86, q * 1.2, 0.24)
-        var g = ctx; g.translateBy(x: c.x, y: c.y + q * 0.8); g.scaleBy(x: 2 - s, y: s); g.translateBy(x: 0, y: -q * 0.8)
+        Qc.contact(ctx, c.x, c.y + q * 0.95, q * 1.25, 0.24)
+        var g = ctx; g.translateBy(x: c.x, y: c.y + q * 0.9); g.scaleBy(x: 2 - s, y: s); g.translateBy(x: 0, y: -q * 0.9)
         g.volume(CGRect(x: -q, y: -q, width: q * 2, height: q * 2)) { l in
             let d = Pen(g: l, k: q)
-            d.r(-0.86, -0.02, 1.72, 0.84, 0.2, Color(hex: 0xdcebf0)); d.r(0.36, -0.02, 0.5, 0.84, 0.2, Color(hex: 0xc3d7de))   // 유리병
-            d.r(-0.8, 0.08, 1.6, 0.66, 0.16, col.color); d.r(0.3, 0.08, 0.5, 0.66, 0.16, col.dark(0.86))                      // 비쳐 보이는 물감
-            d.r(-0.68, 0.14, 0.14, 0.5, 0.07, .white.opacity(0.5))
-            d.r(-0.5, 0.26, 0.86, 0.36, 0.08, Color(hex: 0xfffdf6)); d.e(-0.07, 0.44, 0.13, 0.13, col.color)                 // 이름표
-            d.e(0, 0, 0.9, 0.42, Color(hex: 0xeef5f7)); d.e(0, 0.01, 0.78, 0.34, col.dark(0.86)); d.e(0, -0.02, 0.76, 0.31, col.color)
-            d.e(-0.3, -0.12, 0.22, 0.07, .white.opacity(0.55), -0.2)
-            d.e(0.72, 0.16, 0.1, 0.16 + sin(T * 1.5 + Double(i)) * 0.02, col.color); d.e(0.72, 0.02, 0.12, 0.08, col.color)   // 흘러내린 방울
+            d.p([(-0.9, 0), (-0.78, 0.82), (-0.6, 0.94), (0.6, 0.94), (0.78, 0.82), (0.9, 0)], Color(hex: 0xfbf6ea))       // 하얀 통
+            d.p([(0.42, 0), (0.36, 0.94), (0.6, 0.94), (0.78, 0.82), (0.9, 0)], Color(hex: 0xe6dcc6))
+            d.p([(-0.86, 0.3), (-0.8, 0.7), (0.8, 0.7), (0.86, 0.3)], col.color); d.p([(0.4, 0.3), (0.37, 0.7), (0.8, 0.7), (0.86, 0.3)], col.dark(0.86))   // 색 띠
+            d.e(0, 0, 0.92, 0.42, Color(hex: 0xfffdf6)); d.e(0, 0.015, 0.8, 0.34, col.dark(0.84)); d.e(0, -0.02, 0.78, 0.31, col.color)    // 테와 물감 겉면
+            d.e(-0.34, -0.12, 0.22, 0.07, .white.opacity(0.5), -0.2)
+            d.e(0.74, 0.2, 0.09, 0.15 + sin(T * 1.5 + Double(i)) * 0.02, col.color); d.e(0.74, 0.06, 0.11, 0.07, col.color)                    // 흘러내린 방울
             if !taken {                                                  // 집어 가라고 봉긋 솟은 방울
                 let bob = sin(T * 2.2 + Double(i) * 2.1) * 0.03
-                d.e(0, -0.2 + bob, 0.36, 0.3, col.color); d.e(-0.12, -0.3 + bob, 0.1, 0.06, .white.opacity(0.6), -0.4)
+                d.p([(-0.2, -0.3 + bob), (0, -0.7 + bob), (0.2, -0.3 + bob)], col.color); d.e(0, -0.22 + bob, 0.27, 0.24, col.color); d.e(-0.09, -0.3 + bob, 0.07, 0.09, .white.opacity(0.6), 0.4)
             }
         }
     }
@@ -330,6 +349,7 @@ final class ColorsPlay: ToyModel {
         guard W > 0 else { return }
         let T = clock.T, b = bowl
         setting(ctx, T)
+        drawSwatches(ctx, T)
         drawGallery(ctx, T)
         drawEasel(ctx)
         taps.draw(ctx, r: 26)
