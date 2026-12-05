@@ -43,7 +43,7 @@ final class FlashlightPlay: ToyModel {
             friends[i].t += dt
             guard !friends[i].found, dawn < 0 else { continue }
             let p = at(friends[i])
-            let lit = lights.values.contains { hypot(Double($0.x - p.x), Double($0.y - p.y) + fk * 0.8) < R * 0.62 }
+            let lit = lights.values.contains { hypot(Double($0.x - p.x), Double($0.y - p.y) - R * 0.25 + fk * 0.8) < R * 0.62 }
             if lit {
                 // 비추고 있으면 꼼지락거리다 깨어난다
                 if friends[i].hold == 0 { S.tick(i) }
@@ -75,17 +75,17 @@ final class FlashlightPlay: ToyModel {
             if f.found { ctx.thing(.lantern, x + fk * 1.25, y + fk * 0.2 + sin(T * 2 + f.x * 7) * 2, k: fk * 0.62, t: T, on: true, shadow: false) }
         }
         // 어둠: 한 겹에 칠하고 불빛 자리만 지운다(가장자리는 부드럽게)
+        var holes: [(x: Double, y: Double, r: Double, o: Double)] = lights.values.map { (Double($0.x), Double($0.y) - R * 0.25, R * (1 + sin(T * 7) * 0.012), 1.0) }
+        for f in friends where f.found { holes.append((f.x * W + fk * 0.5, f.y * H - fk * 0.7, R * 0.62 * min(1, f.t * 3) * (1 + sin(T * 3 + f.x * 9) * 0.03), 0.9)) }
         var c = ctx
         c.opacity = dark * 0.97
         c.drawLayer { l in
             l.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .color(Color(hex: 0x0b1026)))
             l.blendMode = .destinationOut
-            func hole(_ x: Double, _ y: Double, _ r: Double, _ o: Double) {
-                l.fill(ellipsePath(x, y, r, r), with: .radialGradient(Gradient(stops: [.init(color: .black.opacity(o), location: 0), .init(color: .black.opacity(o), location: 0.55), .init(color: .clear, location: 1)]),
-                                                                      center: CGPoint(x: x, y: y), startRadius: 0, endRadius: r))
+            for h in holes {
+                l.fill(ellipsePath(h.x, h.y, h.r, h.r), with: .radialGradient(Gradient(stops: [.init(color: .black.opacity(h.o), location: 0), .init(color: .black.opacity(h.o), location: 0.55), .init(color: .clear, location: 1)]),
+                                                                              center: CGPoint(x: h.x, y: h.y), startRadius: 0, endRadius: h.r))
             }
-            for p in lights.values { hole(Double(p.x), Double(p.y) - R * 0.25, R * (1 + sin(T * 7) * 0.012), 1) }
-            for f in friends where f.found { hole(f.x * W + fk * 0.5, f.y * H - fk * 0.7, R * 0.62 * min(1, f.t * 3) * (1 + sin(T * 3 + f.x * 9) * 0.03), 0.9) }
         }
         // 어둠 위: 달, 반딧불이, 깜빡이는 눈(아직 못 찾은 친구의 귀띔)
         let m = ctx.pen(W * 0.84, H * 0.17, k: u * 0.05)
