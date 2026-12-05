@@ -91,8 +91,8 @@ final class HarpPlay: ToyModel {
                 }
             }
         } else {
-            let ww = W * 0.34
-            Qd.window(ctx, CGRect(x: bx + hw * 0.6 - ww / 2, y: by + hh * 0.3, width: ww, height: ww * 1.2), t: T, curtain: 0xb9a6e6, arch: true)
+            // 좁은 화면: 줄 뒤는 비워 두고(줄이 잘 보이게) 머리 위에 깃발 줄만
+            Qd.bunting(ctx, from: CGPoint(x: -20, y: H * 0.095), to: CGPoint(x: W + 20, y: H * 0.095), sag: H * 0.03, n: 9, t: T, colors: [0xb9a6e6, 0xf5c93a, 0xe9a6b0, 0x4fb8a0])
         }
         Qd.rug(ctx, bx + hw * 0.45, by + hh * 1.0, hw * 0.62, max(18, hh * 0.05), 0xb9a6e6, 0xf1e6c8)
         // 방석 위에서 듣는 곰
