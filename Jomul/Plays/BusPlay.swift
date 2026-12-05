@@ -25,7 +25,7 @@ final class BusPlay: ToyModel {
     private var u: Double { Qc.unit(W, H) }
     private var k: Double { min(W * 0.36, H * (wide ? 0.4 : 0.3), 250) }   // 버스 길이의 반
     private var cx: Double { W * (wide ? 0.46 : 0.44) }                    // 정류장 표지판이 설 자리를 앞쪽에 남긴다
-    private var ry: Double { wide ? H * 0.76 : H * (big ? 0.62 : 0.66) }   // 바퀴가 닿는 길
+    private var ry: Double { wide ? H * 0.76 : H * (big ? (H > W ? 0.7 : 0.64) : 0.66) }   // 바퀴가 닿는 길
     private var hz: Double { ry - k * (wide ? 1.2 : 1.55) }                // 먼 마을이 선 언덕
     private var walkY: Double { ry + k * 0.42 }                            // 앞쪽 보도(동물들이 서는 곳)
     private var ak: Double { k * 0.2 }                                     // 동물 크기
@@ -158,7 +158,7 @@ final class BusPlay: ToyModel {
         let tile = max(70, k * 0.5)
         var rowY = sy + k * 0.06 + tile * 0.55, r = 0
         while rowY < H + BLEED {
-            ctx.fill(Path(CGRect(x: -BLEED, y: rowY, width: W + BLEED * 2, height: 2.5)), with: .color(Qc.tone(stone, 0.9)))
+            ctx.fill(Path(CGRect(x: -BLEED, y: rowY, width: W + BLEED * 2, height: 2.5)), with: .color(Qc.tone(stone, 0.93)))
             let prev = r == 0 ? sy + k * 0.06 : rowY - tile * 0.55
             for i in Int((scroll - 20) / tile) - 1...Int((scroll + W + 20) / tile) + 1 { ctx.fill(Path(CGRect(x: (Double(i) + (r % 2 == 0 ? 0 : 0.5)) * tile - scroll, y: prev, width: 2.5, height: rowY - prev)), with: .color(Qc.tone(stone, 0.9))) }
             rowY += tile * 0.55; r += 1
@@ -189,7 +189,7 @@ final class BusPlay: ToyModel {
         g.volume(CGRect(x: -k * 1.1, y: -k * 1.6, width: k * 2.2, height: k * 1.6)) { l in
             let d = Pen(g: l, k: k), glass = Color(hex: night ? 0xfff3c4 : 0xcfe9f2), glassD = Color(hex: night ? 0xf3dc9a : 0xb4d8e6)
             let yellow = Color(hex: 0xf7cc3e), yellowD = Color(hex: 0xe0ac24), hk = honk < 0.3 ? 1 - honk / 0.3 : 0
-            let horn = d.turned(0.3, -1.33, -0.2 - hk * 0.12)             // 지붕 위 나팔
+            let horn = Pen(g: d.turned(0.24, -1.33, -0.2 - hk * 0.12).g, k: k * 0.74)             // 지붕 위 나팔
             horn.r(-0.02, -0.07, 0.2, 0.09, 0.03, Color(hex: 0xc9a23a)); horn.p([(0.14, -0.08), (0.34 + hk * 0.06, -0.19 - hk * 0.05), (0.34 + hk * 0.06, 0.13 + hk * 0.05), (0.14, 0.02)], Color(hex: 0xe8604a))
             horn.e(0.34 + hk * 0.06, -0.03, 0.045, 0.16 + hk * 0.05, Color(hex: 0xb8442f)); horn.e(-0.04, -0.03, 0.07, 0.07, .ink)
             d.r(-1, -1.33, 2, 1.15, 0.2, yellowD); d.r(-1, -1.33, 2, 1.1, 0.2, yellow)                         // 차체
