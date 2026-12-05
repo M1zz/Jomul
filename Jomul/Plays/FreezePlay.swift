@@ -35,7 +35,7 @@ final class FreezePlay: ToyModel {
     }
     private var br: Double { clamp(u * 0.15, 46, 84) }
     private var button: CGPoint { CGPoint(x: W * (big ? 0.44 : (wide ? 0.46 : 0.4)), y: stageEdge + (H - stageEdge) * (wide ? 0.56 : 0.54)) }
-    private var dr: Double { clamp(u * 0.085, 32, 50) }
+    private var dr: Double { clamp(u * 0.1, 36, 52) }
     private var dial: CGPoint { CGPoint(x: big ? button.x + br * 2.9 : W * (wide ? 0.72 : 0.8), y: button.y + br * 0.5) }   // 똑딱이 발밑 가운데
 
     /// 노래 한 칸(여덟째 박): 가락은 튕기는 소리, 바닥은 북
