@@ -154,8 +154,8 @@ final class GlassesPlay: ToyModel {
             }
         }
         // 걸이대: 국자·거품기·냄비 장갑·머그가 살랑인다
-        let top = geo(0).y - gh, ry = max(H * 0.115, min(top - min(H * 0.17, 150), H * 0.2)), k = min(max(26, (top - ry) * 0.3), 46.0)
-        guard top - ry > 70 else { return }
+        let top = geo(0).y - gh, ry = max(H * 0.115, min(top - min(H * 0.17, 150), H * 0.2)), k = min(max(18, (top - ry) * 0.3), 46.0)
+        guard top - ry > 50 else { return }
         let rw = min(W * 0.84, slot * Double(cols) * 0.9), x0 = W / 2 - rw / 2
         ctx.fill(Path(roundedRect: CGRect(x: x0, y: ry + 3, width: rw, height: 7), cornerRadius: 3.5), with: .color(.black.opacity(0.1)))
         ctx.fill(Path(roundedRect: CGRect(x: x0, y: ry, width: rw, height: 7), cornerRadius: 3.5), with: .color(Qd.C(0xb8c0c6)))

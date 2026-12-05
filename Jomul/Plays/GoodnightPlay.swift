@@ -31,7 +31,7 @@ final class GoodnightPlay: ToyModel {
         let back = n / 2, front = n - back
         if i < back { return (0.5 + (Double(i) - Double(back - 1) / 2) * (big ? 0.33 : 0.47) - 0.01, 0.5 + Double(i % 2) * 0.025, 0.9) }
         let j = i - back
-        return (0.5 + (Double(j) - Double(front - 1) / 2) * (big ? 0.32 : 0.47) + 0.015, 0.845 + Double(j % 2) * 0.025, 1)
+        return (0.5 + (Double(j) - Double(front - 1) / 2) * (big ? 0.32 : 0.47) + (big ? 0.015 : 0), 0.845 + Double(j % 2) * 0.025, 1)
     }
     /// 집 i의 가운데 x, 발밑 y, 벽 폭·높이, 창 네모
     private func geo(_ i: Int) -> (x: Double, base: Double, w: Double, h: Double, win: CGRect) {

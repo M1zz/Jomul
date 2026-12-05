@@ -138,7 +138,7 @@ final class HarpPlay: ToyModel {
         for i in 0..<10 {
             let w = wires[i], x = sx(i), t0 = top(i), b0 = bottom(i)
             let off = w.amp * sin(w.since * 46) * w.dir * min(gap * 0.45, 20)
-            let lw = max(3.5, min(8, gap * 0.26)) - Double(i) * 0.22
+            let lw = max(4.5, min(10, gap * 0.3)) - Double(i) * 0.25
             func line(_ o: Double) -> Path { var p = Path(); p.move(to: CGPoint(x: x, y: t0)); p.addQuadCurve(to: CGPoint(x: x, y: b0), control: CGPoint(x: x + o * 2, y: t0 + (b0 - t0) * w.at)); return p }
             let base: Color = i % 5 == 0 ? .coral : (i % 5 == 3 ? .sky : Qd.C(0xfffaf0))
             let hint = idle > 5 ? max(0, sin(T * 2.2 - Double(i) * 0.5)) * 0.5 : 0        // 가만있으면 줄이 차례로 반짝
@@ -150,7 +150,7 @@ final class HarpPlay: ToyModel {
             ctx.fill(ellipsePath(x, b0, lw * 0.8, lw * 0.8), with: .color(Qd.C(0x8a6238)))
         }
         // 기둥 머리 위의 새: 줄이 울리면 들썩이며 노래한다
-        let c = P(0.07, neckY(0.07)), sk = max(th * 0.95, min(u * 0.06, 46)), flip = wow < 0.6 ? sin(wow / 0.6 * .pi) : 0
+        let c = P(0.07, neckY(0.07)), sk = max(th * 1.25, min(u * 0.075, 54)), flip = wow < 0.6 ? sin(wow / 0.6 * .pi) : 0
         ctx.thing(.bird, c.x + th * 0.2, c.y - th * 0.3 + sin(T * 1.6) * 2 - abs(sin(T * 9)) * min(1, joy) * sk * 0.35 - flip * sk * 0.9, k: sk, t: T * (0.3 + joy), flip: true, shadow: false)
         sparks.draw(ctx)
     }
