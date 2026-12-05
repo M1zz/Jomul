@@ -43,7 +43,7 @@ enum BayArt {
 
     private static func land(_ v: V, _ lay: VLayout) {
         VKit.outdoor(v, lay, sky: (0xbfe3f2, 0xf0f9fb), far: (0xcfe6ee, 0xb9dcd6), ground: (0xa9deec, 0x97d4e8, 0x86c9e2), seed: 3.1, farH: 0.55)
-        let g = v.at(v.st.dw * 0.5, lay.hz - 140)
+        let g = v.at(v.st.dw * 0.44, max(lay.hz - 140, v.st.top + 44))
         g.fill(ellipsePath(0, 0, 32, 32), with: .color(vc(0xfff3c4, 0.5))); g.fill(ellipsePath(0, 0, 21, 21), with: .color(vc(0xf9dd7a)))
         VKit.clouds(v, [(lay.hz - 120, 28, 6), (lay.hz - 70, 18, 4)])
         // 물비늘
@@ -194,8 +194,10 @@ enum CareArt {
             d.r(-0.1, -0.5, 0.2, 0.5, 0.04, vc(0xc9503c)); d.r(-0.4, -1.3 - kick * 0.08, 0.8, 0.86, 0.3, vc(0xe8604a)); d.r(-0.4, -0.86 - kick * 0.08, 0.8, 0.42, 0.06, vc(0xe8604a))
             d.r(-0.26, -1.02 - kick * 0.08, 0.52, 0.08, 0.04, vc(0x2f3b55)); d.r(-0.2, -0.82 - kick * 0.08, 0.4, 0.24, 0.03, cream); d.p([(-0.2, -0.82 - kick * 0.08), (0, -0.68 - kick * 0.08), (0.2, -0.82 - kick * 0.08)], vc(0xe9d9c0))
         default:  // 빈 자리: 작은 공원
-            VKit.tree(g, k * 0.9, 0, t)
-            var b = g; b.translateBy(x: k * 0.3, y: k * 0.08); mark(v, 2, b, k * 0.3, -1)
+            // 길 한가운데의 둥근 꽃밭
+            d.e(0, 0.02, 0.62, 0.2, vc(0xa8b8c8)); d.e(0, -0.03, 0.62, 0.19, vc(0xf4f7f9)); d.e(0, -0.05, 0.5, 0.14, vc(0x8fd39a))
+            for (i, x) in [-0.34, -0.12, 0.14, 0.36].enumerated() { var f = g; f.translateBy(x: x * k, y: (-0.02 - Double(i % 2) * 0.05) * k); VKit.flower(f, k * (0.26 + kick * 0.06), i + 1, t + Double(i)) }
+            var tr = g; tr.translateBy(x: 0, y: -0.08 * k); VKit.tree(tr, k * 0.62, 0, t)
         }
     }
     private static func live(_ v: V, _ lay: VLayout, _ paths: [Path]) {
