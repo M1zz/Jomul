@@ -5,7 +5,7 @@ import SwiftUI
 
 /// 소꿉 마을에 놓일 놀이들(마을에 등록할 때 이 차례로 쓴다)
 enum N1Plays {
-    static var all: [Play] { [.dressup, .icecream, .cutting, .pizza] }
+    static var all: [Play] { [.dressup, .icecream, .cutting, .pizza, .tea, .market, .pancake, .birthday, .babydoll] }
 }
 
 /// 용수철: to를 향해 넘쳤다가 돌아온다
