@@ -90,7 +90,8 @@ final class GlassesPlay: ToyModel {
         }
         // 숟가락: 마지막으로 친 컵 옆에서 까딱
         let g = geo(spoon), hitA = spoonT < 0.25 ? sin(.pi * spoonT / 0.25) : 0
-        var s = ctx; s.translateBy(x: g.x + w * 0.5 + w * 0.3 * (1 - hitA), y: g.y - h * 1.02 + sin(T * 2) * 2); s.rotate(by: .radians(0.5 - hitA * 0.5))
+        let sd = g.x > W * 0.7 ? -1.0 : 1.0          // 오른쪽 끝 컵은 왼쪽에서 친다
+        var s = ctx; s.translateBy(x: g.x + sd * (w * 0.5 + w * 0.3 * (1 - hitA)), y: g.y - h * 1.02 + sin(T * 2) * 2); s.rotate(by: .radians(sd * (0.5 - hitA * 0.5)))
         s.volume(CGRect(x: -w * 0.3, y: -w * 0.9, width: w * 0.6, height: w * 1.2)) { l in
             let d = Pen(g: l, k: w)
             d.r(-0.035, -0.75, 0.07, 0.7, 0.035, Color(hex: 0xb8c0c6)); d.e(0, 0.05, 0.13, 0.18, Color(hex: 0xcfd6da)); d.e(-0.03, 0.02, 0.05, 0.09, .white.opacity(0.7))
