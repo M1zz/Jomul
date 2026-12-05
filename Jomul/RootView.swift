@@ -117,8 +117,13 @@ struct RootView: View {
     @StateObject private var farm = FarmModel()
     @StateObject private var castle = CastleModel()
     @StateObject private var trip = DioramaModel()
-    /// 모험 지도에서 들어가 있는 마을(nil이면 왕국 지도)
-    @State private var village: Int? = Int(ProcessInfo.processInfo.environment["JOMUL_VILLAGE"] ?? "")
+    @StateObject private var game = GameModel()
+    /// 옆으로 쓸어 넘겨 보는 마을: 0 우리 마을, 1… 이웃 마을
+    @State private var page = (Int(ProcessInfo.processInfo.environment["JOMUL_VILLAGE"] ?? "").map { $0 + 1 }) ?? 0
+    @GestureState(resetTransaction: Transaction(animation: .spring(response: 0.32, dampingFraction: 0.86))) private var slide: CGFloat = 0
+    @State private var pinchedAt = Date.distantPast
+    @ObservedObject private var trips = Trips.shared
+    private var pages: Int { 1 + trips.open }
     @StateObject private var routine = RoutineModel()
 
     var body: some View {
@@ -136,17 +141,22 @@ struct RootView: View {
                     case .garden: world.visit(4); open(.garden)
                     case .farm: world.visit(5); open(.farm)
                     case .castle: world.visit(6); open(.castle)
-                    case .travel: world.visit(7); enter(.travel)
                     case .home: world.visit(8); open(.home)
                     }
                 }
-                .allowsHitTesting(inVillage).accessibilityHidden(!inVillage)
+                .offset(x: -CGFloat(page) * full + slide)
+                .allowsHitTesting(inVillage && page == 0).accessibilityHidden(!inVillage || page != 0)
+                ForEach([page - 1, page, page + 1].filter { $0 >= 1 && $0 < pages }, id: \.self) { p in
+                    OutVillageScene(index: p - 1, active: inVillage && p == page) { i in trip.load(i); game.load(i); Trips.shared.visit(i); open(.trip) }
+                        .offset(x: CGFloat(p - page) * full + slide)
+                        .allowsHitTesting(inVillage && p == page).accessibilityHidden(!inVillage || p != page)
+                }
+                pager.allowsHitTesting(inVillage).accessibilityHidden(!inVillage).opacity(inVillage ? 1 : 0)
                 header(min(geo.size.width, geo.size.height))
                     .allowsHitTesting(inVillage).accessibilityHidden(!inVillage)
                 ZStack {
                     if place == .concert { ConcertScene(active: placeOpen && !isOpen) { open($0) } }
                     if place == .workshop { WorkshopScene { open($0) } }
-                    if place == .travel { TravelScene(village: $village) { i in trip.load(i); Trips.shared.visit(i); open(.trip) } }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .environment(\.playInset, keep.inset)
@@ -168,6 +178,19 @@ struct RootView: View {
                         .offset(x: drag).opacity(isOpen ? (faded ? 0 : 1) : 0).allowsHitTesting(isOpen)
                 }
             }
+            // 마을에서 옆으로 쓸면 이웃 마을로 넘어간다(두 손가락으로 오므리는 중에는 넘기지 않는다)
+            .simultaneousGesture(DragGesture(minimumDistance: 24)
+                .updating($slide) { v, st, _ in
+                    guard inVillage, abs(v.translation.width) > abs(v.translation.height), Date().timeIntervalSince(pinchedAt) > 0.5 else { return }
+                    let dx = v.translation.width, edge = (dx > 0 && page == 0) || (dx < 0 && page == pages - 1)
+                    st = edge ? dx * 0.25 : dx
+                }
+                .onEnded { v in
+                    guard inVillage, abs(v.translation.width) > abs(v.translation.height) * 1.2, Date().timeIntervalSince(pinchedAt) > 0.5 else { return }
+                    let dx = v.translation.width, px = v.predictedEndTranslation.width
+                    if dx < -full * 0.2 || px < -full * 0.55 { turn(1) } else if dx > full * 0.2 || px > full * 0.55 { turn(-1) }
+                }, including: inVillage ? .all : .subviews)
+            .simultaneousGesture(MagnificationGesture().onChanged { _ in pinchedAt = Date() }, including: inVillage ? .all : .subviews)
             .background(EdgeSwipe(enabled: isOpen || placeOpen,
                                   onChange: { drag = max(0, $0) },
                                   onEnd: { x, v in
@@ -183,7 +206,7 @@ struct RootView: View {
         }
         .onChange(of: isOpen) { _ in reveal(); tuneIn() }
         .onChange(of: placeOpen) { _ in reveal(); tuneIn() }
-        .onChange(of: village) { _ in tuneIn() }
+        .onChange(of: page) { _ in reveal(); tuneIn() }
         .onChange(of: world.stage) { _ in reveal() }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .onAppear {
@@ -202,19 +225,55 @@ struct RootView: View {
 
     /// 지금 있는 곳의 배경음악으로 바꾼다(악기를 연주하는 곳에서는 쉰다)
     private func tuneIn() {
-        var key: String? = "village"
+        var key: String? = page == 0 ? "village" : "trip-\(page - 1)"
         if isOpen, let t = playing {
             if Band.parts.contains(t) { key = nil }
-            else if t == .trip { key = "trip-\(Stages.villages.firstIndex { $0.homes.contains(trip.index) } ?? 0)" }
+            else if t == .trip { key = "trip-\(Stages.villages.firstIndex { $0.homes.contains(game.index) } ?? 0)" }
             else { key = t.rawValue }
         } else if placeOpen, let p = place {
             switch p {
             case .concert: key = nil
             case .workshop: key = "workshop"
-            case .travel: key = village.map { "trip-\($0)" } ?? "travel"
             }
         }
         Ambience.shared.play(key)
+    }
+
+    /// 옆 마을로 넘어간다
+    private func turn(_ d: Int) {
+        let to = clamp(page + d, 0, pages - 1)
+        guard to != page else { return }
+        S.wood(d > 0 ? 262 : 196, 0.5); Haptic.buzz(5)
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) { page = to }
+    }
+
+    /// 마을 넘기기: 양옆 화살표와 아래 점(지금 몇 번째 마을인지)
+    private var pager: some View {
+        ZStack {
+            HStack {
+                if page > 0 {
+                    Button { turn(-1) } label: { Image(systemName: "chevron.left").font(.title3.weight(.bold)).frame(width: 46, height: 46) }
+                        .buttonStyle(WoodStyle(radius: 23, lip: 4)).accessibilityLabel(Text("이전 마을"))
+                }
+                Spacer()
+                if page < pages - 1 {
+                    Button { turn(1) } label: { Image(systemName: "chevron.right").font(.title3.weight(.bold)).frame(width: 46, height: 46) }
+                        .buttonStyle(WoodStyle(radius: 23, lip: 4)).accessibilityLabel(Text("다음 마을"))
+                }
+            }
+            .padding(.horizontal, 10)
+            .opacity(faded ? 0.45 : 1)
+            VStack {
+                Spacer()
+                HStack(spacing: 7) {
+                    ForEach(0..<pages, id: \.self) { i in
+                        Circle().fill(Color.ink.opacity(i == page ? 0.65 : 0.22)).frame(width: i == page ? 9 : 6, height: i == page ? 9 : 6)
+                    }
+                }
+                .padding(.bottom, 6)
+            }
+            .allowsHitTesting(false).accessibilityHidden(true)
+        }
     }
 
     /// 사라졌던 단추와 제목을 다시 보여 준다
@@ -247,9 +306,6 @@ struct RootView: View {
             // 다 밀려 나간 뒤에 내려놓는다(젤리·연못은 그때 멈춘다)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { if !isOpen { playing = nil } }
             growSoon()
-        } else if placeOpen, place == .travel, village != nil {
-            S.tick(2)   // 마을 → 왕국 지도
-            withAnimation(.easeOut(duration: 0.25)) { village = nil; drag = 0 }
         } else if placeOpen {
             S.tick(2)
             withAnimation(.easeOut(duration: 0.25)) { placeOpen = false; drag = 0 }
@@ -292,7 +348,9 @@ struct RootView: View {
         if playing == .garden { GardenToy(model: garden).ignoresSafeArea() }
         if playing == .farm { FarmToy(model: farm).ignoresSafeArea() }
         if playing == .castle { CastleToy(model: castle).ignoresSafeArea() }
-        if playing == .trip { DioramaToy(model: trip).ignoresSafeArea() }
+        if playing == .trip {
+            if GameModel.kind(game.index) == 0 { DioramaToy(model: trip).ignoresSafeArea() } else { GameToy(model: game).ignoresSafeArea() }
+        }
         if playing == .home { RoutineToy(model: routine).ignoresSafeArea() }
     }
 
@@ -402,7 +460,7 @@ struct RootView: View {
         .fixedSize()
         // 제목을 4초 꾹 누르면 세상이 처음(목장 하나)으로 돌아간다. 모은 선물은 그대로.
         .onLongPressGesture(minimumDuration: 4) {
-            world.reset(); farm.restart(); Trips.shared.reset()
+            world.reset(); farm.restart(); Trips.shared.reset(); page = 0
             S.thock(); S.glass(PENTA[0], 0.5); Haptic.buzz(12)
         }
         .accessibilityElement(children: .ignore)
