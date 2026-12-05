@@ -55,8 +55,8 @@ final class HarpPlay: ToyModel {
         ctx.volume(CGRect(x: 0, y: 0, width: W, height: H)) { l in
             var neck = Path()
             neck.move(to: CGPoint(x: px, y: H * 0.13))
-            neck.addQuadCurve(to: CGPoint(x: sx(4), y: top(4) - th * 0.3), control: CGPoint(x: sx(1), y: H * 0.1))
-            neck.addQuadCurve(to: CGPoint(x: sx(9) + gap * 0.5, y: top(9) - th * 0.2), control: CGPoint(x: sx(7), y: top(7) - th * 0.3))
+            for i in 0..<10 { neck.addLine(to: CGPoint(x: sx(i), y: top(i) - th * 0.2)) }
+            neck.addLine(to: CGPoint(x: sx(9) + gap * 0.5, y: top(9) + th * 0.2))
             l.stroke(neck, with: .color(gold), style: StrokeStyle(lineWidth: th, lineCap: .round, lineJoin: .round))
             l.fill(Path(roundedRect: CGRect(x: px - th / 2, y: H * 0.13 - th / 2, width: th, height: bottom - H * 0.13 + th), cornerRadius: th / 2), with: .color(gold))
             l.fill(ellipsePath(px, H * 0.13, th * 0.85, th * 0.85), with: .color(goldD))
