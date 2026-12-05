@@ -622,6 +622,7 @@ enum VillageArt {
         for a in lay.areas { th.area(v, a) }
         let paths = lay.paths.map { v.smooth($0.pts, closed: $0.closed) }
         for (i, p) in lay.paths.enumerated() { th.path(v, p, paths[i]) }
+        th.live(v, lay, paths)   // 주민·탈것은 길 위에, 나무와 집보다 먼저(뒤에) 그린다
         // 멀리 있는 것부터
         var order: [(Double, Int)] = lay.props.enumerated().filter { !$0.element.front }.map { ($0.element.y, $0.offset) }
         for i in used..<max(used, lay.spots.count) { order.append((lay.spots[i].y + lay.spots[i].s * 0.36, 1000 + i)) }
@@ -632,7 +633,6 @@ enum VillageArt {
                 th.mark(v, th.filler, g, sp.s * 0.8, i)
             } else { VKit.draw(v, lay.props[i], i, th) }
         }
-        th.live(v, lay, paths)
     }
     /// 놀이 앞: 앞줄 풍경, 아직 안 해 본 놀이의 반짝임, 눌러서 튄 조각들
     static func front(_ ctx: GraphicsContext, _ st: VStage, _ t: Double, _ index: Int, fresh: [Bool], life: VillageLife?) {

@@ -159,7 +159,7 @@ enum SchoolArt {
 
     private static func land(_ v: V, _ lay: VLayout) {
         VKit.outdoor(v, lay, sky: (0xbfe3f2, 0xeef8fb), far: (0xcfe9dc, 0xb7dfc4), ground: (0xb4e3b0, 0xa6dca6, 0x98d49c), seed: 0.4)
-        let g = v.at(v.st.dw * 0.8, lay.hz - 150)
+        let g = v.at(v.st.dw * 0.8, max(lay.hz - 150, v.st.top + 44))
         g.fill(ellipsePath(0, 0, 30, 30), with: .color(vc(0xfff3c4, 0.5))); g.fill(ellipsePath(0, 0, 20, 20), with: .color(vc(0xf9dd7a)))
         VKit.clouds(v, [(lay.hz - 130, 30, 6), (lay.hz - 80, 20, 3.5)])
         VKit.birds(v, n: 2, y: lay.hz - 100)

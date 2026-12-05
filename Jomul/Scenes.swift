@@ -779,6 +779,7 @@ extension VillageArt {
                 if let img = r.uiImage, let data = img.pngData() { try? data.write(to: URL(fileURLWithPath: "\(dir)/v\(vi)\(s.0).png")) }
             }
         }
+        try? "done".write(toFile: "\(dir)/done.txt", atomically: true, encoding: .utf8)
     }
     private static var sheetsDone = false
 }
