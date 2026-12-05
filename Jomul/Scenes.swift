@@ -718,154 +718,67 @@ struct WorkshopScene: View {
 
 // MARK: - 이웃 마을(옆으로 쓸어 넘기면 나오는 마을들)
 
-/// 우리 마을과 같은 결로 그린 이웃 마을. 마을마다 땅 빛깔과 풍경이 다르고, 길을 따라 놀이터(무대)들이 놓여 있다.
+/// 이웃 마을. 마을마다 손으로 놓은 한 폭의 그림이다(그림과 배치는 VillageArt*.swift).
+/// 놀이는 그 마을의 가게·천막·깔개 위에 올라앉아 있고, 풍경 속 물건들은 누르면 저마다 대답한다.
 struct OutVillageScene: View {
     let index: Int
     var active: Bool
     var onPick: (Play) -> Void
     @ObservedObject private var trips = Trips.shared
-
-    /// 마을 풍경에 흩어 놓을 만한 것들
-    private static let scenic: Set<K> = [.tree, .pine, .palm, .cactus, .coral, .rock, .mushroom, .flower, .pumpkin, .shell, .starfish, .snowman, .flag, .lantern, .icecream, .donut, .egg, .hive]
-    private static func tone(_ a: UInt32, _ b: UInt32, _ t: Double) -> Color {
-        func ch(_ sh: UInt32) -> Double { (Double((a >> sh) & 0xff) * (1 - t) + Double((b >> sh) & 0xff) * t) / 255 }
-        return Color(.sRGB, red: ch(16), green: ch(8), blue: ch(0), opacity: 1)
-    }
-    private static func rf(_ seed: Int, _ i: Int, _ salt: Double) -> Double { let v = sin(Double(seed * 53 + i) * 12.9898 + salt * 78.233) * 43758.5453; return v - floor(v) }
+    @StateObject private var life = VillageLife()
 
     var body: some View {
+        let idx = clamp(index, 0, Plays.villages.count - 1), vil = Plays.villages[idx]
         GeometryReader { geo in
-            let W = geo.size.width, H = geo.size.height, wide = W > H
-            let vil = Plays.villages[clamp(index, 0, Plays.villages.count - 1)], n = vil.plays.count
-            let per = n > 8 ? 3 : 2                                                // 한 줄(가로 화면은 한 칸)에 놓는 수
-            let rows = wide ? per : (n + per - 1) / per, cols = wide ? (n + per - 1) / per : per
-            let s = wide ? min(H * 0.62 / CGFloat(rows), W * 0.8 / CGFloat(cols)) : min(W * 0.8 / CGFloat(cols), H * 0.6 / CGFloat(rows))
-            let pts: [CGPoint] = (0..<n).map { i in
-                if wide {
-                    let c = i / per, r = i % per
-                    return CGPoint(x: W * (0.1 + 0.8 * (CGFloat(c) + 0.5) / CGFloat(cols)) + (r % 2 == 1 ? W * 0.025 : 0), y: H * (0.38 + 0.5 * (rows > 1 ? CGFloat(r) / CGFloat(rows - 1) : 0.5)))
-                }
-                let r = i / per, c = i % per
-                let y = 0.34 + 0.47 * (rows > 1 ? CGFloat(r) / CGFloat(rows - 1) : 0.5)
-                return CGPoint(x: W * (0.1 + 0.8 * (CGFloat(c) + 0.5) / CGFloat(per)), y: H * (y + (c % 2 == 1 ? 0.03 : 0)))
-            }
+            let st = VStage(geo.size), lay = VillageArt.layout(idx, st), n = min(vil.plays.count, lay.spots.count)
+            let night = VillageArt.theme(idx).night
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !active)) { tl in
                 let t = tl.date.timeIntervalSinceReferenceDate
                 ZStack {
-                    Canvas { ctx, size in Self.land(ctx, size, t, pts, Double(s), vil, index) }
+                    Canvas { ctx, _ in life.tick(t); VillageArt.back(ctx, st, t, idx, used: n, life: life) }
+                        .gesture(SpatialTapGesture().onEnded { life.tap($0.location, st, lay, used: n) })
+                        .accessibilityHidden(true)
                     ForEach(0..<n, id: \.self) { i in
-                        Hot(label: LocalizedStringKey(vil.plays[i].name), at: pts[i], size: s, action: { onPick(vil.plays[i]) }) { g in
-                            g.fill(ellipsePath(50, 88, 46, 10), with: .color(Self.tone(vil.ground.1, 0x2f3b55, 0.25)))
-                            g.fill(ellipsePath(50, 85, 46, 9.5), with: .color(Color(hex: vil.ground.0)))
-                            vil.plays[i].icon(g, t + Double(i) * 1.3)
-                        }
+                        VSpotView(play: vil.plays[i], spot: lay.spots[i], st: st, t: t + Double(i) * 1.3, night: night) { onPick(vil.plays[i]) }
+                            .zIndex(lay.spots[i].y)
                     }
-                    // 아직 안 해 본 놀이 위에서 반짝이는 별
                     Canvas { ctx, _ in
-                        for i in 0..<n where !trips.visited.contains(Plays.index(vil.plays[i])) {
-                            let c = pts[i], r = Double(s) * 0.5
-                            for j in 0..<3 {
-                                let a = t * 1.1 + Double(j) * TAU / 3 + Double(i), tw = 0.5 + 0.5 * sin(t * 4 + Double(j) * 2)
-                                var g = ctx; g.translateBy(x: Double(c.x) + cos(a) * r, y: Double(c.y) - r * 0.25 + sin(a) * r * 0.55)
-                                Pen(g: g, k: 6 + tw * 5).star(0, 0, 1, Color(hex: 0xf5c93a, opacity: 0.6 + 0.4 * tw), t)
-                            }
-                        }
+                        VillageArt.front(ctx, st, t, idx, fresh: (0..<n).map { !trips.visited.contains(Plays.index(vil.plays[$0])) }, life: life)
                     }
-                    .allowsHitTesting(false)
+                    .allowsHitTesting(false).accessibilityHidden(true).zIndex(100000)
                 }
             }
         }
         .ignoresSafeArea()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(LocalizedStringKey(Plays.villages[clamp(index, 0, Plays.villages.count - 1)].name))
+        .accessibilityLabel(LocalizedStringKey(vil.name))
+        .onAppear { VillageArt.debugSheets() }
     }
+}
 
-    private static func land(_ ctx: GraphicsContext, _ size: CGSize, _ t: Double, _ pts: [CGPoint], _ s: Double, _ vil: PlayVillage, _ index: Int) {
-        let W = Double(size.width), H = Double(size.height), u = min(W, H)
-        let st = (sky: vil.sky, ground: vil.ground, night: vil.night, mode: 0), dark = vil.night
-        ctx.fill(Path(CGRect(x: -W, y: -H, width: W * 3, height: H * 3)), with: .linearGradient(
-            Gradient(colors: [Color(hex: st.sky.0), Color(hex: st.sky.1)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: H * (st.mode == 1 ? 1 : 0.55))))
-        if dark {
-            for i in 0..<40 {
-                let tw = 0.55 + 0.45 * sin(t * 1.7 + Double(i) * 2.1)
-                ctx.fill(ellipsePath(W * rf(index, i, 1), H * 0.42 * rf(index, i, 2), 1.2 + Double(i % 3) * 0.7, 1.2 + Double(i % 3) * 0.7), with: .color(Color(hex: 0xfff3c4, opacity: tw)))
+extension VillageArt {
+    /// (확인용) JOMUL_VSHEET=<폴더> 이면 모든 마을을 화면 갈래별로 그려 그 폴더에 PNG로 남긴다
+    @MainActor static func debugSheets() {
+        guard let dir = ProcessInfo.processInfo.environment["JOMUL_VSHEET"], !sheetsDone else { return }
+        sheetsDone = true
+        let sizes: [(String, CGFloat, CGFloat)] = [("p", 390, 844), ("l", 844, 390), ("ip", 1032, 1376), ("il", 1376, 1032)]
+        let t = Date().timeIntervalSinceReferenceDate
+        for (vi, vil) in Plays.villages.enumerated() {
+            for s in sizes {
+                let st = VStage(CGSize(width: s.1, height: s.2)), lay = layout(vi, st), n = min(vil.plays.count, lay.spots.count), night = theme(vi).night
+                let view = Canvas { ctx, _ in
+                    back(ctx, st, t, vi, used: n, life: nil)
+                    for i in (0..<n).sorted(by: { lay.spots[$0].y < lay.spots[$1].y }) {
+                        let sp = lay.spots[i], k = sp.s * st.u / 100
+                        var g = ctx; g.translateBy(x: st.x(sp.x) - 50 * k, y: st.y(sp.y) - 50 * k); g.scaleBy(x: k, y: k)
+                        VBaseArt.paint(g, sp.base, icon: vil.plays[i].icon, t: t + Double(i) * 1.3, night: night)
+                    }
+                    front(ctx, st, t, vi, fresh: (0..<n).map { $0 % 3 == 0 }, life: nil)
+                }.frame(width: s.1, height: s.2)
+                let r = ImageRenderer(content: view); r.scale = s.1 > 1000 ? 1 : 2
+                if let img = r.uiImage, let data = img.pngData() { try? data.write(to: URL(fileURLWithPath: "\(dir)/v\(vi)\(s.0).png")) }
             }
         }
-        if st.mode == 1 {   // 바닷속: 비쳐 드는 빛줄기와 올라가는 거품
-            for i in 0..<5 {
-                let x = W * (0.1 + 0.2 * Double(i)) + sin(t * 0.4 + Double(i)) * 20
-                ctx.fill(poly([(x, -20), (x + 60, -20), (x - 80, H * 0.6), (x - 200, H * 0.6)]), with: .color(.white.opacity(0.07)))
-            }
-            for i in 0..<16 {
-                let f = (t * (0.03 + rf(index, i, 3) * 0.04) + rf(index, i, 4)).truncatingRemainder(dividingBy: 1)
-                ctx.stroke(ellipsePath(W * rf(index, i, 5) + sin(t + Double(i)) * 8, H * (1 - f), 4, 4), with: .color(.white.opacity(0.5)), lineWidth: 1.2)
-            }
-        } else if st.mode == 0 {
-            // 먼 산과 구름
-            for (i, q) in [(0.12, 0.7), (0.5, 1.0), (0.9, 0.8)].enumerated() {
-                let x = W * q.0, base = H * 0.4, hgt = H * 0.2 * q.1, half = hgt * 1.1
-                ctx.fill(poly([(x, base - hgt), (x + half, base), (x - half, base)]), with: .color(tone(st.ground.1, st.sky.1, i % 2 == 0 ? 0.55 : 0.65)))
-            }
-            if !st.night {
-                for (i, c) in [(0.1, 7.0, 1.0), (0.2, 4.0, 0.7)].enumerated() {
-                    let x = (t * c.1 + Double(i) * W * 0.55).truncatingRemainder(dividingBy: W + 240) - 120, y = H * c.0, k = u * 0.05 * c.2
-                    for (dx, r) in [(-1.2, 0.8), (0.0, 1.2), (1.3, 0.9)] { ctx.fill(ellipsePath(x + dx * k, y + (1.2 - r) * k * 0.6, r * k * 1.1, r * k * 0.8), with: .color(Color(hex: 0xfbf6ea))) }
-                }
-            }
-        }
-        func hill(_ y0: Double, _ c1: (Double, Double), _ mid: (Double, Double), _ c2: (Double, Double), _ y1: Double, _ color: Color) {
-            var p = Path()
-            p.move(to: CGPoint(x: -W, y: H * y0)); p.addLine(to: CGPoint(x: 0, y: H * y0))
-            p.addQuadCurve(to: CGPoint(x: W * mid.0, y: H * mid.1), control: CGPoint(x: W * c1.0, y: H * c1.1))
-            p.addQuadCurve(to: CGPoint(x: W, y: H * y1), control: CGPoint(x: W * c2.0, y: H * c2.1))
-            p.addLine(to: CGPoint(x: W * 2, y: H * y1)); p.addLine(to: CGPoint(x: W * 2, y: H * 2)); p.addLine(to: CGPoint(x: -W, y: H * 2)); p.closeSubpath()
-            ctx.fill(p, with: .color(color))
-        }
-        // 마을마다 언덕 모양이 조금씩 다르다
-        let j = rf(index, 0, 7) * 0.06 - 0.03
-        hill(0.34 + j, (0.25, 0.2 - j), (0.5, 0.3), (0.8, 0.4 + j), 0.33 - j, tone(st.ground.0, st.sky.1, 0.5))
-        hill(0.52 - j, (0.3, 0.42 + j), (0.55, 0.5), (0.8, 0.58 - j), 0.5 + j, tone(st.ground.0, st.sky.1, 0.25))
-        hill(0.78 + j, (0.3, 0.68), (0.5, 0.74 - j), (0.75, 0.8), 0.72 - j, Color(hex: st.ground.0))
-        // 놀이터를 잇는 길: 위에서 내려와 갈지자로 지나 아래로 나간다
-        var road = Path()
-        let order = pts.sorted { $0.y < $1.y }
-        road.move(to: CGPoint(x: W * 0.5, y: H * 0.3))
-        for p in order { road.addQuadCurve(to: CGPoint(x: p.x, y: p.y + s * 0.42), control: CGPoint(x: W * 0.5, y: p.y - s * 0.1)) }
-        road.addQuadCurve(to: CGPoint(x: W * 0.5, y: H * 1.1), control: CGPoint(x: W * 0.5, y: H * 0.98))
-        let bright = st.mode == 0 && !st.night
-        ctx.stroke(road, with: .color(bright ? Color(hex: 0xc7d5e2) : .white.opacity(0.28)), style: StrokeStyle(lineWidth: u * 0.065, lineCap: .round, lineJoin: .round))
-        ctx.stroke(road, with: .color(.white.opacity(0.75)), style: StrokeStyle(lineWidth: u * 0.006, lineCap: .round, lineJoin: .round, dash: [u * 0.03, u * 0.03]))
-        // 길을 오가는 마을 사람들(뭍에서만)
-        if st.mode == 0 {
-            for (i, c) in [Color.coral, Color.sky, Color.plum].enumerated() {
-                let f = 0.5 + 0.42 * sin(t * (0.04 + Double(i) * 0.012) + Double(i) * 2.2 + Double(index))
-                guard let p = road.trimmedPath(from: 0, to: f).currentPoint else { continue }
-                let k = u * 0.021, bob = abs(sin(t * 6 + Double(i))) * k * 0.3, x = Double(p.x), y = Double(p.y) - bob
-                ctx.fill(ellipsePath(x, Double(p.y) + k * 0.2, k * 1.1, k * 0.3), with: .color(.black.opacity(0.12)))
-                ctx.fill(poly([(x - k, y), (x - k * 0.55, y - k * 2.2), (x + k * 0.55, y - k * 2.2), (x + k, y)]), with: .color(c))
-                ctx.fill(ellipsePath(x, y - k * 2.9, k * 0.85, k * 0.85), with: .color(Color(hex: 0xf0d9b5)))
-            }
-        }
-        // 그 마을다운 것들을 여기저기에(나무, 선인장, 산호, 버섯…)
-        let kinds: [K] = vil.decor.isEmpty ? [.rock] : vil.decor
-        var spots: [(Double, Double, K, Double)] = []
-        for i in 0..<22 {
-            let x = W * (rf(index, i, 11) * 1.1 - 0.05), y = H * (0.36 + rf(index, i, 12) * 0.62)
-            if pts.contains(where: { abs(Double($0.x) - x) < s * 0.62 && abs(Double($0.y) - y) < s * 0.62 }) { continue }
-            spots.append((x, y, kinds[i % kinds.count], u * (0.03 + 0.016 * rf(index, i, 13)) * (0.7 + 0.5 * y / H)))
-        }
-        for sp in spots.sorted(by: { $0.1 < $1.1 }) {
-            ctx.fill(ellipsePath(sp.0, sp.1, sp.3 * 0.8, sp.3 * 0.16), with: .color(.black.opacity(0.1)))
-            var g = ctx; g.translateBy(x: sp.0, y: sp.1)
-            Things.draw(g, sp.2, k: sp.3, a: 0, on: st.night, t: t + sp.0)
-        }
-        // 하늘(물속)을 지나다니는 것들
-        let fliers = vil.fliers
-        for (i, kd) in fliers.prefix(3).enumerated() {
-            let x = (t * (14 + Double(i) * 7) + Double(i) * W * 0.4 + Double(index) * 50).truncatingRemainder(dividingBy: W + 160) - 80
-            var g = ctx; g.translateBy(x: x, y: H * (0.2 + 0.05 * Double(i)) + sin(t * 1.3 + Double(i)) * 8); g.scaleBy(x: -1, y: 1)
-            Things.draw(g, kd, k: u * 0.032, a: 0, on: st.night, t: t + Double(i))
-        }
-        if dark { ctx.fill(Path(CGRect(x: -W, y: H * 0.3, width: W * 3, height: H * 2)), with: .color(Color(hex: 0x1b2647, opacity: st.mode == 2 ? 0 : 0.2))) }
     }
+    private static var sheetsDone = false
 }
