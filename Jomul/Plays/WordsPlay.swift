@@ -29,10 +29,10 @@ final class WordsPlay: ToyModel {
     private var N: Int { big ? 8 : 6 }
     private var cols: Int { big ? 4 : (wide ? 6 : 3) }
     private var rows: Int { N / cols }
-    private var cw: Double { min((W - (wide ? 36 : 24)) / Double(cols), big ? 178 : 220) }                // 칸 너비
+    private var cw: Double { min((W - (wide ? 44 : 48)) / Double(cols), big ? 178 : 220) }                // 칸 너비
     private var rowH: Double { wide ? H * 0.64 : min(big ? 300 : 320, H * 0.365) }
     private var x0: Double { (W - cw * Double(cols)) / 2 }
-    private var yTop: Double { wide ? H * 0.21 : (big ? H * 0.74 - rowH * 2 : H * 0.175) }                // 장 안쪽 맨 위
+    private var yTop: Double { wide ? H * 0.21 : (big ? H * (W > H ? 0.8 : 0.74) - rowH * 2 : H * 0.175) }                // 장 안쪽 맨 위
     private var yBot: Double { yTop + rowH * Double(rows) }
     private var fs: Double { clamp(cw * 0.2, 22, 30) }                                                    // 낱말 글자 크기
     private var bw: Double { min(cw * 0.74, rowH * 0.36, 124) }                                           // 상자 너비
@@ -91,10 +91,11 @@ final class WordsPlay: ToyModel {
         Qc.room(ctx, W, H, floorY: floorY, wall: 0xdcefe6, floor: 0xe6c79c, pattern: 2)
         if big {
             let wy = max(H * 0.1, yTop - 330)
-            Qc.window(ctx, CGRect(x: W * 0.5 - 300, y: wy, width: 150, height: 170), t: T, curtain: 0xf5c93a)
-            Qc.frame(ctx, W * 0.5 + 60, wy + 80, 110, 90, tilt: -0.03) { d in d.r(-1, -1, 2, 2, 0, Color(hex: 0xcfe6f2)); d.e(0, 0.9, 1.2, 0.5, Color(hex: 0x8fd3a0)); d.e(0.4, -0.3, 0.26, 0.26, .mustard) }
-            Qc.frame(ctx, W * 0.5 + 230, wy + 60, 80, 100, tilt: 0.04, wood: 0xe8604a) { d in d.r(-1, -1.3, 2, 2.6, 0, Color(hex: 0xfbe7a6)); d.star(0, 0, 0.6, .coral, 0.2) }
-            Qc.bunting(ctx, CGPoint(x: -20, y: wy - 40), CGPoint(x: W + 20, y: wy - 60), sag: 50, n: W > H ? 22 : 16, t: T)
+            let land = W > H, fx = land ? W - x0 + 100 : W * 0.5 + 60, fy = land ? H * 0.34 : wy + 80   // 가로로 넓으면 창과 액자를 장 양옆 벽으로
+            Qc.window(ctx, land ? CGRect(x: x0 - 215, y: H * 0.3, width: 150, height: 170) : CGRect(x: W * 0.5 - 300, y: wy, width: 150, height: 170), t: T, curtain: 0xf5c93a)
+            Qc.frame(ctx, fx, fy, 110, 90, tilt: -0.03) { d in d.r(-1, -1, 2, 2, 0, Color(hex: 0xcfe6f2)); d.e(0, 0.9, 1.2, 0.5, Color(hex: 0x8fd3a0)); d.e(0.4, -0.3, 0.26, 0.26, .mustard) }
+            Qc.frame(ctx, fx + (land ? 125 : 170), fy + (land ? 60 : -20), 80, 100, tilt: 0.04, wood: 0xe8604a) { d in d.r(-1, -1.3, 2, 2.6, 0, Color(hex: 0xfbe7a6)); d.star(0, 0, 0.6, .coral, 0.2) }
+            Qc.bunting(ctx, CGPoint(x: -20, y: wy - 40), CGPoint(x: W + 20, y: wy - 60), sag: land ? 26 : 50, n: W > H ? 22 : 16, t: T)
             Qc.rug(ctx, W / 2, floorY + (H - floorY) * 0.5, min(W * 0.36, 380), (H - floorY) * 0.3, 0xf2b8a0)
         }
     }
@@ -144,10 +145,10 @@ final class WordsPlay: ToyModel {
         g.translateBy(x: b.x, y: b.y - hopY); g.rotate(by: .radians(jig)); g.scaleBy(x: 2 - press[i].x, y: press[i].x)
         g.fill(Qc.rrect(-w * 0.46, -h * 1.0, w * 0.92, h * 0.5, 3), with: .color(Qc.tone(hex, 0.45)))   // 상자 속
         if up > 0.03 {                                                   // 쏙 올라오는 물건
-            let a = trick[i] < 0.8 ? trick[i] / 0.8 : 0, k = min(w * 0.4, rowH * 0.15) * (0.35 + 0.65 * min(1.1, up))
+            let a = trick[i] < 0.8 ? trick[i] / 0.8 : 0, k = min(w * 0.5, rowH * 0.19) * (0.35 + 0.65 * min(1.1, up))
             let dance = done ? abs(sin(T * 6 - Double(i) * 0.7)) * k * 0.4 : 0
             var tg = g
-            tg.translateBy(x: 0, y: -h * (0.25 + 0.72 * up) - abs(sin(a * TAU)) * k * 0.55 - dance + (it.k.floats ? sin(T * 2 + Double(i)) * 3 - k * 0.5 : 0))
+            tg.translateBy(x: 0, y: -h * (0.25 + 0.98 * up) - abs(sin(a * TAU)) * k * 0.55 - dance + (it.k.floats ? sin(T * 2 + Double(i)) * 3 - k * 0.5 : 0))
             tg.rotate(by: .radians(sin(a * TAU) * 0.3 + (done ? sin(T * 6 - Double(i) * 0.7) * 0.12 : 0)))
             let st = 1 + (up - 1) * 0.5
             Qc.glow(tg, 0, -k, k * 1.9, .white, 0.55 * min(1, up))
@@ -159,7 +160,7 @@ final class WordsPlay: ToyModel {
             d.r(0.3, -0.56, 0.2, 0.53, 0.05, Qc.tone(hex, 0.9)); d.r(-0.5, -0.56, 1, 0.1, 0.03, .white.opacity(0.22))
             d.r(-0.07, -0.56, 0.14, 0.54, 0, .white.opacity(0.85))                                              // 리본
             d.e(-0.34, -0.26, 0.05, 0.05, .white.opacity(0.5)); d.e(0.3, -0.16, 0.04, 0.04, .white.opacity(0.5)); d.e(-0.24, -0.1, 0.035, 0.035, .white.opacity(0.5))
-            let lid = d.turned(-0.53, -0.6, -o * 1.95)                    // 왼쪽 모서리를 축으로 젖혀지는 뚜껑
+            let lid = d.turned(-0.53, -0.6, -o * 1.68)                    // 왼쪽 모서리를 축으로 젖혀지는 뚜껑
             lid.r(0, -0.09, 1.06, 0.17, 0.05, Qc.tone(hex, 0.84)); lid.r(0, -0.09, 1.06, 0.14, 0.05, Qc.tone(hex, 1.1)); lid.r(0.46, -0.09, 0.14, 0.15, 0, .white.opacity(0.85))
             for s in [-1.0, 1.0] { lid.e(0.53 + s * 0.1, -0.15, 0.11, 0.075, .white, s * -0.5) }                // 리본 매듭
             lid.e(0.53, -0.12, 0.05, 0.05, Qc.c(0xf4ecdc))
@@ -170,7 +171,7 @@ final class WordsPlay: ToyModel {
     private func drawTag(_ ctx: GraphicsContext, _ i: Int) {
         let v = tag[i].x
         guard v > 0.02 else { return }
-        let b = base(i), top = b.y + board - rowH, tw = cw * 0.9, th = fs * 1.55, y = top + (-th + (th + 9) * min(1.15, v))
+        let b = base(i), top = b.y + board - rowH, tw = cw * 0.9, th = fs * 1.55, y = top + (th + 9) * min(1.15, v)
         var g = ctx; g.clip(to: Path(CGRect(x: b.x - cw / 2, y: top, width: cw, height: rowH)))
         g.translateBy(x: b.x, y: y); g.rotate(by: .radians((v - 1) * 0.25 + Qc.wobble(trick[i], dur: 0.5, freq: 20) * 0.06))
         for s in [-1.0, 1.0] { g.fill(Path(CGRect(x: s * tw * 0.3 - 1.25, y: -th - 12, width: 2.5, height: th + 6)), with: .color(Color(hex: 0x8a6a4a))) }
