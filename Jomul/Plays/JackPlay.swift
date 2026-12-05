@@ -23,10 +23,10 @@ final class JackPlay: ToyModel {
     private let tints: [QaPaint] = [.sky, .sage, .plum, .coral]
     private var tint = 0
 
-    private var bs: Double { pad ? 250 : wide ? H * 0.42 : min(u * 0.5, H * 0.3) }
+    private var bs: Double { pad ? 300 : wide ? H * 0.42 : min(u * 0.5, H * 0.3) }
     private var bx: Double { pad ? W / 2 - 16 : W * (wide ? 0.47 : 0.44) }
-    private var by: Double { H * (pad ? 0.73 : wide ? 0.92 : 0.8) }
-    private var floorY: Double { H * (pad ? 0.6 : wide ? 0.66 : 0.64) }
+    private var by: Double { H * (pad ? (W > H ? 0.76 : 0.78) : wide ? 0.92 : 0.8) }
+    private var floorY: Double { H * (pad ? (W > H ? 0.6 : 0.64) : wide ? 0.66 : 0.64) }
     private var top: Double { by - bs }
     private var crank: CGPoint { CGPoint(x: bx + bs * 0.62, y: by - bs * 0.5) }
     private var sl: Double { bs * (wide ? 0.3 : 0.5) }
@@ -98,11 +98,11 @@ final class JackPlay: ToyModel {
             Qa.bunting(ctx, CGPoint(x: -20, y: H * 0.045), CGPoint(x: W + 20, y: H * 0.055), sag: 34, n: 9, t: T)
             Qa.shelf(ctx, W * 0.2, H * 0.3, W * 0.3, items: [(.duck, -0.45, W * 0.07), (.gift, 0.5, W * 0.06)], t: T)
             Qa.picture(ctx, CGRect(x: W * 0.72, y: H * 0.17, width: W * 0.2, height: H * 0.09), kind: 2, tilt: 0.03)
-            Qa.basket(ctx, W * 0.1, fy + 12, W * 0.1, t: T, toys: [.ball]); Qa.plant(ctx, W * 0.91, fy + 12, W * 0.13, t: T, pot: 0xc9b6e6)
+            Qa.plant(ctx, W * 0.1, fy + 12, W * 0.13, t: T, pot: 0xc9b6e6)
         }
-        Qa.rug(ctx, bx + bs * 0.08, by + bs * 0.04, pad ? 400 : wide ? W * 0.36 : W * 0.56, pad ? 110 : wide ? H * 0.1 : (H - fy) * 0.34, [0xc4b0e2, 0xf8ecd6, 0xdccdf0, 0xf8ecd6])
+        Qa.rug(ctx, bx + bs * 0.08, by + bs * 0.04, pad ? 440 : wide ? W * 0.36 : W * 0.56, pad ? 125 : wide ? H * 0.1 : (H - fy) * 0.34, [0xc4b0e2, 0xf8ecd6, 0xdccdf0, 0xf8ecd6])
         if pad {                                                         // 구경꾼들: 친구가 튀어나오면 폴짝 놀란다
-            ctx.thing(.bear, bx - bs * 1.25, by + 40, k: 66, t: T, a: cheer, flip: true); ctx.thing(.chick, bx + bs * 1.5, by + 50, k: 40, t: T, a: cheer)
+            ctx.thing(.bear, bx - bs * 1.15, by + 40, k: 66, t: T, a: cheer, flip: true); ctx.thing(.chick, bx + bs * 1.3, by + 50, k: 40, t: T, a: cheer)
         } else if !wide { ctx.thing(.bear, W * 0.14, H * 0.95, k: u * 0.1, t: T, a: cheer, flip: true) }
         let prog = open ? 0 : Double(pos) / Double(tunes[tune].count)
         let jit = sin(T * 38) * prog * 2.2 + Qa.jelly(shakeT, 0.3, 30) * 3

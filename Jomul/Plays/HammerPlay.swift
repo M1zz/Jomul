@@ -17,18 +17,18 @@ final class HammerPlay: ToyModel {
 
     private var wide: Bool { W > H * 1.15 }
     private var cx: Double { pad ? W / 2 : wide ? W * 0.44 : W / 2 }
-    private var tableY: Double { H * (pad ? 0.6 : wide ? 0.64 : 0.6) }
-    private var bw: Double { pad ? 540 : wide ? min(W * 0.68, u * 1.5) : W * 0.93 }
+    private var tableY: Double { H * (pad ? (W > H ? 0.6 : 0.66) : wide ? 0.64 : 0.64) }
+    private var bw: Double { pad ? 540 : wide ? min(W * 0.66, u * 1.5) : W * 0.88 }
     private var sp: Double { bw * 0.82 / 5 }
     private var pw: Double { sp * 0.74 }
-    private var ph: Double { min(pw * 1.9, H * 0.19) }
+    private var ph: Double { min(pw * (pad || wide ? 1.9 : 2.5), H * 0.19) }
     private var pt: Double { min(40, u * 0.085) }
     private var sideH: Double { ph + pt / 2 + 6 }
-    private var cy: Double { tableY + (pad ? 96 : H * (wide ? 0.27 : 0.07)) - sideH }
-    private var L: Double { pad ? 150 : u * (wide ? 0.34 : 0.27) }
+    private var cy: Double { tableY + (pad ? 110 : H * (wide ? 0.26 : 0.1)) - sideH }
+    private var L: Double { pad ? 150 : u * (wide ? 0.3 : 0.27) }
     private var rest: CGPoint {                                    // 쉴 때 망치 머리가 놓이는 자리(책상 위)
-        if pad { return CGPoint(x: cx + bw / 2 + 200, y: cy + sideH + 14) }
-        return wide ? CGPoint(x: W * 0.95, y: cy + sideH + 2) : CGPoint(x: W * 0.3, y: H * 0.9)
+        if pad { return CGPoint(x: cx + bw / 2 + 200, y: cy + sideH + 40) }
+        return wide ? CGPoint(x: W * 0.93, y: cy + sideH + H * 0.03) : CGPoint(x: W * 0.3, y: H * 0.93)
     }
     private func px(_ i: Int) -> Double { cx + (Double(i) - 2) * sp }
     private func topY(_ i: Int) -> Double { cy - pt / 2 - ph * sh[i] / 3 }
@@ -129,16 +129,17 @@ final class HammerPlay: ToyModel {
         // 작은 목공 책상: 벽에는 구멍판과 연장, 창, 앞에는 도톰한 책상 널
         Qa.wall(ctx, W, H, floorY: ty, hex: 0xdfe9ee, pattern: 4, tint: 0xffffff, strength: 0.4)
         if pad {
-            pegboard(ctx, CGRect(x: W * 0.5 - 250, y: H * 0.14, width: 500, height: 230))
-            Qa.window(ctx, CGRect(x: W * 0.08, y: H * 0.13, width: 190, height: 240), t: T, curtain: 0xf2d08a)
-            Qa.shelf(ctx, W * 0.86, H * 0.25, 210, items: [(.robot, -0.45, 34), (.clock, 0.5, 28)], t: T)
-            Qa.picture(ctx, CGRect(x: W * 0.86 - 50, y: H * 0.3, width: 100, height: 86), kind: 2, tilt: 0.03)
+            pegboard(ctx, CGRect(x: W * 0.5 - 270, y: H * (W > H ? 0.1 : 0.2), width: 540, height: W > H ? 240 : 290))
+            Qa.window(ctx, CGRect(x: W * 0.07, y: H * (W > H ? 0.13 : 0.1), width: W > H ? 190 : 200, height: 250), t: T, curtain: 0xf2d08a)
+            Qa.shelf(ctx, W * 0.86, H * (W > H ? 0.25 : 0.15), 210, items: [(.robot, -0.45, 34), (.clock, 0.5, 28)], t: T)
+            Qa.picture(ctx, CGRect(x: W * 0.86 - 50, y: H * (W > H ? 0.3 : 0.47), width: 100, height: 86), kind: 2, tilt: 0.03)
+            if W < H { Qa.picture(ctx, CGRect(x: W * 0.08, y: H * 0.46, width: 120, height: 100), kind: 0, tilt: -0.03) }
         } else if wide {
             pegboard(ctx, CGRect(x: W * 0.25, y: H * 0.1, width: W * 0.38, height: H * 0.34))
             Qa.window(ctx, CGRect(x: W * 0.06, y: H * 0.1, width: W * 0.11, height: H * 0.3), t: T, curtain: 0xf2d08a)
             Qa.shelf(ctx, W * 0.84, H * 0.3, W * 0.2, items: [(.robot, -0.45, H * 0.07), (.clock, 0.5, H * 0.055)], t: T)
         } else {
-            pegboard(ctx, CGRect(x: W * 0.09, y: H * 0.125, width: W * 0.82, height: H * 0.19))
+            pegboard(ctx, CGRect(x: W * 0.09, y: H * 0.13, width: W * 0.82, height: H * 0.22))
         }
         ctx.fill(Path(CGRect(x: -BLEED, y: ty - 12, width: W + BLEED * 2, height: 12)), with: .color(Qa.col(0xb98a55)))        // 책상 뒤턱
         Qa.planks(ctx, W, H, floorY: ty, hex: 0xe2bd88)
@@ -147,7 +148,7 @@ final class HammerPlay: ToyModel {
             Qa.plant(ctx, W * 0.93, ty + 40, 60, t: T, pot: 0x8fbfe6)
             ctx.thing(.bear, W * 0.12, ty + 300, k: 62, t: T, a: bump < 0.5 ? bump / 0.5 : 0, flip: true)        // 구경하는 곰: 통 칠 때마다 움찔
         } else if !wide {
-            Qa.blocks(ctx, W * 0.84, H * 0.93, u * 0.075)
+            Qa.blocks(ctx, W * 0.84, H * 0.95, u * 0.075)
         }
         // 받침
         let frameW = bw + 10
@@ -169,7 +170,7 @@ final class HammerPlay: ToyModel {
             q.fill(Qa.rr(x - pw * 0.36, y + pw * 0.14, pw * 0.14, ph + pt - pw * 0.28, pw * 0.07), with: .color(.white.opacity(0.26)))
             q.fill(Qa.rr(x - pw / 2, y + ph + pt - pw * 0.5, pw, pw * 0.5, pw * 0.3), with: .color(c.lo.opacity(0.6)))
             let mood = doneT >= 0 ? 3 : struck[i] < 0.35 ? 1 : kick[i] >= 0 && kick[i] < 0.5 ? 2 : 0
-            Qa.face(q, x, y + pw * 0.58 + sq * pw, k: pw * 0.42, t: T, seed: Double(i) * 2.1, look: gazeT < 2 ? Qa.look(x, y, gaze) : .zero, mood: mood)
+            Qa.face(q, x, y + pw * 0.62 + sq * pw, k: pw * 0.52, t: T, seed: Double(i) * 2.1, look: gazeT < 2 ? Qa.look(x, y, gaze) : .zero, mood: mood)
         }
         // 받침: 가운데 판과 양옆 다리(위아래가 같은 모양이라 뒤집어도 선다)
         let sw = bw * 0.085

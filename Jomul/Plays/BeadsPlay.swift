@@ -46,8 +46,8 @@ final class BeadsPlay: ToyModel {
     private func layout() {
         // 세로·아이패드: 기둥 둘 사이에 철사 셋을 위아래로. 전화기 가로: 기둥 넷 사이 세 칸에 나란히.
         frame = pad ? CGRect(x: W / 2 - 280, y: max(H * 0.14, H / 2 - 430), width: 560, height: min(820, H * 0.76))
-                    : wide ? CGRect(x: W * 0.04, y: H * 0.14, width: W * 0.92, height: H * 0.8)
-                           : CGRect(x: W * 0.045, y: H * 0.125, width: W * 0.91, height: H * 0.8)
+                    : wide ? CGRect(x: W * 0.06, y: H * 0.14, width: W * 0.88, height: H * 0.8)
+                           : CGRect(x: W * 0.08, y: H * 0.125, width: W * 0.84, height: H * 0.8)
         let fx = Double(frame.minX), fw = Double(frame.width), top = Double(frame.minY) + postW * 0.9, inner = Double(frame.height) - baseH - postW * 0.9
         postX = wide ? (0..<4).map { fx + postW / 2 + Double($0) * (fw - postW) / 3 } : [fx + postW / 2, fx + fw - postW / 2]
         for i in 0..<3 {
@@ -153,12 +153,13 @@ final class BeadsPlay: ToyModel {
         // 창가 탁자: 물방울 벽, (넓으면) 창과 선반, 나무 탁자
         Qa.wall(ctx, W, H, floorY: tableY, hex: 0xebe3f1, pattern: 1, tint: 0xffffff, strength: 0.5)
         if pad {
-            Qa.window(ctx, CGRect(x: W * 0.5 - 150, y: H * 0.07, width: 300, height: W > H ? 190 : 250), t: T, curtain: 0xc9b6e6)
-            Qa.shelf(ctx, W * 0.13, H * 0.3, 190, items: [(.duck, -0.45, 30), (.gift, 0.45, 28)], t: T)
-            Qa.shelf(ctx, W * 0.87, H * 0.26, 190, items: [(.rocket, -0.4, 30), (.ball, 0.5, 22)], t: T)
-            Qa.picture(ctx, CGRect(x: W * 0.87 - 55, y: H * 0.32, width: 110, height: 92), kind: 3, tilt: 0.03)
-            Qa.picture(ctx, CGRect(x: W * 0.13 - 45, y: H * 0.36, width: 90, height: 104), kind: 1, tilt: -0.03)
-            if W > H { Qa.wallClock(ctx, W * 0.26, H * 0.16, 44, t: T); Qa.bunting(ctx, CGPoint(x: W * 0.66, y: H * 0.07), CGPoint(x: W + 30, y: H * 0.1), sag: 50, n: 8, t: T) }
+            let lx = (fx - 20) / 2, rx = (fx + fw + 20 + W) / 2, ww = min(190, fx - 70)
+            Qa.window(ctx, CGRect(x: lx - ww / 2, y: H * 0.12, width: ww, height: ww * 1.3), t: T, curtain: 0xc9b6e6)
+            Qa.picture(ctx, CGRect(x: lx - 50, y: H * 0.12 + ww * 1.3 + 70, width: 100, height: 112), kind: 1, tilt: -0.03)
+            Qa.shelf(ctx, rx, H * 0.2, min(210, fx - 50), items: [(.rocket, -0.4, 30), (.duck, 0.45, 28)], t: T)
+            Qa.picture(ctx, CGRect(x: rx - 60, y: H * 0.26, width: 120, height: 100), kind: 3, tilt: 0.03)
+            Qa.wallClock(ctx, rx, H * 0.26 + 170, 42, t: T)
+            Qa.bunting(ctx, CGPoint(x: -30, y: H * 0.03), CGPoint(x: W + 30, y: H * 0.04), sag: 50, n: 17, t: T)
         } else {
             Qa.bunting(ctx, CGPoint(x: -20, y: H * 0.04), CGPoint(x: W + 20, y: H * 0.05), sag: wide ? 20 : 30, n: wide ? 15 : 9, t: T)
         }
@@ -167,7 +168,7 @@ final class BeadsPlay: ToyModel {
         if pad {
             ctx.thing(.bear, fx - 120, bottom + 40, k: 74, t: T, a: gazeT < 0.6 ? gazeT / 0.6 : 0, flip: true)         // 구경하는 곰
             Qa.blocks(ctx, fx + fw + 110, bottom + 30, 42); Qa.plant(ctx, W * 0.94, tableY + 50, 64, t: T, pot: 0xc9b6e6)
-            ctx.thing(.train, fx + fw + 150, bottom + 150, k: 40, t: T)
+            if W < H { ctx.thing(.train, fx + fw + 150, bottom + 150, k: 40, t: T) }
         }
         // 나무 틀: 받침, 기둥, 기둥 머리 공
         Qa.contact(ctx, fx + fw / 2, bottom + 2, fw * 0.56, 0.24, flat: 0.05)

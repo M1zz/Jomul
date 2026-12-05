@@ -23,13 +23,13 @@ final class NestPlay: ToyModel {
 
     private var wide: Bool { W > H * 1.15 }
     private var pad: Bool { Qa.pad(W, H) }
-    private var floorY: Double { H * (pad ? 0.56 : wide ? 0.58 : 0.5) }
+    private var floorY: Double { H * (pad ? (W > H ? 0.56 : 0.62) : wide ? 0.58 : 0.5) }
     private var cw: Double { pad ? 150 : wide ? min(W * 0.165, H * 0.32) : min(W * 0.285, H * 0.2) }
-    private var hk: Double { pad ? 132 : min(cw * 0.9, (H * (wide ? 0.88 : 0.645) - H * 0.1) / 3.75) }
-    private func w(_ i: Int) -> Double { cw * (1 - 0.13 * Double(i)) }
-    private func h(_ i: Int) -> Double { hk * (1 - 0.13 * Double(i)) }
+    private var hk: Double { pad ? 132 : min(cw * 0.9, (H * (wide ? 0.88 : 0.645) - H * 0.1) / 4.05) }
+    private func w(_ i: Int) -> Double { cw * (1 - 0.1 * Double(i)) }
+    private func h(_ i: Int) -> Double { hk * (1 - 0.1 * Double(i)) }
     private func slotAt(_ i: Int) -> CGPoint {
-        if pad { return CGPoint(x: W / 2 + (Double(i) - 2) * 182, y: H * 0.7 + (i % 2 == 0 ? 0.0 : 46)) }
+        if pad { return CGPoint(x: W / 2 + (Double(i) - 2) * 186, y: H * (W > H ? 0.72 : 0.76) + (i % 2 == 0 ? 0.0 : 50)) }
         if wide { return CGPoint(x: W * (0.12 + 0.19 * Double(i)), y: H * (i % 2 == 0 ? 0.86 : 0.92)) }
         return i < 3 ? CGPoint(x: W * (0.19 + 0.31 * Double(i)), y: H * 0.645) : CGPoint(x: W * (0.33 + 0.34 * Double(i - 3)), y: H * 0.9)
     }
@@ -120,10 +120,11 @@ final class NestPlay: ToyModel {
         Qa.wainscot(ctx, W, floorY: fy, height: min(96, H * 0.1), hex: 0xfaf1e2)
         Qa.planks(ctx, W, H, floorY: fy, hex: 0xdfc08f)
         if pad {
-            Qa.shelf(ctx, W * 0.27, H * 0.2, 360, items: [(.bear, -0.62, 40), (.train, -0.05, 34), (.duck, 0.6, 30)], t: T)
-            Qa.shelf(ctx, W * 0.75, H * 0.27, 300, items: [(.robot, -0.5, 36), (.gift, 0.1, 30), (.ball, 0.62, 24)], t: T)
-            Qa.wallClock(ctx, W * 0.56, H * 0.14, 46, t: T)
-            Qa.picture(ctx, CGRect(x: W * 0.12, y: H * 0.27, width: 110, height: 96), kind: 0, tilt: 0.03); Qa.picture(ctx, CGRect(x: W * 0.12 + 130, y: H * 0.28, width: 80, height: 96), kind: 1, tilt: -0.04)
+            Qa.shelf(ctx, W * 0.24, H * 0.17, 340, items: [(.bear, -0.62, 40), (.train, -0.05, 34), (.duck, 0.6, 30)], t: T)
+            Qa.window(ctx, CGRect(x: W * 0.64, y: H * 0.09, width: 250, height: W > H ? 210 : 280), t: T, curtain: 0xa9c8e8)
+            Qa.shelf(ctx, W * 0.77, H * (W > H ? 0.43 : 0.42), 280, items: [(.robot, -0.5, 36), (.gift, 0.1, 30), (.ball, 0.62, 24)], t: T)
+            Qa.wallClock(ctx, W * 0.5, H * 0.13, 44, t: T)
+            Qa.picture(ctx, CGRect(x: W * 0.12, y: H * 0.25, width: 120, height: 104), kind: 0, tilt: 0.03); Qa.picture(ctx, CGRect(x: W * 0.12 + 144, y: H * 0.26, width: 88, height: 104), kind: 1, tilt: -0.04)
             Qa.basket(ctx, W * 0.08, fy + 30, 68, t: T, toys: [.ball, .rocket]); Qa.plant(ctx, W * 0.94, fy + 30, 72, t: T, pot: 0x9fc6d8)
             Qa.books(ctx, W * 0.8, fy + 26, 54, [0xe8806a, 0x8fbfe6, 0xf5d36a, 0x8fd0bc])
         } else if wide {
@@ -137,8 +138,8 @@ final class NestPlay: ToyModel {
             Qa.picture(ctx, CGRect(x: W * 0.1, y: H * 0.28, width: W * 0.22, height: H * 0.1), kind: 0, tilt: 0.03); Qa.picture(ctx, CGRect(x: W * 0.37, y: H * 0.29, width: W * 0.15, height: H * 0.09), kind: 1, tilt: -0.04)
             Qa.plant(ctx, W * 0.9, fy + 10, W * 0.13, t: T, pot: 0x9fc6d8); Qa.basket(ctx, W * 0.12, fy + 10, W * 0.1, t: T, toys: [.ball])
         }
-        let rugY = pad ? H * 0.7 + 30 : wide ? H * 0.87 : (fy + H) / 2 + H * 0.02
-        Qa.rug(ctx, W / 2, rugY, pad ? 520 : W * (wide ? 0.52 : 0.6), pad ? 150 : wide ? H * 0.17 : (H - fy) * 0.44, [0x9fc0e0, 0xf6ecd8, 0xc4d9ee, 0xf6ecd8])
+        let rugY = pad ? H * (W > H ? 0.72 : 0.76) + 30 : wide ? H * 0.87 : (fy + H) / 2 + H * 0.02
+        Qa.rug(ctx, W / 2, rugY, pad ? 540 : W * (wide ? 0.52 : 0.6), pad ? 165 : wide ? H * 0.17 : (H - fy) * 0.44, [0xa9c8e8, 0xf6ecd8, 0xcddff0, 0xf6ecd8])
         let order = piles.sorted { a, b in
             if (a.drag != nil) != (b.drag != nil) { return b.drag != nil }
             return base(a).y < base(b).y

@@ -13,7 +13,7 @@ final class RingsPlay: ToyModel {
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
     private var pad: Bool { Qa.pad(W, H) }
-    private var u: Double { pad ? 450 : min(W, H) }     // 장난감 크기의 기준(아이패드에서는 손 크기 그대로)
+    private var u: Double { pad ? 500 : min(W, H) }     // 장난감 크기의 기준(아이패드에서는 손 크기 그대로)
     private var rings: [Ring] = []
     private var stack: [Int] = []                 // 아래부터 꽂힌 고리
     private var holds: [Int: Int] = [:]
@@ -23,15 +23,15 @@ final class RingsPlay: ToyModel {
 
     private var wide: Bool { W > H * 1.15 }
     private var cx: Double { W / 2 }
-    private var floorY: Double { H * (pad ? 0.55 : wide ? 0.5 : 0.52) }
-    private var baseY: Double { pad ? H * 0.66 : H * (wide ? 0.75 : 0.635) }
-    private var pegH: Double { pad ? 390 : wide ? H * 0.57 : min(H * 0.44, u * 0.9) }
+    private var floorY: Double { H * (pad ? (W > H ? 0.52 : 0.58) : wide ? 0.5 : 0.52) }
+    private var baseY: Double { pad ? H * (W > H ? 0.66 : 0.71) : H * (wide ? 0.75 : 0.635) }
+    private var pegH: Double { pad ? 430 : wide ? H * 0.57 : min(H * 0.44, u * 0.9) }
     private var th: Double { pegH * 0.152 }
     private var ballR: Double { max(26, u * 0.075) }
     private func rw(_ size: Int) -> Double { u * (0.2 - 0.022 * Double(size)) }
     private func slotAt(_ i: Int) -> CGPoint {
         if pad {
-            let p: [(Double, Double)] = [(-330, -30), (-215, 105), (335, -20), (225, 110), (0, 175)]
+            let p: [(Double, Double)] = [(-350, -30), (-225, 115), (355, -20), (235, 120), (0, 190)]
             return CGPoint(x: cx + p[i].0, y: baseY + p[i].1)
         }
         let p: [(Double, Double)] = wide ? [(0.11, 0.63), (0.27, 0.8), (0.11, 0.93), (0.89, 0.65), (0.74, 0.86)]
@@ -159,8 +159,8 @@ final class RingsPlay: ToyModel {
             Qa.bunting(ctx, CGPoint(x: -20, y: H * 0.045), CGPoint(x: W + 20, y: H * 0.055), sag: 34, n: 9, t: T)
             Qa.basket(ctx, W * 0.12, fy + 14, u * 0.11, t: T, toys: [.ball, .duck]); Qa.plant(ctx, W * 0.9, fy + 12, u * 0.13, t: T)
         }
-        let rugC = pad ? baseY + 75 : wide ? baseY + (H - baseY) * 0.25 : baseY + (H - baseY) * 0.42
-        Qa.rug(ctx, cx, rugC, pad ? 520 : W * (wide ? 0.6 : 0.62), pad ? 190 : (H - fy) * (wide ? 0.4 : 0.47), [0xf0b9a0, 0xf8ead2, 0xf4cdb4, 0xf8ead2])
+        let rugC = pad ? baseY + 85 : wide ? baseY + (H - baseY) * 0.25 : baseY + (H - baseY) * 0.42
+        Qa.rug(ctx, cx, rugC, pad ? 540 : W * (wide ? 0.6 : 0.62), pad ? 205 : (H - fy) * (wide ? 0.4 : 0.47), [0xf2c4ae, 0xf8ead2, 0xf6dccb, 0xf8ead2])
 
         func loose(_ back: Bool) {
             for r in rings where r.state == 0 && (slotAt(r.slot).y < baseY) == back {
@@ -190,7 +190,7 @@ final class RingsPlay: ToyModel {
         let by = baseY - pegH - ballR * 0.6, bb = 1 + Qa.jelly(ballBump, 0.5, 20) * 0.22 + sin(T * 2.4) * 0.02
         let falling = rings.contains { $0.state == 2 }
         Qa.ball(g, cx, by, ballR * bb, .coral)
-        Qa.face(g, cx, by + ballR * 0.05, k: ballR * 0.8 * bb, t: T, look: gazeT < 2.5 ? Qa.look(ball.x, ball.y, gaze) : CGPoint(x: sin(T * 0.5) * 0.4, y: 0.3),
+        Qa.face(g, cx, by + ballR * 0.05, k: ballR * 0.95 * bb, t: T, look: gazeT < 2.5 ? Qa.look(ball.x, ball.y, gaze) : CGPoint(x: sin(T * 0.5) * 0.4, y: 0.3),
                 mood: doneT >= 0 ? 3 : falling || ballBump < 0.4 ? 1 : !holds.isEmpty ? 2 : 0)
         loose(false)
         for r in rings where r.state == 2 || (r.state == 4 && r.wait <= 0) { ring(ctx, r, r.x, r.y, r.rot) }

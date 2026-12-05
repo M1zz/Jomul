@@ -161,7 +161,7 @@ final class CoinboxPlay: ToyModel {
             Qa.picture(ctx, CGRect(x: W * 0.62, y: H * 0.13, width: W * 0.26, height: H * 0.105), kind: 0, tilt: -0.03)
             Qa.plant(ctx, W * 0.91, fy + 10, W * 0.13, t: T); Qa.basket(ctx, W * 0.1, fy + 10, W * 0.1, t: T, toys: [.bear])
         }
-        Qa.rug(ctx, pad ? bx : W / 2, pad ? bottom + 55 : wide ? bottom + H * 0.02 : (bottom + H) / 2 - H * 0.01, pad ? 560 : W * (wide ? 0.56 : 0.6), pad ? 150 : wide ? H * 0.15 : (H - fy) * 0.4, [0x8fcfc0, 0xf8ecd6, 0xbfe4d8, 0xf8ecd6])
+        Qa.rug(ctx, pad ? bx : W / 2, pad ? bottom + 55 : wide ? bottom + H * 0.02 : (bottom + H) / 2 - H * 0.01, pad ? 560 : W * (wide ? 0.56 : 0.6), pad ? 150 : wide ? H * 0.15 : (H - fy) * 0.4, [0xa6d8cc, 0xf8ecd6, 0xcdeae2, 0xf8ecd6])
         Qa.contact(ctx, bx, bottom + 3, bw * 0.62, 0.26, flat: 0.1)
         var g = ctx
         let tip = wob < 0.5 ? sin(wob * 32) * 0.035 * (1 - wob / 0.5) : 0

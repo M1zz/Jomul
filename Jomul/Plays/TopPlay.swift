@@ -36,7 +36,7 @@ final class TopPlay: ToyModel {
         if fresh {
             let sets: [[QaPaint]] = [[.coral, .mustard, .cream], [.sky, .sage, .cream], [.plum, .mustard, .coral], [.sage, .cream, .coral], [.mustard, .sky, .plum]]
             let at = pad ? [(0.16, 0.3), (0.5, 0.2), (0.84, 0.32), (0.3, 0.8), (0.72, 0.78)] : [(0.2, 0.28), (0.5, 0.74), (0.8, 0.3)]
-            tops = at.indices.map { Top(x: box.minX + box.width * at[$0].0, y: box.minY + box.height * at[$0].1, dir: 0.6 + Double($0) * 2.1, colors: sets[$0]) }
+            tops = at.indices.map { Top(x: box.minX + box.width * at[$0].0, y: box.minY + box.height * at[$0].1, dir: [-1.2, 0.9, 1.2, -0.9, 1.0][$0], colors: sets[$0]) }
             if Qa.demo == 1 { tops[0].w = 40; tops[1].w = 6; tops[1].tilt = 0.3 }                 // (확인용) 하나는 쌩쌩, 하나는 비틀
             if Qa.demo == 2 { for i in tops.indices { tops[i].w = 42; tops[i].tilt = 0 } }
         }
@@ -91,7 +91,7 @@ final class TopPlay: ToyModel {
         let hop = t.bump < 0.3 ? sin(t.bump / 0.3 * .pi) * R * 0.22 : 0
         let side = sin(t.dir) >= 0 ? 1.0 : -1.0, fall = clamp((t.tilt - 0.5) * 2, 0, 1)
         let sway = sin(t.dir) * (1 - fall) + side * fall
-        let lean = t.tilt * 1.32 * sway + (t.w == 0 ? sin(T * 1.6 + Double(i) * 2) * 0.03 : 0)       // 누운 팽이도 살짝 까딱인다
+        let lean = (t.tilt <= 0.5 ? t.tilt * 1.2 : 0.6 + (t.tilt - 0.5) * 0.92) * sway + (t.w == 0 ? sin(T * 1.6 + Double(i) * 2) * 0.03 : 0)       // 누운 팽이도 살짝 까딱인다
         let fast = clamp((t.w - 8) / 10, 0, 1)
         Qa.contact(ctx, t.x + sin(lean) * R * 0.8, t.y + R * 0.06, R * (0.62 + 0.3 * abs(sin(lean))) * (1 - hop / R * 0.5), 0.26, flat: 0.3)
         if t.w > 16 {                                                    // 쌩쌩 돌 때 발밑에 번지는 바람
@@ -149,7 +149,10 @@ final class TopPlay: ToyModel {
         // 얼굴(몸통 앞): 돌면 신나고, 비틀거리면 놀라고, 누우면 잠든다
         let mood = t.bump < 0.4 && t.w == 0 ? 1 : t.w >= 10 ? 2 : t.w > 0 ? 1 : idle > 5 ? 4 : 0
         let m = mid(t)
-        Qa.face(g, 0, eq + R * 0.42, k: R * 0.4, t: T, seed: Double(i) * 2.7, look: gazeT < 2 && t.w == 0 ? Qa.look(m.x, m.y, gaze) : .zero, mood: mood)
+        var fg = ctx                                                    // 얼굴은 몸통을 따라가되 덜 기운다(누워도 알아볼 수 있게)
+        let yL = eq + R * 0.42
+        fg.translateBy(x: t.x + bob - yL * sin(lean), y: t.y - hop + yL * cos(lean)); fg.rotate(by: .radians(lean * 0.35))
+        Qa.face(fg, 0, 0, k: R * 0.42, t: T, seed: Double(i) * 2.7, look: gazeT < 2 && t.w == 0 ? Qa.look(m.x, m.y, gaze) : .zero, mood: mood)
     }
 
     func draw(_ ctx: GraphicsContext) {

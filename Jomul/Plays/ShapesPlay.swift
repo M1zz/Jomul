@@ -26,10 +26,10 @@ final class ShapesPlay: ToyModel {
     private var n: Int { pad ? 6 : 4 }
     private var cols: Int { pad ? 3 : H > W * 1.15 ? 2 : 4 }
     private var rows: Int { n / cols }
-    private var cell: Double { pad ? 172 : min(W * 0.88 / Double(cols), H * (cols == 2 ? 0.52 : 0.5) / Double(rows), u * 0.43) }
+    private var cell: Double { pad ? 188 : min(W * 0.88 / Double(cols), H * (cols == 2 ? 0.52 : 0.5) / Double(rows), u * 0.43) }
     private var lid: CGRect {
         let w = cell * Double(cols), h = cell * Double(rows)
-        let y = pad ? max(H * 0.2, (H - h - front - cell * 1.25) * 0.52) : H * (cols == 2 ? 0.135 : 0.12)
+        let y = pad ? (W > H ? (H - h - front) / 2 + 30 : (H - h - front - cell * 1.95) / 2 + 40) : H * (cols == 2 ? 0.135 : 0.12)
         return CGRect(x: W / 2 - w / 2, y: y, width: w, height: h)
     }
     private var front: Double { cell * 0.2 }
@@ -39,7 +39,11 @@ final class ShapesPlay: ToyModel {
         CGPoint(x: lid.minX + (Double(i % cols) + 0.5) * cell, y: lid.minY + (Double(i / cols) + 0.5) * cell)
     }
     private func homeAt(_ i: Int) -> CGPoint {
-        if pad { return CGPoint(x: W / 2 + (Double(i) - 2.5) * cell * 0.84, y: Double(lid.maxY) + front + cell * (0.66 + (i % 2 == 0 ? 0.0 : 0.1))) }
+        if pad, W > H {                                                  // 아이패드 가로: 상자 양옆에 셋씩
+            let j = i % 3, sgn = i < 3 ? -1.0 : 1.0
+            return CGPoint(x: (sgn < 0 ? Double(lid.minX) : Double(lid.maxX)) + sgn * cell * [0.78, 1.62, 0.78][j], y: Double(lid.midY) + cell * [-0.62, 0.12, 0.86][j])
+        }
+        if pad { return CGPoint(x: W / 2 + Double(i % 3 - 1) * cell * 1.08, y: Double(lid.maxY) + front + cell * (0.66 + 0.98 * Double(i / 3))) }
         let sp = min(cell * 0.92, W * 0.92 / Double(cols)), y0 = Double(lid.maxY) + front + 6
         return CGPoint(x: W / 2 + (Double(i % cols) - Double(cols - 1) / 2) * sp,
                        y: y0 + (H - y0) * (Double(i / cols) + 0.5) / Double(rows) - 4)
@@ -133,7 +137,7 @@ final class ShapesPlay: ToyModel {
         let p = shape(b.kind, 0, 0, r)
         Qa.round(g, p.offsetBy(dx: 0, dy: th), .color(b.paint.deep), w)
         Qa.round(g, p, Qa.shade(b.paint, -r * 1.15, r * 1.2), w)
-        g.fill(shape(b.kind, 0, -r * 0.05, r * 0.74), with: .color(.white.opacity(0.13)))
+        g.fill(shape(b.kind, 0, -r * 0.05, r * 0.74), with: .color(.white.opacity(0.09)))
         if face {
             let fy = b.kind == 2 ? r * 0.26 : 0.0
             Qa.face(g, 0, fy - r * (b.kind == 4 ? 0.12 : 0.04), k: r * (b.kind == 3 ? 0.62 : 0.78), t: clock.T, seed: Double(b.kind) * 2.3, look: gazeT < 2.5 ? Qa.look(x, y, gaze) : .zero, mood: mood)
@@ -150,14 +154,14 @@ final class ShapesPlay: ToyModel {
         Qa.floorTop(ctx, W, H, top: wallY, hex: 0xe6c898, plank: min(74, u * 0.16))
         Qa.sunPatch(ctx, W * (portrait ? 0.62 : 0.74), wallY + 10, u * 0.5, u * 0.62, skew: 0.4, 0.2)
         var matR = CGRect(x: W * 0.035, y: Double(lid.minY) + cell * 0.3, width: W * 0.93, height: H - Double(lid.minY) - cell * 0.3 - 10)
-        if pad { let hw = cell * 3.05; matR = CGRect(x: W / 2 - hw, y: Double(lid.minY) + cell * 0.5, width: hw * 2, height: Double(lid.height) + front + cell * 1.25) }
+        if pad { let hw = W > H ? cell * 3.45 : min(W * 0.46, cell * 2.3), y0 = Double(lid.minY) + (W > H ? -cell * 0.28 : cell * 0.5); matR = CGRect(x: W / 2 - hw, y: y0, width: hw * 2, height: Double(lid.maxY) + front + cell * (W > H ? 0.42 : 2.25) - y0) }
         Qa.mat(ctx, matR, [0x8fc9b4, 0xf6ecd6, 0xbfe0d0], radius: min(44, u * 0.08))
         if pad {                                                         // 넓은 방: 벽 앞에 바구니·책·화분·블록, 마루에 굴러다니는 장난감
             let k = 62.0
             Qa.basket(ctx, W * 0.1, wallY + 30, k, t: T, toys: [.ball, .bear]); Qa.blocks(ctx, W * 0.27, wallY + 26, k * 0.62)
             Qa.plant(ctx, W * 0.92, wallY + 30, k, t: T); Qa.basket(ctx, W * 0.76, wallY + 28, k * 0.8, t: T, toys: [.robot])
-            ctx.thing(.train, W * 0.09, H * 0.9, k: 46, t: T); ctx.thing(.ball, W * 0.93, H * 0.62, k: 34, t: T); ctx.thing(.duck, W * 0.9, H * 0.93, k: 36, t: T, flip: true)
-            if W > H { ctx.thing(.rocket, W * 0.07, H * 0.52, k: 40, t: T); Qa.blocks(ctx, W * 0.9, H * 0.36, 40) }
+            ctx.thing(.train, W * 0.1, H * 0.93, k: 46, t: T); ctx.thing(.duck, W * 0.9, H * 0.95, k: 36, t: T, flip: true)
+            if W < H { ctx.thing(.ball, W * 0.93, H * 0.3, k: 34, t: T); ctx.thing(.rocket, W * 0.07, H * 0.36, k: 40, t: T) }
         } else if portrait {
             Qa.basket(ctx, W * 0.12, wallY + 12, u * 0.085, t: T, toys: [.ball, .bear]); Qa.plant(ctx, W * 0.9, wallY + 12, u * 0.085, t: T)
         } else {
@@ -169,7 +173,7 @@ final class ShapesPlay: ToyModel {
         let hopUp = doneT > 1.9 ? sin(clamp((doneT - 1.9) / 0.5, 0, 1) * .pi) * cell * 0.1 : 0
         let bump = Qa.jelly(lidBump, 0.4, 24) * 5
         let boxR = lid.insetBy(dx: -cell * 0.05, dy: -cell * 0.05)
-        Qa.contact(ctx, Double(lid.midX), Double(boxR.maxY) + front + 4, Double(boxR.width) * 0.54, 0.22, flat: 0.07)
+        ctx.fill(Qa.rr(Double(boxR.minX) - 5, Double(boxR.maxY) + front - 14, Double(boxR.width) + 10, 26, 13), with: .color(Qa.col(0x4a3020, 0.2)))
         g.translateBy(x: lid.midX, y: Double(lid.maxY) + bump - hopUp); g.rotate(by: .radians(shake)); g.translateBy(x: -lid.midX, y: -lid.maxY)
         let rad = cell * 0.16
         Qa.wood(g, Qa.rr(Double(boxR.minX), Double(boxR.maxY) - rad * 2, Double(boxR.width), front + rad * 2, rad), Qa.oak, seed: 3)
