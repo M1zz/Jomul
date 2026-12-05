@@ -40,7 +40,7 @@ final class CountPlay: ToyModel {
     }
     private func inBasket(_ i: Int) -> CGPoint {
         let s: (Double, Double) = n <= 5 ? [(-0.58, 0), (0, 0), (0.58, 0), (-0.29, 1), (0.29, 1)][i] : [(-0.66, 0), (-0.22, 0), (0.22, 0), (0.66, 0), (-0.42, 1), (0, 1), (0.42, 1)][i]
-        return CGPoint(x: basket.x + s.0 * bw * catchS.x, y: basket.y - bw * 0.66 - s.1 * ar * 0.95)
+        return CGPoint(x: basket.x + s.0 * bw * catchS.x, y: basket.y - bw * 0.86 - s.1 * ar * 0.95)
     }
     private func pos(_ a: Apple) -> CGPoint {
         let p = onTree(a), q = inBasket(a.seat)
@@ -48,7 +48,7 @@ final class CountPlay: ToyModel {
         case 0: return CGPoint(x: p.x + sway.x * R * (0.6 + Self.spots[a.slot].1 * -0.5), y: p.y + sin(clock.T * 2 + Double(a.slot)) * 2)
         case 1:
             let e = a.t, hang = min(1, e / 0.18), f = max(0, (e - 0.18) / 0.82)                                // 꼭지가 늘어났다 똑
-            return CGPoint(x: p.x + (q.x - p.x) * Qc.smooth(f), y: p.y + hang * ar * 0.25 * (f > 0 ? 0 : 1) + (q.y - p.y) * f * f - sin(f * .pi) * ar * 1.3)
+            return CGPoint(x: p.x + (q.x - p.x) * Qc.smooth(f), y: p.y + hang * ar * 0.25 * (1 - f) + (q.y - p.y) * f * f - sin(f * .pi) * ar * 1.3)
         default:
             let j = a.t < 0.5 ? abs(sin(a.t * 14)) * ar * 0.35 * (1 - a.t / 0.5) : 0
             let out = leaving >= 0 ? Qc.smooth(leaving - Double(a.seat) * 0.07) : 0
@@ -124,7 +124,7 @@ final class CountPlay: ToyModel {
         Qc.sun(ctx, sp.x, sp.y, u * 0.055 * (1 + Qc.wobble(sunPop, dur: 0.5, freq: 22) * 0.12), t: T + (sunPop < 1.2 ? (1.2 - sunPop) * 6 : 0))
         for i in 0..<(big ? 5 : 3) {
             let span = W + 360, x = (T * (6 + Double(i) * 3) + Double(i) * span * 0.41).truncatingRemainder(dividingBy: span) - 180
-            Qc.cloud(ctx, x, H * (0.12 + 0.075 * Double(i % 3) + 0.03 * Double(i / 3)), u * (0.045 - 0.007 * Double(i % 3)), 0.85)
+            Qc.cloud(ctx, x, H * (0.12 + 0.075 * Double(i % 3) + 0.03 * Double(i / 3)), u * (0.065 - 0.012 * Double(i % 3)), 0.85)
         }
         Qc.hill(ctx, W, H, y: y + 4, amp: u * 0.16, phase: 2.2, Color(hex: 0xc6e9c4), bumps: 1.2)
         Qc.hill(ctx, W, H, y: y + 4, amp: u * 0.08, phase: 5.0, Color(hex: 0xaee0b2), bumps: 2.3)
