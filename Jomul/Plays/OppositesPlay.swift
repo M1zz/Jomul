@@ -31,15 +31,15 @@ final class OppositesPlay: ToyModel {
         wide ? CGPoint(x: max(52, W * 0.075), y: H * (0.3 + 0.24 * Double(m))) : CGPoint(x: W / 2 + Double(m - 1) * kr * 2.7, y: max(H * 0.085 + kr + 14, H * 0.15))
     }
     private var hr: Double { clamp(u * 0.085, 32, 42) }                                          // 밀대 손잡이 반지름
-    private var span: Double { wide ? H * 0.42 : min(W * 0.5, 460) }                             // 밀대가 움직이는 길이
+    private var span: Double { wide ? H * 0.42 : min(W * 0.43, 460) }                             // 밀대가 움직이는 길이
     private func at(_ x: Double) -> CGPoint {
         wide ? CGPoint(x: W - max(56, W * 0.085), y: H * 0.52 + span * (0.5 - x)) : CGPoint(x: W / 2 + span * (x - 0.5), y: H * (big ? 0.89 : 0.895))
     }
     private func endIcon(_ hi: Bool) -> CGPoint {
-        let e = at(hi ? 1 : 0), off = hr * 1.25 + ir
+        let e = at(hi ? 1 : 0), off = hr * 1.3 + ir
         return wide ? CGPoint(x: e.x, y: e.y + (hi ? -off : off)) : CGPoint(x: e.x + (hi ? off : -off), y: e.y)
     }
-    private var ir: Double { wide ? min(30, H * 0.075) : clamp(W * 0.075, 26, 40) }               // 끝 그림 반지름
+    private var ir: Double { wide ? min(30, H * 0.075) : clamp(W * 0.066, 24, 40) }               // 끝 그림 반지름
     private func value(_ p: CGPoint) -> Double { clamp(wide ? 0.5 - (p.y - H * 0.52) / span : (p.x - W / 2) / span + 0.5, 0, 1) }
     private func pitch(_ x: Double) -> Double { 620 * pow(2, -2.3 * x) }   // 클수록 낮은 목소리
     private var loop: Double { max(W, 500) + 360 }                         // 풍경이 한 바퀴 도는 길이
@@ -49,7 +49,7 @@ final class OppositesPlay: ToyModel {
         let f = feet, k = bk, far: [K] = [.tree, .house, .pine, .windmill, .tree, .cabin, .pine, .tree]
         let n = Int(loop / (big ? 190 : 150))
         for i in 0..<n { deco.append(Deco(kind: far[i % far.count], x: (Double(i) + 0.3) * loop / Double(n), y: hz + 4, k: min(k * 0.42, 40) * (i % 3 == 0 ? 1.15 : 1), row: 0)) }
-        deco.append(Deco(kind: .tree, x: wide ? f.x - k * 3.2 : max(k * 0.9, W * 0.13), y: f.y - k * 0.35, k: k * 0.95, row: 1))      // 키를 견줄 나무
+        deco.append(Deco(kind: .tree, x: wide ? f.x - k * 3.2 : max(k * 1.15, W * 0.17), y: f.y - k * 0.35, k: k * 0.95, row: 1))      // 키를 견줄 나무
         if big { deco.append(Deco(kind: .house, x: W * 0.86, y: f.y - k * 0.4, k: 80, row: 1)); deco.append(Deco(kind: .sheep, x: W * 0.74, y: f.y + 60, k: 42, row: 2)); deco.append(Deco(kind: .pine, x: W + 150, y: f.y - k * 0.3, k: 90, row: 1)) }
         deco.append(Deco(kind: .mushroom, x: wide ? f.x + k * 2.6 : min(W - k * 0.6, W * 0.87), y: f.y + k * 0.25, k: k * 0.42, row: 2))  // 키를 견줄 버섯
         let m = big ? 26 : 12, bottom = (wide ? H : at(0).y - hr * 2) - f.y
@@ -277,6 +277,14 @@ final class OppositesPlay: ToyModel {
     }
 
     private func drawChips(_ ctx: GraphicsContext, _ T: Double) {
+        let a = chipAt(0), b = chipAt(2), pad = kr * 1.32                  // 줄에 매단 나무판 위의 그림 단추 셋
+        let rect = wide ? CGRect(x: a.x - pad, y: a.y - pad, width: pad * 2, height: b.y - a.y + pad * 2) : CGRect(x: a.x - pad, y: a.y - pad, width: b.x - a.x + pad * 2, height: pad * 2)
+        if !wide { for s in [-1.0, 1.0] { ctx.fill(Path(CGRect(x: rect.midX + s * rect.width * 0.36 - 1.5, y: -BLEED, width: 3, height: rect.minY + BLEED + 6)), with: .color(Color(hex: 0x8a6a4a))) } }
+        ctx.volume(rect) { l in
+            l.fill(Path(roundedRect: rect.offsetBy(dx: 0, dy: 5), cornerRadius: pad * 0.6), with: .color(Color(hex: 0xb58a58)))
+            l.fill(Path(roundedRect: rect, cornerRadius: pad * 0.6), with: .color(.maple))
+        }
+        Qc.grain(ctx, rect.insetBy(dx: 8, dy: 6), n: wide ? 7 : 3, seed: 5, o: 0.06)
         for m in 0..<3 {
             let c = chipAt(m), on = m == mode, r = kr * chip[m].x * (on ? 1.08 : 0.94)
             Qc.contact(ctx, c.x, c.y + r * 0.95, r * 1.1, on ? 0.28 : 0.18)
