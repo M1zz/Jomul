@@ -609,7 +609,7 @@ enum VBaseArt {
 // MARK: - 마을 고르기와 그리기
 
 enum VillageArt {
-    static let themes: [VTheme] = [ToyRoomArt.theme, NurseryArt.theme, SchoolArt.theme, SoundArt.theme, BayArt.theme, CareArt.theme, FairArt.theme, NightArt.theme, MarketArt.theme, ToyShopArt.theme]
+    static let themes: [VTheme] = [ToyRoomArt.theme, NurseryArt.theme, SchoolArt.theme, SoundArt.theme, BayArt.theme, CareArt.theme, FairArt.theme, NightArt.theme, MarketArt.theme, ToyShopArt.theme, ConcertArt.theme]
 
     static func theme(_ index: Int) -> VTheme { themes[((index % themes.count) + themes.count) % themes.count] }
     static func layout(_ index: Int, _ st: VStage) -> VLayout { let th = theme(index); return th.layouts[min(st.kind, th.layouts.count - 1)] }
