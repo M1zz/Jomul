@@ -78,6 +78,28 @@
         }
       }
     },
+    "개구리 합창단" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frog Choir"
+          }
+        }
+      }
+    },
+    "개구리를 누르면 노래해요. 두꺼비 지휘자도 눌러 보세요." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a frog to make it sing. Tap the toad conductor, too."
+          }
+        }
+      }
+    },
     "개울가" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -188,6 +210,28 @@
         }
       }
     },
+    "곰" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bear"
+          }
+        }
+      }
+    },
+    "공" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ball"
+          }
+        }
+      }
+    },
     "고래" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -243,17 +287,6 @@
         }
       }
     },
-    "곰" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bear"
-          }
-        }
-      }
-    },
     "곰의 눈, 코, 입을 눌러 봐요." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -272,17 +305,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bear forest"
-          }
-        }
-      }
-    },
-    "공" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ball"
           }
         }
       }
@@ -448,6 +470,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cloud"
+          }
+        }
+      }
+    },
+    "구멍을 손가락으로 막으면 소리가 나요." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover the holes with your fingers to play."
           }
         }
       }
@@ -989,6 +1022,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next village"
+          }
+        }
+      }
+    },
+    "단추를 누르고 있으면 트럼펫 소리가 나요." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold the buttons down to play the trumpet."
           }
         }
       }
@@ -1802,6 +1846,17 @@
         }
       }
     },
+    "바이올린" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Violin"
+          }
+        }
+      }
+    },
     "바퀴를 돌려서 날씨를 바꿔요." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1868,17 +1923,6 @@
         }
       }
     },
-    "벌" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bee"
-          }
-        }
-      }
-    },
     "버섯" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1930,6 +1974,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bus stop"
+          }
+        }
+      }
+    },
+    "벌" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bee"
           }
         }
       }
@@ -2796,17 +2851,6 @@
         }
       }
     },
-    "알" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "egg"
-          }
-        }
-      }
-    },
     "아기 공룡" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2895,6 +2939,39 @@
         }
       }
     },
+    "아코디언" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accordion"
+          }
+        }
+      }
+    },
+    "악기 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instrument village"
+          }
+        }
+      }
+    },
+    "알" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "egg"
+          }
+        }
+      }
+    },
     "알을 깨우고 애벌레를 먹여 나비로 키워요." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2906,17 +2983,6 @@
         }
       }
     },
-    "야바위" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cup shuffle"
-          }
-        }
-      }
-    },
     "양" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2924,6 +2990,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sheep"
+          }
+        }
+      }
+    },
+    "야바위" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cup shuffle"
           }
         }
       }
@@ -2972,6 +3049,17 @@
         }
       }
     },
+    "양쪽을 잡고 벌렸다 오므리면 소리가 나요." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull the two sides apart and squeeze them together to play."
+          }
+        }
+      }
+    },
     "얼굴 만들기" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3016,16 +3104,6 @@
         }
       }
     },
-    "여행" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Travel"
-          }
-        }
-      }
-    },
     "연" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3033,6 +3111,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "kite"
+          }
+        }
+      }
+    },
+    "여행" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travel"
           }
         }
       }
@@ -3099,6 +3187,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oasis"
+          }
+        }
+      }
+    },
+    "오카리나" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocarina"
           }
         }
       }
@@ -3546,6 +3645,17 @@
         }
       }
     },
+    "줄 위를 문지르면 활이 소리를 내요." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rub back and forth on the strings to bow the violin."
+          }
+        }
+      }
+    },
     "줄다리기" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3787,6 +3897,28 @@
         }
       }
     },
+    "탬버린과 마라카스" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambourine and Maracas"
+          }
+        }
+      }
+    },
+    "탬버린을 치고 마라카스를 흔들어요." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the tambourine and shake the maracas."
+          }
+        }
+      }
+    },
     "텃밭" : {
       "localizations" : {
         "en" : {
@@ -3856,6 +3988,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wooden xylophone"
+          }
+        }
+      }
+    },
+    "트럼펫" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trumpet"
           }
         }
       }

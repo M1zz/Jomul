@@ -82,6 +82,7 @@ enum Plays {
         PlayVillage(name: "소꿉 마을", sky: (0xfbd3bc, 0xfff5e8), ground: (0xf7dcb8, 0xf0c898), decor: [.stall, .cake, .icecream], fliers: [.bird],
                     plays: [.dressup, .icecream, .cutting, .pizza, .tea, .market, .pancake, .birthday, .babydoll]),
         N2Plays.village,
+        QiPlays.village,
     ]
     static let all: [Play] = villages.flatMap { $0.plays }
     static func index(_ p: Play) -> Int { all.firstIndex { $0.id == p.id } ?? 0 }
