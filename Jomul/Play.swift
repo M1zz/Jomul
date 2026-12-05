@@ -67,7 +67,8 @@ enum Plays {
                     plays: [.shapes, .rings, .nest, .hammer, .beads, .jack, .top, .coinbox]),
         PlayVillage(name: "아기 방", sky: (0xf9d5dc, 0xfff0f2), ground: (0xf5b8c4, 0xe89aab), decor: [.egg, .chick, .flower], fliers: [.butterfly, .balloon],
                     plays: [.mobile, .rattle, .popup, .peekaboo, .kaleido, .dolls, .lacing, .blocks]),
-        //LEARN
+        PlayVillage(name: "배움 마당", sky: (0xbfe3f2, 0xeaf5fa), ground: (0xa8dfb4, 0x8fd3a0), decor: [.tree, .bus, .flower], fliers: [.bird, .cloud],
+                    plays: [.whosound, .colors, .count, .words, .opposites, .body, .bus, .freeze]),
         PlayVillage(name: "소리 공방", sky: (0xd9d0f2, 0xf1ecfb), ground: (0xb9a6e6, 0x9a7fd0), decor: [.clock, .lantern, .cabin], fliers: [.bird],
                     plays: [.piano, .harp, .musicbox, .glasses, .drawing, .dough, .robot, .track]),
         PlayVillage(name: "물과 바람", sky: (0xbfe3f2, 0xeaf5fa), ground: (0x9fd8e8, 0x6fbfd8), decor: [.palm, .shell, .windmill], fliers: [.kite, .cloud, .bird],

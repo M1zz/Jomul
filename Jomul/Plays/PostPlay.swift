@@ -19,7 +19,7 @@ final class PostPlay: ToyModel {
     private func hx(_ i: Int) -> Double { W * (Double(i) + 0.5) / 4 }
     private var hy: Double { H * 0.56 }
     private var hw: Double { min(W * 0.23, H * 0.3) }
-    private func box(_ i: Int) -> CGPoint { CGPoint(x: hx(i) + hw * 0.34, y: hy + H * 0.05) }
+    private func box(_ i: Int) -> CGPoint { CGPoint(x: hx(i) + hw * 0.18, y: hy + H * 0.05) }
     private func slot(_ j: Int) -> CGPoint { CGPoint(x: W * (0.2 + 0.3 * Double(j)), y: H * 0.87) }
     private var lw: Double { clamp(u * 0.2, 64, 90) }
 

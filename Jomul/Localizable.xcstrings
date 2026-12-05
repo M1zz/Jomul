@@ -2461,7 +2461,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snowman"
+            "value": "snowman"
           }
         }
       }
@@ -2872,6 +2872,566 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fill a cup and pour the water."
+          }
+        }
+      }
+    },
+    "누구 소리일까": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who Says That?"
+          }
+        }
+      }
+    },
+    "소리를 듣고 누구인지 골라요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listen, then pick who made the sound."
+          }
+        }
+      }
+    },
+    "색깔 섞기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color Mixing"
+          }
+        }
+      }
+    },
+    "물감을 그릇에 넣어 섞어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag paint into the bowl and mix."
+          }
+        }
+      }
+    },
+    "하나 둘 셋": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One Two Three"
+          }
+        }
+      }
+    },
+    "사과를 따며 수를 세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick the apples and count them."
+          }
+        }
+      }
+    },
+    "이게 뭘까": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Is It?"
+          }
+        }
+      }
+    },
+    "상자를 열어 이름을 들어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a box and hear its name."
+          }
+        }
+      }
+    },
+    "오리": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "duck"
+          }
+        }
+      }
+    },
+    "공": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ball"
+          }
+        }
+      }
+    },
+    "꽃": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "flower"
+          }
+        }
+      }
+    },
+    "자동차": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "car"
+          }
+        }
+      }
+    },
+    "별": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "star"
+          }
+        }
+      }
+    },
+    "달": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moon"
+          }
+        }
+      }
+    },
+    "나무": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tree"
+          }
+        }
+      }
+    },
+    "물고기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fish"
+          }
+        }
+      }
+    },
+    "집": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "house"
+          }
+        }
+      }
+    },
+    "기차": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "train"
+          }
+        }
+      }
+    },
+    "케이크": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cake"
+          }
+        }
+      }
+    },
+    "곰": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bear"
+          }
+        }
+      }
+    },
+    "개구리": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "frog"
+          }
+        }
+      }
+    },
+    "새": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bird"
+          }
+        }
+      }
+    },
+    "벌": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bee"
+          }
+        }
+      }
+    },
+    "배": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "boat"
+          }
+        }
+      }
+    },
+    "버스": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bus"
+          }
+        }
+      }
+    },
+    "비행기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plane"
+          }
+        }
+      }
+    },
+    "로켓": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rocket"
+          }
+        }
+      }
+    },
+    "로봇": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "robot"
+          }
+        }
+      }
+    },
+    "구름": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cloud"
+          }
+        }
+      }
+    },
+    "알": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "egg"
+          }
+        }
+      }
+    },
+    "빵": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bread"
+          }
+        }
+      }
+    },
+    "양": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sheep"
+          }
+        }
+      }
+    },
+    "병아리": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chick"
+          }
+        }
+      }
+    },
+    "달팽이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "snail"
+          }
+        }
+      }
+    },
+    "부엉이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "owl"
+          }
+        }
+      }
+    },
+    "펭귄": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "penguin"
+          }
+        }
+      }
+    },
+    "고래": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "whale"
+          }
+        }
+      }
+    },
+    "거북이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "turtle"
+          }
+        }
+      }
+    },
+    "연": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kite"
+          }
+        }
+      }
+    },
+    "버섯": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mushroom"
+          }
+        }
+      }
+    },
+    "선물": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gift"
+          }
+        }
+      }
+    },
+    "시계": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "clock"
+          }
+        }
+      }
+    },
+    "게": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "crab"
+          }
+        }
+      }
+    },
+    "나비": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "butterfly"
+          }
+        }
+      }
+    },
+    "도넛": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "donut"
+          }
+        }
+      }
+    },
+    "호박": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pumpkin"
+          }
+        }
+      }
+    },
+    "우산": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "umbrella"
+          }
+        }
+      }
+    },
+    "공룡": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dinosaur"
+          }
+        }
+      }
+    },
+    "크게 작게": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Big and Small"
+          }
+        }
+      }
+    },
+    "밀대를 밀어 크게, 작게 바꿔요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide to make it big or small."
+          }
+        }
+      }
+    },
+    "코코코 몸 놀이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nose, Nose, Nose"
+          }
+        }
+      }
+    },
+    "곰의 눈, 코, 입을 눌러 봐요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch the bear's eyes, nose and mouth."
+          }
+        }
+      }
+    },
+    "빵빵 버스": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beep Beep Bus"
+          }
+        }
+      }
+    },
+    "버스 바퀴, 문, 나팔을 눌러 봐요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the bus's wheels, door and horn."
+          }
+        }
+      }
+    },
+    "춤추다 얼음": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze Dance"
+          }
+        }
+      }
+    },
+    "단추를 누르면 춤, 떼면 얼음!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold the button to dance, let go to freeze!"
           }
         }
       }

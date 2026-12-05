@@ -746,7 +746,7 @@ struct OutVillageScene: View {
                     return CGPoint(x: W * (0.1 + 0.8 * (CGFloat(c) + 0.5) / CGFloat(cols)) + (r % 2 == 1 ? W * 0.025 : 0), y: H * (0.38 + 0.5 * (rows > 1 ? CGFloat(r) / CGFloat(rows - 1) : 0.5)))
                 }
                 let r = i / per, c = i % per
-                let y = 0.36 + 0.52 * (rows > 1 ? CGFloat(r) / CGFloat(rows - 1) : 0.5)
+                let y = 0.34 + 0.47 * (rows > 1 ? CGFloat(r) / CGFloat(rows - 1) : 0.5)
                 return CGPoint(x: W * (0.1 + 0.8 * (CGFloat(c) + 0.5) / CGFloat(per)), y: H * (y + (c % 2 == 1 ? 0.03 : 0)))
             }
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !active)) { tl in
