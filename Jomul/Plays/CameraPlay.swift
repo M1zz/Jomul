@@ -94,7 +94,14 @@ final class CameraPlay: ToyModel {
     private static func scene(_ ctx: GraphicsContext, _ w: Double, _ h: Double, _ s: Snap) {
         let T = s.T, r = rad(w, h), hz = h * 0.42
         Backdrops.outdoor(ctx, w, h, sky: (0xbfe3f2, 0xf3f8ec), ground: (0xb7e2a4, 0x98d291), hz: 0.42, t: T)
-        ctx.fill(ellipsePath(w * 0.82, h * 0.13, r * 1.1, r * 1.1), with: .color(Color(hex: 0xf7d354)))
+        Qe.sun(ctx, w * 0.82, h * 0.14, r * 0.95, t: T)
+        // 하늘과 지평선을 채우는 먼 것들: 구름 둑, 아득한 산, 깊이가 다른 구름, 열기구, 새 떼
+        Fx.bank(ctx, w, y: hz - r * 2.4, k: r * 2.2, t: T, o: 0.55)
+        Qe.hill(ctx, w, hz, y: hz - r * 1.5, amp: r * 1.5, len: w * 0.21, phase: 0.8, Color(hex: 0xcfe6dc))
+        Qe.hill(ctx, w, hz, y: hz - r * 0.5, amp: r * 0.9, len: w * 0.3, phase: 3.3, Color(hex: 0xbfe2c4))
+        Fx.clouds(ctx, w, top: h * 0.1, bottom: h * 0.27, k: r * 1.5, t: T, n: 4, seed: 11, o: 0.75)
+        Fx.balloon(ctx, w * 0.3, h * 0.2, r * 1.0, t: T, c: 0xf2a550)
+        Fx.flock(ctx, w, y: h * 0.3, s: r * 0.34, t: T, n: 3)
         for (j, x) in [0.15, 0.55].enumerated() { let cx = (x * w + T * (7 + Double(j) * 4)).truncatingRemainder(dividingBy: w + 160) - 80; for q in [(-0.8, 0.0, 0.6), (0.0, -0.3, 0.85), (0.9, 0.0, 0.65)] { ctx.fill(ellipsePath(cx + q.0 * r, h * (0.17 + Double(j) * 0.09) + q.1 * r, q.2 * r, q.2 * r * 0.75), with: .color(.white.opacity(0.92))) } }
         for j in 0..<Int(w / 150) + 2 { ctx.thing(.pine, Double(j) * 150 + 60, hz + 4, k: r * 0.55, t: T + Double(j), shadow: false) }
         // 울타리와 새

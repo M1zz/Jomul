@@ -23,10 +23,13 @@ final class PuzzlePlay: ToyModel {
 
     private var wide: Bool { W > H * 1.15 }
     private var side: Double { wide ? min(H * 0.74, W * 0.42, 500) : min(W * 0.84, H * 0.44, 500) }
-    private var tray: CGRect {
-        let s = side, cy = wide ? H * 0.55 : (N2.pad(W, H) ? H * 0.4 : H * 0.18 + s / 2)
+    private var tray: CGRect { trayAt(N2.ease(settle)) }
+    /// f 0: 조각을 아래에 늘어놓고 맞추는 자리, 1: 다 맞춘 그림을 화면 가운데로 내려 보여 주는 자리(세로 화면)
+    private func trayAt(_ f: Double) -> CGRect {
+        let s = side, top = N2.pad(W, H) ? H * 0.4 : H * 0.18 + s / 2, cy = wide ? H * 0.55 : top + (H * 0.52 - top) * f
         return CGRect(x: (W - s) / 2, y: cy - s / 2, width: s, height: s)
     }
+    private var settle = 0.0
     private var cw: Double { side / Double(cols) }
     private var ch: Double { side / Double(rows) }
     private func homeOf(_ p: Piece) -> CGPoint { CGPoint(x: tray.minX + (Double(p.col) + 0.5) * cw, y: tray.minY + (Double(p.row) + 0.5) * ch) }
@@ -35,7 +38,7 @@ final class PuzzlePlay: ToyModel {
     /// 흩어 놓을 자리들과 그 칸 크기
     private func slots(_ n: Int) -> (pts: [CGPoint], size: Double) {
         var rects: [CGRect] = []
-        let t = tray, gap = 22.0
+        let t = trayAt(0), gap = 22.0
         if wide {
             let w = min(t.minX - gap - 10, side * 0.86), h = min(H * 0.86, side * 1.25), y = clamp(t.midY - h / 2, H * 0.1, H - h - 4)
             rects = [CGRect(x: t.minX - gap - w, y: y, width: w, height: h), CGRect(x: t.maxX + gap, y: y, width: w, height: h)]
@@ -88,10 +91,11 @@ final class PuzzlePlay: ToyModel {
             if N2.demo >= 10 { round = N2.demo >= 30 ? 2 : (N2.demo >= 20 ? 1 : 0); pics = Array(0..<6); pic = min(5, N2.demo % 10); let g = Self.grids[round]; cols = g.0; rows = g.1
                 pieces = (0..<cols * rows).map { Piece(col: $0 % cols, row: $0 / cols) }; order = Array(pieces.indices); scatter(fly: false)
                 for i in pieces.indices { pieces[i].x = pieces[i].fx * W; pieces[i].y = pieces[i].fy * H; pieces[i].a = pieces[i].restA } }
-            if N2.demo == 2 || (10..<20).contains(N2.demo) { for i in pieces.indices { pieces[i].home = true; let h = homeOf(pieces[i]); pieces[i].x = h.x; pieces[i].y = h.y; pieces[i].a = 0 }; doneT = 0.8 }
+            if N2.demo == 2 || (10..<20).contains(N2.demo) { for i in pieces.indices { pieces[i].home = true; let h = homeOf(pieces[i]); pieces[i].x = h.x; pieces[i].y = h.y; pieces[i].a = 0 }; doneT = 0.8; settle = 1 }
         } else if changed { scatter(fly: false) }
         let dt = clock.step(date); sparks.tick(dt)
         joy += dt; hintT += dt; trayWig += dt; catJoy += dt; idle += dt
+        settle = clamp(settle + (doneT > 0.7 ? dt * 1.4 : -dt * 2.2), 0, 1)                     // 다 맞추면 쟁반이 가운데로 내려온다
         cat.step(dt, k: 240, d: 9)
         for i in pieces.indices {
             pieces[i].snapT += dt; pieces[i].wig += dt
@@ -99,6 +103,7 @@ final class PuzzlePlay: ToyModel {
             let h = homeOf(pieces[i])
             var tx = pieces[i].fx * W, ty = pieces[i].fy * H, ta = pieces[i].restA
             if pieces[i].home { tx = h.x; ty = h.y; ta = 0 }
+            if pieces[i].home, doneT > 0.5 { pieces[i].x = h.x; pieces[i].y = h.y; pieces[i].vx = 0; pieces[i].vy = 0; continue }   // 쟁반과 함께 움직인다
             else if pieces[i].held, let f = fingers.first(where: { $0.value.i == i })?.value {
                 tx = pieces[i].fx * W + f.dx; ty = pieces[i].fy * H + f.dy                      // (fx, fy)는 잡은 동안 손가락 자리
                 let d = hypot(tx - h.x, ty - h.y - ch * 0.2), near = clamp(1 - d / (max(cw, ch) * 2.2), 0, 1)
@@ -212,7 +217,7 @@ final class PuzzlePlay: ToyModel {
         if N2.demo == 99 { N2.iconSheet(ctx, W, H, clock.T); return }
         let T = clock.T, t = tray, s = side, pad = N2.pad(W, H), fr = s * 0.055
         // 방: 벽, 걸레받이, 마룻바닥, 둥근 깔개
-        let fy = max(H * 0.1, t.minY - fr - s * (wide ? 0.06 : 0.12))
+        let fy = max(H * 0.1, trayAt(0).minY - fr - s * (wide ? 0.06 : 0.12))
         Backdrops.room(ctx, W, H, wall: 0xf3e9dc, floor: 0xe4c79b, floorY: fy / H)
         for j in 0..<14 { let y = fy + pow(Double(j) / 13, 1.4) * (H + BLEED - fy); ctx.fill(Path(CGRect(x: -BLEED, y: y, width: W + BLEED * 2, height: 2)), with: .color(Color(hex: 0xc9a777, opacity: 0.35))) }
         ctx.fill(Path(CGRect(x: -BLEED, y: fy - 12, width: W + BLEED * 2, height: 12)), with: .color(Color(hex: 0xfbf6ec)))
