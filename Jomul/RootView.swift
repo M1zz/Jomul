@@ -119,7 +119,7 @@ struct RootView: View {
     @StateObject private var box = PlayBox()
     /// 옆으로 쓸어 넘겨 보는 마을: 0 우리 마을, 1… 이웃 마을
     @State private var page = (Int(ProcessInfo.processInfo.environment["JOMUL_VILLAGE"] ?? "").map { $0 + 1 }) ?? 0
-    @GestureState(resetTransaction: Transaction(animation: .spring(response: 0.32, dampingFraction: 0.86))) private var slide: CGFloat = 0
+    @State private var slide: CGFloat = 0
     @State private var pinchedAt = Date.distantPast
     @ObservedObject private var trips = Trips.shared
     private var pages: Int { 1 + trips.open }
@@ -177,18 +177,21 @@ struct RootView: View {
                         .offset(x: drag).opacity(isOpen ? (faded ? 0 : 1) : 0).allowsHitTesting(isOpen)
                 }
             }
-            // 마을에서 옆으로 쓸면 이웃 마을로 넘어간다(두 손가락으로 오므리는 중에는 넘기지 않는다)
-            .simultaneousGesture(DragGesture(minimumDistance: 24)
-                .updating($slide) { v, st, _ in
-                    guard inVillage, abs(v.translation.width) > abs(v.translation.height), Date().timeIntervalSince(pinchedAt) > 0.5 else { return }
-                    let dx = v.translation.width, edge = (dx > 0 && page == 0) || (dx < 0 && page == pages - 1)
-                    st = edge ? dx * 0.25 : dx
-                }
-                .onEnded { v in
-                    guard inVillage, abs(v.translation.width) > abs(v.translation.height) * 1.2, Date().timeIntervalSince(pinchedAt) > 0.5 else { return }
-                    let dx = v.translation.width, px = v.predictedEndTranslation.width
-                    if dx < -full * 0.2 || px < -full * 0.55 { turn(1) } else if dx > full * 0.2 || px > full * 0.55 { turn(-1) }
-                }, including: inVillage ? .all : .subviews)
+            // 마을에서 옆으로 쓸면 이웃 마을로 넘어간다. 화면 어디서 시작해도(놀이터 그림 위에서도) 되도록
+            // 창에 직접 붙인 인식기로 받는다. 쓸기로 인정되면 눌리던 단추는 취소된다.
+            .background(PageSwipe(enabled: inVillage,
+                                  onChange: { dx in
+                                      guard Date().timeIntervalSince(pinchedAt) > 0.5 else { return }
+                                      let edge = (dx > 0 && page == 0) || (dx < 0 && page == pages - 1)
+                                      slide = edge ? dx * 0.25 : dx
+                                  },
+                                  onEnd: { dx, v in
+                                      let go = Date().timeIntervalSince(pinchedAt) > 0.5
+                                      let to = !go ? 0 : (dx < -full * 0.18 || v < -500) ? 1 : (dx > full * 0.18 || v > 500) ? -1 : 0
+                                      let next = clamp(page + to, 0, pages - 1)
+                                      if next != page { S.wood(to > 0 ? 262 : 196, 0.5); Haptic.buzz(5) }
+                                      withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) { page = next; slide = 0 }
+                                  }))
             .simultaneousGesture(MagnificationGesture().onChanged { _ in pinchedAt = Date() }, including: inVillage ? .all : .subviews)
             .background(EdgeSwipe(enabled: isOpen || placeOpen,
                                   onChange: { drag = max(0, $0) },
