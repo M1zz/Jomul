@@ -94,8 +94,8 @@ struct RootView: View {
     private static let env = ProcessInfo.processInfo.environment
     @State private var place = Place(rawValue: env["JOMUL_PLACE"] ?? "")
     @State private var placeOpen = Place(rawValue: env["JOMUL_PLACE"] ?? "") != nil
-    @State private var playing = Toy(rawValue: env["JOMUL_TOY"] ?? "")
-    @State private var isOpen = Toy(rawValue: env["JOMUL_TOY"] ?? "") != nil
+    @State private var playing = env["JOMUL_PLAY"] != nil ? Toy.trip : Toy(rawValue: env["JOMUL_TOY"] ?? "")
+    @State private var isOpen = env["JOMUL_PLAY"] != nil || Toy(rawValue: env["JOMUL_TOY"] ?? "") != nil
     @State private var drag: CGFloat = 0     // 가장자리 쓸기로 끌려 나온 만큼
     @AppStorage("jomul-muted") private var muted = false
     @ObservedObject private var world = World.shared
@@ -116,8 +116,7 @@ struct RootView: View {
     @StateObject private var garden = GardenModel()
     @StateObject private var farm = FarmModel()
     @StateObject private var castle = CastleModel()
-    @StateObject private var trip = DioramaModel()
-    @StateObject private var game = GameModel()
+    @StateObject private var box = PlayBox()
     /// 옆으로 쓸어 넘겨 보는 마을: 0 우리 마을, 1… 이웃 마을
     @State private var page = (Int(ProcessInfo.processInfo.environment["JOMUL_VILLAGE"] ?? "").map { $0 + 1 }) ?? 0
     @GestureState(resetTransaction: Transaction(animation: .spring(response: 0.32, dampingFraction: 0.86))) private var slide: CGFloat = 0
@@ -147,7 +146,7 @@ struct RootView: View {
                 .offset(x: -CGFloat(page) * full + slide)
                 .allowsHitTesting(inVillage && page == 0).accessibilityHidden(!inVillage || page != 0)
                 ForEach([page - 1, page, page + 1].filter { $0 >= 1 && $0 < pages }, id: \.self) { p in
-                    OutVillageScene(index: p - 1, active: inVillage && p == page) { i in trip.load(i); game.load(i); Trips.shared.visit(i); open(.trip) }
+                    OutVillageScene(index: p - 1, active: inVillage && p == page) { p in box.load(p); Trips.shared.visit(Plays.index(p)); open(.trip) }
                         .offset(x: CGFloat(p - page) * full + slide)
                         .allowsHitTesting(inVillage && p == page).accessibilityHidden(!inVillage || p != page)
                 }
@@ -228,7 +227,7 @@ struct RootView: View {
         var key: String? = page == 0 ? "village" : "trip-\(page - 1)"
         if isOpen, let t = playing {
             if Band.parts.contains(t) { key = nil }
-            else if t == .trip { key = "trip-\(Stages.villages.firstIndex { $0.homes.contains(game.index) } ?? 0)" }
+            else if t == .trip { key = "trip-\(max(0, page - 1))" }
             else { key = t.rawValue }
         } else if placeOpen, let p = place {
             switch p {
@@ -348,9 +347,7 @@ struct RootView: View {
         if playing == .garden { GardenToy(model: garden).ignoresSafeArea() }
         if playing == .farm { FarmToy(model: farm).ignoresSafeArea() }
         if playing == .castle { CastleToy(model: castle).ignoresSafeArea() }
-        if playing == .trip {
-            if GameModel.kind(game.index) == 0 { DioramaToy(model: trip).ignoresSafeArea() } else { GameToy(model: game).ignoresSafeArea() }
-        }
+        if playing == .trip { PlayToy(box: box).ignoresSafeArea() }
         if playing == .home { RoutineToy(model: routine).ignoresSafeArea() }
     }
 

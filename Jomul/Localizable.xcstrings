@@ -411,6 +411,16 @@
         }
       }
     },
+    "다음 마을": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next village"
+          }
+        }
+      }
+    },
     "달나라": {
       "extractionState": "stale",
       "localizations": {
@@ -704,6 +714,17 @@
         }
       }
     },
+    "먹고 싶어 하는 것을 골라 줘요.": {
+      "extractionState": "stale",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick the food your friend wants."
+          }
+        }
+      }
+    },
     "모래 언덕": {
       "extractionState": "stale",
       "localizations": {
@@ -954,6 +975,17 @@
         }
       }
     },
+    "빛나는 것을 눌러 노래를 연주해요.": {
+      "extractionState": "stale",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the glowing one to play the song."
+          }
+        }
+      }
+    },
     "빨간 불 스위치": {
       "localizations": {
         "en": {
@@ -1132,6 +1164,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sound on"
+          }
+        }
+      }
+    },
+    "숨은 친구를 찾아요.": {
+      "extractionState": "stale",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find the hiding friends."
           }
         }
       }
@@ -1334,6 +1377,7 @@
       }
     },
     "왕국 지도로": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1439,6 +1483,16 @@
         }
       }
     },
+    "이전 마을": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous village"
+          }
+        }
+      }
+    },
     "자동차 길": {
       "extractionState": "stale",
       "localizations": {
@@ -1530,6 +1584,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Campsite"
+          }
+        }
+      }
+    },
+    "컵 아래 숨은 친구를 찾아요.": {
+      "extractionState": "stale",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find the friend hiding under a cup."
           }
         }
       }
@@ -1741,62 +1806,42 @@
         }
       }
     },
-    "이전 마을": {
+    "야바위": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Previous village"
+            "value": "Cup shuffle"
           }
         }
       }
     },
-    "다음 마을": {
+    "숨바꼭질": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next village"
+            "value": "Hide and seek"
           }
         }
       }
     },
-    "컵 아래 숨은 친구를 찾아요.": {
+    "작은 세상": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Find the friend hiding under a cup."
+            "value": "Little world"
           }
         }
       }
     },
-    "먹고 싶어 하는 것을 골라 줘요.": {
+    "놀이 마당": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick the food your friend wants."
-          }
-        }
-      }
-    },
-    "빛나는 것을 눌러 노래를 연주해요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap the glowing one to play the song."
-          }
-        }
-      }
-    },
-    "숨은 친구를 찾아요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Find the hiding friends."
+            "value": "Playground"
           }
         }
       }

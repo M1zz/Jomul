@@ -722,7 +722,7 @@ struct WorkshopScene: View {
 struct OutVillageScene: View {
     let index: Int
     var active: Bool
-    var onPick: (Int) -> Void
+    var onPick: (Play) -> Void
     @ObservedObject private var trips = Trips.shared
 
     /// 마을 풍경에 흩어 놓을 만한 것들
@@ -736,33 +736,38 @@ struct OutVillageScene: View {
     var body: some View {
         GeometryReader { geo in
             let W = geo.size.width, H = geo.size.height, wide = W > H
-            let vil = Stages.villages[clamp(index, 0, Stages.villages.count - 1)], ids = Array(vil.homes), n = ids.count
-            let rows = wide ? 2 : (n + 1) / 2, cols = wide ? (n + 1) / 2 : 2
-            let s = wide ? min(H * 0.32, W * 0.8 / CGFloat(cols)) : min(W * 0.38, H * 0.6 / CGFloat(rows))
+            let vil = Plays.villages[clamp(index, 0, Plays.villages.count - 1)], n = vil.plays.count
+            let per = n > 8 ? 3 : 2                                                // 한 줄(가로 화면은 한 칸)에 놓는 수
+            let rows = wide ? per : (n + per - 1) / per, cols = wide ? (n + per - 1) / per : per
+            let s = wide ? min(H * 0.62 / CGFloat(rows), W * 0.8 / CGFloat(cols)) : min(W * 0.8 / CGFloat(cols), H * 0.6 / CGFloat(rows))
             let pts: [CGPoint] = (0..<n).map { i in
                 if wide {
-                    let c = i / 2, r = i % 2, last = i == n - 1 && n % 2 == 1
-                    return CGPoint(x: W * (0.12 + 0.76 * (CGFloat(c) + 0.5) / CGFloat(cols)) + (r == 1 ? W * 0.03 : 0), y: H * (last ? 0.66 : r == 0 ? 0.5 : 0.82))
+                    let c = i / per, r = i % per
+                    return CGPoint(x: W * (0.1 + 0.8 * (CGFloat(c) + 0.5) / CGFloat(cols)) + (r % 2 == 1 ? W * 0.025 : 0), y: H * (0.38 + 0.5 * (rows > 1 ? CGFloat(r) / CGFloat(rows - 1) : 0.5)))
                 }
-                let r = i / 2, c = i % 2, last = i == n - 1 && n % 2 == 1
-                let y = 0.4 + 0.47 * (rows > 1 ? CGFloat(r) / CGFloat(rows - 1) : 0.5)
-                return CGPoint(x: W * (last ? 0.5 : c == 0 ? 0.27 : 0.73), y: H * (y + (c == 1 ? 0.035 : 0)))
+                let r = i / per, c = i % per
+                let y = 0.36 + 0.52 * (rows > 1 ? CGFloat(r) / CGFloat(rows - 1) : 0.5)
+                return CGPoint(x: W * (0.1 + 0.8 * (CGFloat(c) + 0.5) / CGFloat(per)), y: H * (y + (c % 2 == 1 ? 0.03 : 0)))
             }
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !active)) { tl in
                 let t = tl.date.timeIntervalSinceReferenceDate
                 ZStack {
-                    Canvas { ctx, size in Self.land(ctx, size, t, pts, Double(s), ids, index) }
-                    ForEach(ids.indices, id: \.self) { i in
-                        Hot(label: LocalizedStringKey(Stages.all[ids[i]].name), at: pts[i], size: s, action: { onPick(ids[i]) }) { Self.nook($0, Stages.all[ids[i]], t, ids[i]) }
+                    Canvas { ctx, size in Self.land(ctx, size, t, pts, Double(s), vil, index) }
+                    ForEach(0..<n, id: \.self) { i in
+                        Hot(label: LocalizedStringKey(vil.plays[i].name), at: pts[i], size: s, action: { onPick(vil.plays[i]) }) { g in
+                            g.fill(ellipsePath(50, 88, 46, 10), with: .color(Self.tone(vil.ground.1, 0x2f3b55, 0.25)))
+                            g.fill(ellipsePath(50, 85, 46, 9.5), with: .color(Color(hex: vil.ground.0)))
+                            vil.plays[i].icon(g, t + Double(i) * 1.3)
+                        }
                     }
-                    // 아직 안 가 본 곳 위에서 반짝이는 별
+                    // 아직 안 해 본 놀이 위에서 반짝이는 별
                     Canvas { ctx, _ in
-                        for i in ids.indices where !trips.visited.contains(ids[i]) {
+                        for i in 0..<n where !trips.visited.contains(Plays.index(vil.plays[i])) {
                             let c = pts[i], r = Double(s) * 0.5
                             for j in 0..<3 {
                                 let a = t * 1.1 + Double(j) * TAU / 3 + Double(i), tw = 0.5 + 0.5 * sin(t * 4 + Double(j) * 2)
                                 var g = ctx; g.translateBy(x: Double(c.x) + cos(a) * r, y: Double(c.y) - r * 0.25 + sin(a) * r * 0.55)
-                                Pen(g: g, k: 6 + tw * 5).star(0, 0, 1, Color(hex: 0xfff3c4, opacity: 0.6 + 0.4 * tw), t)
+                                Pen(g: g, k: 6 + tw * 5).star(0, 0, 1, Color(hex: 0xf5c93a, opacity: 0.6 + 0.4 * tw), t)
                             }
                         }
                     }
@@ -772,42 +777,12 @@ struct OutVillageScene: View {
         }
         .ignoresSafeArea()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(LocalizedStringKey(Stages.villages[clamp(index, 0, Stages.villages.count - 1)].name))
+        .accessibilityLabel(LocalizedStringKey(Plays.villages[clamp(index, 0, Plays.villages.count - 1)].name))
     }
 
-    /// 놀이터 한 곳: 작은 땅 위에 그곳의 주인공들이 서 있다(우리 마을의 연못·텃밭처럼)
-    private static func nook(_ g: GraphicsContext, _ st: Stage, _ t: Double, _ id: Int) {
-        let ph = Double(id) * 1.3
-        if st.night || st.mode == 2 {   // 밤인 곳은 밤하늘 한 조각을 이고 있다
-            g.fill(ellipsePath(50, 46, 45, 43), with: .color(Color(hex: st.sky.0, opacity: 0.92)))
-            for i in 0..<7 { g.fill(ellipsePath(14 + rf(id, i, 1) * 72, 10 + rf(id, i, 2) * 40, 1, 1), with: .color(.white.opacity(0.5 + 0.5 * sin(t * 2 + Double(i))))) }
-        } else if st.mode == 1 {
-            g.fill(ellipsePath(50, 46, 45, 43), with: .color(Color(hex: st.sky.1, opacity: 0.85)))
-        }
-        g.fill(ellipsePath(50, 86, 46, 11), with: .color(tone(st.ground.1, 0x2f3b55, 0.25)))
-        g.fill(ellipsePath(50, 83, 46, 10.5), with: .color(Color(hex: st.ground.0)))
-        let land = st.props.filter { !$0.kind.floats }.sorted { $0.size > $1.size }
-        var seen: [K] = [], pick: [K] = []
-        for p in land where !seen.contains(p.kind) { seen.append(p.kind); pick.append(p.kind) }
-        for p in land where pick.count < 3 { pick.append(p.kind) }
-        let tallish: Set<K> = [.lighthouse, .rocket, .windmill, .clock, .palm, .pine, .tree, .cactus, .slide, .swing, .volcano]
-        let slots: [(Double, Double, Double)] = [(40, 82, 25), (76, 88, 14), (15, 89, 11)]
-        for (i, kd) in pick.prefix(3).enumerated().reversed() {
-            var c = g
-            let sl = slots[i], hop = i == 1 ? abs(sin(t * 2.4 + ph)) * 3 : 0
-            c.translateBy(x: sl.0, y: sl.1 - hop)
-            Things.draw(c, kd, k: sl.2 * (i == 0 && tallish.contains(kd) ? 0.8 : 1), a: 0, on: st.night, t: t + ph)
-        }
-        if let f = st.props.first(where: { $0.kind.floats }) {
-            var c = g
-            c.translateBy(x: 76, y: 34 + sin(t * 1.3 + ph) * 2.5)
-            Things.draw(c, f.kind, k: 11, a: 0, on: st.night, t: t + ph)
-        }
-    }
-
-    private static func land(_ ctx: GraphicsContext, _ size: CGSize, _ t: Double, _ pts: [CGPoint], _ s: Double, _ ids: [Int], _ index: Int) {
+    private static func land(_ ctx: GraphicsContext, _ size: CGSize, _ t: Double, _ pts: [CGPoint], _ s: Double, _ vil: PlayVillage, _ index: Int) {
         let W = Double(size.width), H = Double(size.height), u = min(W, H)
-        let st = Stages.all[ids[0]], dark = st.night || st.mode == 2
+        let st = (sky: vil.sky, ground: vil.ground, night: vil.night, mode: 0), dark = vil.night
         ctx.fill(Path(CGRect(x: -W, y: -H, width: W * 3, height: H * 3)), with: .linearGradient(
             Gradient(colors: [Color(hex: st.sky.0), Color(hex: st.sky.1)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: H * (st.mode == 1 ? 1 : 0.55))))
         if dark {
@@ -872,9 +847,7 @@ struct OutVillageScene: View {
             }
         }
         // 그 마을다운 것들을 여기저기에(나무, 선인장, 산호, 버섯…)
-        var kinds: [K] = []
-        for id in ids { for p in Stages.all[id].props where scenic.contains(p.kind) && !kinds.contains(p.kind) { kinds.append(p.kind) } }
-        if kinds.isEmpty { kinds = [.rock] }
+        let kinds: [K] = vil.decor.isEmpty ? [.rock] : vil.decor
         var spots: [(Double, Double, K, Double)] = []
         for i in 0..<22 {
             let x = W * (rf(index, i, 11) * 1.1 - 0.05), y = H * (0.36 + rf(index, i, 12) * 0.62)
@@ -887,8 +860,7 @@ struct OutVillageScene: View {
             Things.draw(g, sp.2, k: sp.3, a: 0, on: st.night, t: t + sp.0)
         }
         // 하늘(물속)을 지나다니는 것들
-        var fliers: [K] = []
-        for id in ids { for p in Stages.all[id].props where [.bird, .fish, .butterfly, .ghost, .ufo, .jellyfish, .balloon, .plane, .comet].contains(p.kind) && !fliers.contains(p.kind) { fliers.append(p.kind) } }
+        let fliers = vil.fliers
         for (i, kd) in fliers.prefix(3).enumerated() {
             let x = (t * (14 + Double(i) * 7) + Double(i) * W * 0.4 + Double(index) * 50).truncatingRemainder(dividingBy: W + 160) - 80
             var g = ctx; g.translateBy(x: x, y: H * (0.2 + 0.05 * Double(i)) + sin(t * 1.3 + Double(i)) * 8); g.scaleBy(x: -1, y: 1)

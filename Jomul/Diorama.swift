@@ -167,7 +167,7 @@ final class Trips: ObservableObject {
     private let all = ProcessInfo.processInfo.environment["JOMUL_TRIPS"] != nil     // (확인용) 전부 열어 둔다
     private init() { visited = Set(UserDefaults.standard.array(forKey: "jomul-trips") as? [Int] ?? []) }
     /// 왕국 지도에서 열려 있는 마을 수: 처음 두 마을 + 집 두 채를 다녀올 때마다 한 마을씩
-    var open: Int { all ? Stages.villages.count : min(Stages.villages.count, 2 + visited.count / 2) }
+    var open: Int { all ? Plays.villages.count : min(Plays.villages.count, 2 + visited.count / 2) }
     func visit(_ i: Int) {
         guard !visited.contains(i) else { return }
         visited.insert(i)

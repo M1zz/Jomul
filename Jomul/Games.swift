@@ -34,7 +34,8 @@ final class GameModel: ObservableObject, ToyModel {
     // 숨바꼭질
     private var spots: [K] = [], hiders: [Hider] = [], rustle = [9.0, 9.0, 9.0, 9.0, 9.0]
 
-    init() { load(Int(ProcessInfo.processInfo.environment["JOMUL_TRIP"] ?? "") ?? 0) }
+    private var fixed: Int?
+    init(mode: Int, stage: Int) { fixed = mode; load(stage) }
 
     private var u: Double { min(W, H) }
     private var hz: Double { H * 0.6 }
@@ -42,7 +43,7 @@ final class GameModel: ObservableObject, ToyModel {
     func load(_ i: Int) {
         index = clamp(i, 0, Stages.all.count - 1)
         stage = Stages.all[index]
-        mode = Self.kind(index)
+        mode = fixed ?? Self.kind(index)
         village = Stages.villages.firstIndex { $0.homes.contains(index) } ?? 0
         let land = stage.props.map { $0.kind }.filter { !$0.floats }
         let near = Stages.villages[village].homes.flatMap { Stages.all[$0].props.map { $0.kind } }
@@ -339,16 +340,5 @@ final class GameModel: ObservableObject, ToyModel {
                 for j in 0..<5 { bits.append(Bit(kind: 2, x: p.x, y: Double(p.y) - u * 0.14, vx: Double(j - 2) * 50, vy: -160, life: 0.8, c: Color(hex: 0x4fb8a0))) }
             }
         }
-    }
-}
-
-struct GameToy: View {
-    @ObservedObject var model: GameModel
-
-    var body: some View {
-        ToyCanvas(model: model)
-            .accessibilityElement()
-            .accessibilityLabel(Text(LocalizedStringKey(Stages.all[model.index].name)))
-            .accessibilityHint(Text(LocalizedStringKey(["", "컵 아래 숨은 친구를 찾아요.", "먹고 싶어 하는 것을 골라 줘요.", "빛나는 것을 눌러 노래를 연주해요.", "숨은 친구를 찾아요."][GameModel.kind(model.index)])))
     }
 }
