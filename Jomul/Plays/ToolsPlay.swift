@@ -36,7 +36,7 @@ final class ToolsPlay: ToyModel {
         let r = clamp(W * 0.078, 28, 46)
         return (CGPoint(x: W / 2 + (Double(i) - 1.5) * min(W * 0.22, r * 3.0), y: by + (H - by) * 0.56), r)
     }
-    private var buddyPt: CGPoint { CGPoint(x: W / 2 + k * (wide ? 1.62 : 1.56), y: by) }
+    private var buddyPt: CGPoint { CGPoint(x: wide ? min(W / 2 + k * 1.62, pot(0).p.x - pot(0).r * 1.2 - clamp(k * 0.2, 18, 34) * 1.3) : W / 2 + k * 1.56, y: by) }   // 가로에서는 물감 통을 가리지 않게
     private func at(_ q: (Double, Double)) -> CGPoint { CGPoint(x: px + q.0 * k, y: by + q.1 * k) }
     private var spots: [(Double, Double)] { step == 1 ? Self.screws[proj] : (step == 2 ? Self.nuts[proj] : [(Self.holes[proj].x, Self.holes[proj].y)]) }
 
