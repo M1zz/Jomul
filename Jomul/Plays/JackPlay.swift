@@ -88,7 +88,7 @@ final class JackPlay: ToyModel {
             Qa.picture(ctx, CGRect(x: W * 0.75, y: H * 0.17, width: 130, height: 110), kind: 2, tilt: 0.03); Qa.picture(ctx, CGRect(x: W * 0.75 + 150, y: H * 0.2, width: 90, height: 110), kind: 1, tilt: -0.04)
             Qa.wallClock(ctx, W * 0.19, H * 0.38, 40, t: T)
             Qa.basket(ctx, W * 0.09, fy + 34, 70, t: T, toys: [.ball, .robot]); Qa.plant(ctx, W * 0.93, fy + 30, 74, t: T, pot: 0xc9b6e6)
-            Qa.books(ctx, W * 0.74, fy + 30, 56, [0x8fd0bc, 0xe8806a, 0x8fbfe6])
+            Qa.books(ctx, W * 0.8, fy + 30, 56, [0x8fd0bc, 0xe8806a, 0x8fbfe6])
         } else if wide {
             Qa.bunting(ctx, CGPoint(x: -20, y: H * 0.06), CGPoint(x: W + 20, y: H * 0.07), sag: 22, n: 15, t: T)
             Qa.shelf(ctx, W * 0.17, H * 0.36, W * 0.22, items: [(.duck, -0.5, H * 0.065), (.penguin, 0.4, H * 0.07)], t: T)
