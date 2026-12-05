@@ -18,8 +18,8 @@ final class BubblesPlay: ToyModel {
     private var doneT = -1.0
 
     private var wide: Bool { W > H * 1.1 }
-    private var gy: Double { H * (wide ? 0.86 : 0.87) }
-    private var fk: Double { clamp(u * 0.105, 38, 60) }                       // 토끼 크기
+    private var gy: Double { H * (wide ? 0.84 : 0.85) }
+    private var fk: Double { min(clamp(u * 0.135, 46, 72), H * 0.12) }      // 토끼 크기
     private var bunnyAt: (x: Double, y: Double) { (wide ? W * 0.14 : W * 0.2, gy + fk * 0.2) }
     private var ring: CGPoint { let h = bunny.hand(1, raise: 2.0 + sin(clock.T * 1.3) * 0.06, at: bunnyAt.x, bunnyAt.y, k: fk); return CGPoint(x: h.x + fk * 0.5, y: h.y - fk * 1.0) }
     private var rmax: Double { u * 0.2 }
@@ -33,6 +33,9 @@ final class BubblesPlay: ToyModel {
             for i in 0..<5 { bubbles.append(Bubble(x: W * (0.3 + 0.14 * Double(i)), y: H * (0.25 + 0.1 * Double(i % 3)), r: rmax * (0.45 + 0.13 * Double(i % 3)), hue: i, seed: Double(i) * 1.3, friend: i % 2 == 0 ? Self.friends[i] : nil)) }
             if Qe.demo == 1 { grows[-9] = Grow(x: W * 0.62, y: H * 0.72, t: 1.4, hue: 1); pals.append(Pal(kind: .chick, x: W * 0.8, y: H * 0.5, seed: 1)) }
             else { for i in 0..<5 { pals.append(Pal(kind: Self.friends[i], x: W * (0.4 + 0.12 * Double(i)), y: gy, seed: Double(i), landed: 0.5)) }; doneT = 0.4; bunny.cheer() }
+        }
+        if first, Qe.demo == 0 {   // 들어서면 방울 몇 개가 벌써 떠 있다
+            for i in 0..<3 { bubbles.append(Bubble(x: W * (0.42 + 0.2 * Double(i)), y: H * (0.5 - 0.13 * Double(i)), r: rmax * (0.38 + 0.12 * Double(i)), hue: i * 2, seed: Double(i) * 2.1, age: 1, friend: i == 2 ? Self.friends.randomElement() : nil)) }
         }
         let dt = clock.step(date), T = clock.T
         sparks.tick(dt); bunny.tick(dt); puff += dt; sunT += dt; shake += dt
