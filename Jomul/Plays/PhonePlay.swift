@@ -210,7 +210,7 @@ final class PhonePlay: ToyModel {
                 rollId = id; rollLast = p.x; rollV = 0; jump.v = -3; S.knock(.cork, 0.5); Haptic.buzz(4)
                 return
             }
-            S.glass(PENTA[Int(p.y / max(1, H) * 9) % 10], 0.25); sparks.add(0, p.x, p.y, vy: -90, life: 0.5, size: 0.6); Haptic.buzz(3)
+            S.glass(PENTA[clamp(Int(p.y / max(1, H) * 9), 0, 9)], 0.25); sparks.add(0, p.x, p.y, vy: -90, life: 0.5, size: 0.6); Haptic.buzz(3)
         case .moved:
             if recvId == id {
                 let nx = p.x + recvGrab.x, ny = p.y + recvGrab.y - min(recvMoved, 26)
