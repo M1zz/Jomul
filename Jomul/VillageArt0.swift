@@ -9,10 +9,10 @@ enum ToyRoomArt {
     static let portrait = VLayout(
         hz: 262,
         spots: [VSpot(195, 405, 88, mat1), VSpot(195, 610, 92, mat2), VSpot(72, 302, 78, blk), VSpot(318, 302, 78, tb1),
-                VSpot(80, 512, 82, tb2), VSpot(310, 512, 82, blk), VSpot(72, 722, 94, mat4), VSpot(318, 722, 94, mat3), VSpot(195, 228, 72, blk)],
+                VSpot(80, 512, 82, tb2), VSpot(310, 512, 82, blk), VSpot(72, 722, 94, mat4), VSpot(318, 722, 94, mat3), VSpot(195, 750, 74, blk)],
         areas: [VArea(0, [(195, 508), (168, 232)]), VArea(1, [(-10, 128), (150, 150)]), VArea(1, [(240, 150), (400, 126)])],
         paths: [VPath(0, [(195, 323), (262, 352), (277, 415), (195, 508), (118, 575), (120, 650), (195, 698), (270, 650), (272, 575), (195, 508), (113, 415), (128, 352)], closed: true)],
-        props: [VProp(.mark(1), 78, 232, 62), VProp(.mark(2), 318, 196, 50), VProp(.mark(3), 318, 236, 24),
+        props: [VProp(.mark(0), 195, 270, 56), VProp(.mark(1), 78, 232, 62), VProp(.mark(2), 318, 196, 50), VProp(.mark(3), 318, 236, 24),
                 VProp(.mark(4), 150, 520, 26), VProp(.mark(6), 356, 628, 26), VProp(.thing(.ball), 30, 618, 13), VProp(.thing(.duck), 28, 372, 12, flip: true),
                 VProp(.thing(.dino), 140, 782, 15), VProp(.thing(.car), 252, 790, 13), VProp(.thing(.robot), 362, 400, 13),
                 VProp(.mark(5), 44, 842, 60, front: true, ay: 1), VProp(.mark(7), 150, 838, 30, front: true, ay: 1), VProp(.thing(.gift), 350, 840, 20, front: true, ay: 1),
@@ -24,27 +24,27 @@ enum ToyRoomArt {
                 VSpot(140, 306, 84, mat4), VSpot(704, 306, 84, mat3), VSpot(422, 300, 78, blk), VSpot(422, 142, 72, tb2), VSpot(558, 104, 66, blk)],
         areas: [VArea(0, [(422, 226), (318, 118)]), VArea(1, [(250, 30), (420, 44)]), VArea(1, [(424, 44), (600, 30)])],
         paths: [VPath(0, [(286, 142), (350, 165), (422, 222), (494, 280), (558, 302), (625, 275), (642, 222), (625, 168), (558, 142), (494, 165), (422, 222), (350, 280), (286, 302), (219, 275), (202, 222), (219, 168)], closed: true)],
-        props: [VProp(.mark(1), 286, 112, 50), VProp(.mark(2), 640, 84, 40), VProp(.mark(3), 356, 78, 22),
+        props: [VProp(.mark(0), 286, 136, 42), VProp(.mark(1), 422, 100, 40), VProp(.mark(2), 660, 84, 40), VProp(.mark(3), 180, 86, 22),
                 VProp(.mark(4), 380, 240, 24), VProp(.mark(6), 790, 250, 24), VProp(.thing(.ball), 60, 260, 12), VProp(.thing(.duck), 226, 340, 11),
                 VProp(.thing(.dino), 610, 352, 14), VProp(.thing(.car), 330, 352, 12), VProp(.thing(.robot), 780, 150, 12),
                 VProp(.mark(5), 40, 392, 52, front: true, ay: 1), VProp(.mark(7), 520, 388, 26, front: true, ay: 1), VProp(.thing(.gift), 806, 388, 18, front: true, ay: 1)])
 
     static let pad = VLayout(
         hz: 196,
-        spots: [VSpot(240, 400, 96, mat1), VSpot(480, 400, 96, mat2), VSpot(110, 266, 84, blk), VSpot(610, 266, 84, tb1),
-                VSpot(92, 580, 92, mat4), VSpot(628, 580, 92, mat3), VSpot(272, 612, 92, tb2), VSpot(448, 612, 92, blk), VSpot(360, 252, 84, blk)],
-        areas: [VArea(0, [(360, 404), (300, 150)]), VArea(1, [(40, 40), (250, 60)]), VArea(1, [(254, 60), (466, 60)]), VArea(1, [(470, 60), (680, 40)])],
-        paths: [VPath(0, [(240, 302), (318, 330), (360, 400), (402, 470), (480, 498), (558, 470), (578, 400), (558, 330), (480, 302), (402, 330), (360, 400), (318, 470), (240, 498), (162, 470), (142, 400), (162, 330)], closed: true)],
+        spots: [VSpot(236, 410, 102, mat1), VSpot(484, 410, 102, mat2), VSpot(96, 280, 96, blk), VSpot(624, 280, 96, tb1),
+                VSpot(84, 600, 100, mat4), VSpot(636, 600, 100, mat3), VSpot(238, 652, 100, tb2), VSpot(482, 652, 100, blk), VSpot(360, 566, 92, tb1)],
+        areas: [VArea(0, [(360, 430), (320, 180)]), VArea(1, [(40, 40), (250, 60)]), VArea(1, [(254, 60), (466, 60)]), VArea(1, [(470, 60), (680, 40)])],
+        paths: [VPath(0, [(236, 306), (318, 336), (360, 410), (402, 484), (484, 514), (566, 484), (590, 410), (566, 336), (484, 306), (402, 336), (360, 410), (318, 484), (236, 514), (154, 484), (130, 410), (154, 336)], closed: true)],
         props: [VProp(.mark(1), 200, 176, 76), VProp(.mark(2), 520, 124, 60), VProp(.mark(3), 440, 150, 28), VProp(.mark(2), 0, 130, 52), VProp(.mark(1), 716, 170, 64),
-                VProp(.mark(0), 360, 186, 44),
-                VProp(.mark(4), 320, 420, 28), VProp(.mark(6), 690, 420, 30), VProp(.thing(.ball), 36, 430, 15), VProp(.thing(.duck), 180, 540, 13),
-                VProp(.thing(.dino), 540, 545, 17), VProp(.thing(.car), 360, 520, 14), VProp(.thing(.robot), 690, 300, 15), VProp(.thing(.tent), 20, 300, 34),
+                VProp(.mark(0), 360, 262, 70),
+                VProp(.mark(4), 318, 428, 28), VProp(.mark(6), 690, 440, 30), VProp(.thing(.ball), 36, 440, 15), VProp(.thing(.duck), 170, 560, 13),
+                VProp(.thing(.dino), 560, 560, 17), VProp(.thing(.car), 420, 540, 14), VProp(.thing(.robot), 690, 300, 15), VProp(.thing(.tent), 20, 300, 34),
                 VProp(.thing(.bear), 30, 690, 22), VProp(.thing(.train), 700, 700, 18), VProp(.thing(.plane), 600, 150, 14),
                 VProp(.mark(6), -70, 560, 30), VProp(.thing(.rocket), 790, 560, 18), VProp(.thing(.balloon), -60, 200, 16),
                 VProp(.mark(5), 60, 722, 70, front: true, ay: 1), VProp(.mark(7), 300, 716, 34, front: true, ay: 1), VProp(.thing(.gift), 650, 720, 24, front: true, ay: 1),
                 VProp(.thing(.ball), 520, 722, 17, front: true, ay: 1)])
 
-    static let theme = VTheme(layouts: [portrait, landscape, pad], land: land, area: area, path: path, mark: mark, live: live, filler: 0, sparkle: 0xf5c93a)
+    static let theme = VTheme(layouts: [portrait, landscape, pad], land: land, area: area, path: path, mark: mark, live: live, filler: 6, sparkle: 0xf5c93a)
 
     private static func land(_ v: V, _ lay: VLayout) {
         let st = v.st
@@ -160,9 +160,9 @@ enum ToyRoomArt {
         // 나무 기차: 기관차와 화차 둘이 기찻길을 돈다
         let f0 = (v.t * 0.028).truncatingRemainder(dividingBy: 1)
         for i in (0..<3).reversed() {
-            var f = f0 - Double(i) * 0.034; if f < 0 { f += 1 }
+            var f = f0 - Double(i) * 0.042; if f < 0 { f += 1 }
             let (p, ang) = v.along(track, f)
-            var g = v.on(p); g.rotate(by: .radians(ang))
+            var g = v.on(p, 1.35); g.rotate(by: .radians(ang))
             g.fill(Path(roundedRect: CGRect(x: -10, y: -5.5, width: 20, height: 14), cornerRadius: 4), with: .color(vc(0x2f3b55, 0.16)))
             let body: [UInt32] = [0xe8604a, 0x4fa3dc, 0xf5c93a]
             g.fill(Path(roundedRect: CGRect(x: -10, y: -7.5, width: 20, height: 14), cornerRadius: 4), with: .color(vc(body[i])))

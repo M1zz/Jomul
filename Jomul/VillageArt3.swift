@@ -2,7 +2,7 @@ import SwiftUI
 
 // 별밤 마을: 언덕 위 천문대, 얼굴 있는 달, 별자리. 등불 길이 언덕을 오르고, 등 켜진 작은 광장과 풀언덕에 밤 놀이가 있다.
 enum NightArt {
-    private static let pz1 = VBase(kind: .plaza, a: 0x5a6aa8), pz2 = VBase(kind: .plaza, a: 0x6a62a8), kn1 = VBase(kind: .knoll, a: 0x4f72a0, b: 0xfff3a0), kn2 = VBase(kind: .knoll, a: 0x4a7a8a, b: 0xfff3a0)
+    private static let pz1 = VBase(kind: .plaza, a: 0x5a6aa8), pz2 = VBase(kind: .plaza, a: 0x6a62a8), kn1 = VBase(kind: .knoll, a: 0x5f86b8, b: 0xfff3a0), kn2 = VBase(kind: .knoll, a: 0x5a94a4, b: 0xfff3a0)
     private static let cl = VBase(kind: .cloud, a: 0x8f9fd8, v: 1)
 
     static let portrait = VLayout(

@@ -27,8 +27,8 @@ struct VStage {
         kind = pad ? 2 : (wide ? 1 : 0)
         dw = pad ? 720 : (wide ? 844 : 390); dh = pad ? 720 : (wide ? 390 : 844)
         let sx = W / dw, sy = H / dh
-        u = pad ? clamp(min(sx, sy), 1.0, 1.4) : min(sx, sy)
-        kx = (u * sx).squareRoot(); ky = (u * sy).squareRoot()
+        u = pad ? clamp(min(sx, sy), 1.0, 1.45) : min(sx, sy)
+        kx = max(u, (u * sx).squareRoot()); ky = max(u, (u * sy).squareRoot())
     }
     /// ax/ay: 0 가운데 기준, -1 왼쪽·위 가장자리에 붙임, 1 오른쪽·아래 가장자리에 붙임
     func x(_ v: Double, _ ax: Int = 0) -> Double { ax < 0 ? v * u : ax > 0 ? W - (dw - v) * u : W / 2 + (v - dw / 2) * kx }
@@ -509,7 +509,7 @@ enum VBaseArt {
             d.r(-6, 86, 112, 20, 5, woodD); d.r(-6, 80, 112, 14, 5, wood)
             for i in 0..<7 { d.r(-4 + Double(i) * 16, 95, 12, 9, 2, i % 2 == 0 ? A : B) }
             d.r(-1, 8, 5, 76, 2, cream); d.r(96, 8, 5, 76, 2, cream)
-            d.r(2, 12, 96, 70, 6, vmix(b.b, 0xffffff, 0.3))
+            d.r(2, 12, 96, 70, 6, vmix(b.a, 0xffffff, 0.74))
             d.r(-8, -6, 116, 10, 4, Ad); awning(d, -8, 108, 2, 11, A, B, n: 7)
         case .house:
             d.r(-7, 84, 114, 12, 5, vc(0xd9d3c8)); d.r(-7, 84, 114, 4, 2, vc(0xebe6dc))
@@ -517,13 +517,13 @@ enum VBaseArt {
             for j in 0..<3 { let f = (t * 0.22 + Double(j) / 3).truncatingRemainder(dividingBy: 1); d.e(70 + sin(f * 5) * 4, -34 - f * 26, 4 + f * 5, 4 + f * 5, vc(0xffffff, 0.6 * (1 - f))) }
             d.r(-2, 10, 104, 78, 5, B)
             var room = g; room.clip(to: Path(CGRect(x: 0, y: 0, width: 100, height: 88)))
-            room.fill(Path(roundedRect: CGRect(x: 7, y: 20, width: 86, height: 80), cornerRadius: 26), with: .color(night ? vc(0xfff0c0) : vc(0xfffaf0)))
+            room.fill(Path(roundedRect: CGRect(x: 7, y: 20, width: 86, height: 80), cornerRadius: 26), with: .color(vmix(b.a, 0xffffff, 0.72)))
             d.p([(-12, 14), (50, -30), (112, 14)], A); d.p([(-12, 14), (50, -30), (22, 14)], Al)
             d.r(-13, 10, 126, 7, 3.5, Ad)
             d.e(50, -6, 6.5, 6.5, vc(0xfffaf0))
         case .tent:
             d.e(50, 88.6, 60, 13.6, vmix(b.b, 0x2f3b55, 0.2)); d.e(50, 86.4, 60, 13, vmix(b.b, 0xffffff, 0.2))
-            d.r(0, 20, 100, 66, 4, vc(0xfff6e2))
+            d.r(0, 20, 100, 66, 4, vmix(b.a, 0xffffff, 0.76))
             for s in [-1.0, 1.0] { d.p([(50 + s * 52, 22), (50 + s * 30, 22), (50 + s * 44, 52), (50 + s * 54, 88), (50 + s * 58, 88)], A) }
             let n = 7, w = 120.0 / Double(n)
             for i in 0..<n {
@@ -573,7 +573,7 @@ enum VBaseArt {
             g.fill(p, with: .color(A)); d.e(40, 84, 30, 4.6, Al)
             for (i, q) in [(-6.0, 100.0), (14, 96), (92, 97), (108, 101)].enumerated() { d.e(q.0, q.1, 2.4, 2.4, [B, cream][i % 2]) }
         case .shelf:
-            d.r(-8, 2, 116, 100, 7, woodD); d.r(-3, 7, 106, 80, 5, vmix(b.b, 0xffffff, 0.25))
+            d.r(-8, 2, 116, 100, 7, woodD); d.r(-3, 7, 106, 80, 5, vmix(b.a, 0xffffff, 0.72))
             d.r(-8, 84, 116, 8, 3, wood); d.r(-8, 92, 116, 10, 3, woodD)
             d.r(-8, -4, 116, 10, 4, A); d.r(-8, 2, 116, 3, 1.5, Ad)
         }
@@ -629,7 +629,7 @@ enum VillageArt {
             if i >= 1000 {
                 let sp = lay.spots[i - 1000]
                 var g = v.at(sp.x, sp.y + sp.s * 0.36); let w = v.wob(i); g.scaleBy(x: 1 + w * 0.1, y: 1 - w * 0.13)
-                th.mark(v, th.filler, g, sp.s * 0.9, i)
+                th.mark(v, th.filler, g, sp.s * 0.8, i)
             } else { VKit.draw(v, lay.props[i], i, th) }
         }
         th.live(v, lay, paths)
