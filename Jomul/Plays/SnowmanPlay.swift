@@ -13,7 +13,7 @@ final class SnowmanPlay: ToyModel {
     private var u: Double { Qe.unit(W, H) }
     private var wide: Bool { W > H * 1.1 }
     private var fk: Double { clamp(u * 0.1, 36, 56) }
-    private var bunnyAt: (x: Double, y: Double) { (W * (wide ? 0.9 : 0.85), gy - (wide ? H * 0.2 : H * 0.115)) }
+    private var bunnyAt: (x: Double, y: Double) { (W * (wide ? 0.9 : 0.84), gy - (wide ? H * 0.2 : H * 0.15)) }
     private var smoke = 0.0, shake = 9.0
     private var balls: [Ball] = [], items: [Item] = [], snow: [Int] = []   // snow: 아래·가운데·위
     private var tracks: [(x0: Double, x1: Double, w: Double)] = []
@@ -122,11 +122,11 @@ final class SnowmanPlay: ToyModel {
 
     /// 눈 내린 언덕: 먼 산, 눈 얹은 전나무, 불 켜진 오두막, 눈 둔덕
     private func drawSnowland(_ ctx: GraphicsContext) {
-        let T = clock.T, q = clamp(u * 0.11, 40, 64), pad = Qe.pad(W, H), hz = H * 0.56
+        let T = clock.T, q = clamp(u * 0.11, 40, 64) * (wide ? 1 : 1.3), pad = Qe.pad(W, H), hz = H * 0.56
         Qe.sky(ctx, W, H, 0xa9cfea, 0xe9f3f9, to: hz)
         ctx.fill(ellipsePath(W * 0.8, H * (wide ? 0.2 : 0.15), q * 0.5, q * 0.5), with: .color(Color(hex: 0xfdf6d8, opacity: 0.9)))                  // 겨울 해
         ctx.fill(ellipsePath(W * 0.8, H * (wide ? 0.2 : 0.15), q * 0.95, q * 0.95), with: .color(Color(hex: 0xfdf6d8, opacity: 0.25)))
-        Qe.cloud(ctx, (W * 0.3 + T * 4).truncatingRemainder(dividingBy: W + 300) - 150, H * 0.24, q * 0.7, o: 0.8)
+        Qe.cloud(ctx, (W * 0.3 + T * 4).truncatingRemainder(dividingBy: W + 300) - 150, H * 0.24, q * 0.6, o: 0.8); Qe.cloud(ctx, (W * 0.9 + T * 2.5).truncatingRemainder(dividingBy: W + 300) - 150, H * 0.36, q * 0.4, o: 0.6)
         var mt = Path()                                                                      // 먼 산
         mt.move(to: CGPoint(x: -BLEED, y: hz + 20)); mt.addLine(to: CGPoint(x: W * 0.02, y: hz - q * 1.5)); mt.addLine(to: CGPoint(x: W * 0.3, y: hz - q * 3.0)); mt.addLine(to: CGPoint(x: W * 0.52, y: hz - q * 1.5))
         mt.addLine(to: CGPoint(x: W * 0.72, y: hz - q * 2.5)); mt.addLine(to: CGPoint(x: W * 1.02, y: hz - q * 0.9)); mt.addLine(to: CGPoint(x: W + BLEED, y: hz + 20)); mt.closeSubpath()
