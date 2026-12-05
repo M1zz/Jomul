@@ -121,7 +121,7 @@ final class KitePlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, !leaves.isEmpty else { return }
-        let T = clock.T, k = clamp(u * 0.11, 40, 62), q = clamp(u * 0.11, 40, 64)
+        let T = clock.T, k = clamp(u * 0.135, 48, 72), q = clamp(u * 0.11, 40, 64)
         // 하늘: 올라갈수록 짙어진다
         let high = clamp(cam / (H * 1.3), 0, 1)
         ctx.fill(Path(Qe.full(W, H)), with: .linearGradient(Gradient(colors: [Color(hex: 0x8fc9ee), Color(hex: 0xbfe3f5), Color(hex: 0xeef8fc)]), startPoint: CGPoint(x: 0, y: -H * 1.3 + cam), endPoint: CGPoint(x: 0, y: H * 0.75 + cam)))
@@ -140,7 +140,8 @@ final class KitePlay: ToyModel {
         bear.draw(ctx, b.x, b.y, k: fk, armL: cheer ? 2.6 : 0.42 + taut * 0.5, armR: raise, lean: -taut * 0.07)
         for l in leaves {
             var g = ctx; g.translateBy(x: l.x, y: sy(l.h)); g.rotate(by: .radians(l.rot))
-            g.fill(ellipsePath(0, 0, 11, 6), with: .color(l.c)); g.fill(Path(CGRect(x: -11, y: -1, width: 22, height: 2)), with: .color(.black.opacity(0.12)))
+            var leaf = Path(); leaf.move(to: CGPoint(x: -11, y: 0)); leaf.addQuadCurve(to: CGPoint(x: 11, y: 0), control: CGPoint(x: 0, y: -11)); leaf.addQuadCurve(to: CGPoint(x: -11, y: 0), control: CGPoint(x: 0, y: 11))
+            g.fill(leaf, with: .color(l.c)); g.stroke(Path { $0.move(to: CGPoint(x: -15, y: 0)); $0.addLine(to: CGPoint(x: 7, y: 0)) }, with: .color(.black.opacity(0.16)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
         }
         // 연줄
         let q2 = kite, h = hand
