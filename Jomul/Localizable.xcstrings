@@ -199,17 +199,6 @@
         }
       }
     },
-    "고구마를 굽고 부채질해서 친구들과 나눠 먹어요." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Roast sweet potatoes, fan the fire, and share them with friends."
-          }
-        }
-      }
-    },
     "곰" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -228,6 +217,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ball"
+          }
+        }
+      }
+    },
+    "고구마를 굽고 부채질해서 친구들과 나눠 먹어요." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roast sweet potatoes, fan the fire, and share them with friends."
           }
         }
       }
@@ -638,6 +638,7 @@
       }
     },
     "꺼짐" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -692,6 +693,7 @@
       }
     },
     "꾹 누르는 단추" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -768,6 +770,7 @@
       }
     },
     "나무 막대 %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -853,6 +856,7 @@
       }
     },
     "노란 불 스위치" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -994,17 +998,6 @@
         }
       }
     },
-    "달" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "moon"
-          }
-        }
-      }
-    },
     "다람쥐 나무" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1044,6 +1037,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hold the button to dance, let go to freeze!"
+          }
+        }
+      }
+    },
+    "달" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "moon"
           }
         }
       }
@@ -1252,6 +1256,7 @@
       }
     },
     "드르륵 다이얼" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1347,6 +1352,7 @@
       }
     },
     "또르르 구슬" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1923,6 +1929,17 @@
         }
       }
     },
+    "벌" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bee"
+          }
+        }
+      }
+    },
     "버섯" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1974,17 +1991,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bus stop"
-          }
-        }
-      }
-    },
-    "벌" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bee"
           }
         }
       }
@@ -2274,6 +2280,7 @@
       }
     },
     "빨간 불 스위치" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2840,6 +2847,28 @@
         }
       }
     },
+    "아이스크림 언덕" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ice cream hill"
+          }
+        }
+      }
+    },
+    "알" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "egg"
+          }
+        }
+      }
+    },
     "아기 곰을 먹이고 재워요." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2917,17 +2946,6 @@
         }
       }
     },
-    "아이스크림 언덕" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ice cream hill"
-          }
-        }
-      }
-    },
     "아이스크림을 떠서 콘에 쌓아요." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2961,17 +2979,6 @@
         }
       }
     },
-    "알" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "egg"
-          }
-        }
-      }
-    },
     "알을 깨우고 애벌레를 먹여 나비로 키워요." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2979,17 +2986,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hatch the egg and feed the caterpillar until it becomes a butterfly."
-          }
-        }
-      }
-    },
-    "양" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sheep"
           }
         }
       }
@@ -3012,6 +3008,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Palm island"
+          }
+        }
+      }
+    },
+    "양" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sheep"
           }
         }
       }
@@ -3571,6 +3578,7 @@
       }
     },
     "종" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3866,6 +3874,7 @@
       }
     },
     "켜짐" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4004,6 +4013,7 @@
       }
     },
     "파란 불 스위치" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
