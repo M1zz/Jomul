@@ -59,7 +59,7 @@ final class SandboxPlay: ToyModel {
             if crab.x == 0 { crab.x = box.minX - 40; crab.y = box.midY }
             if N2.demo > 0, N2.demo < 90, shapes.isEmpty {                // (확인용) 놀던 모습
                 level = 2; levelShow.x = 2; levelShow.to = 2
-                for q in 0..<40 { let t = Double(q) / 39; stamp(pt(0.12 + t * 0.5, 0.2 + sin(t * 5) * 0.06), cell * 1.7) { hh, _, d in hh = d < 0.6 ? -1 : max(hh, 0.4) } }
+                for q in 0..<40 { let t = Double(q) / 39; stamp(pt(0.12 + t * 0.5, 0.2 + sin(t * 5) * 0.06), cell * 1.7) { hh, _, d in if d < 0.6 { hh = -1 } else if hh > -0.5 { hh = max(hh, 0.4) } } }
                 for q in 0..<14 { stamp(pt(0.7 + cos(Double(q)) * 0.1, 0.3 + sin(Double(q) * 1.3) * 0.08), cell * 2.6) { _, w, _ in w = 0.9 } }
                 shapes = [Shape(kind: 0, fx: 0.25, fy: 0.62), Shape(kind: 1, fx: 0.72, fy: 0.78), Shape(kind: 3, fx: 0.55, fy: 0.5)]
                 decos = [Deco(kind: 3, fx: 0.25, fy: 0.62), Deco(kind: 0, fx: 0.42, fy: 0.84), Deco(kind: 1, fx: 0.85, fy: 0.55)]
@@ -219,12 +219,16 @@ final class SandboxPlay: ToyModel {
         var sg = ctx; sg.clip(to: sandP)
         sg.fill(Path(CGRect(x: b.minX, y: b.minY, width: b.width, height: 7)), with: .color(Color(hex: 0xcda968, opacity: 0.5)))
         for j in 0..<90 { let x = b.minX + (Double(j) * 0.618).truncatingRemainder(dividingBy: 1) * b.width, y = b.minY + (Double(j) * 0.377).truncatingRemainder(dividingBy: 1) * b.height; sg.fill(ellipsePath(x, y, 1.6, 1.6), with: .color(Color(hex: j % 3 == 0 ? 0xfbefc8 : 0xdcc081))) }
-        for i in h.indices where wet[i] > 0.04 { sg.fill(ellipsePath(b.minX + (Double(i % Self.gx) + 0.5) * c, b.minY + (Double(i / Self.gx) + 0.5) * c, c * 0.95, c * 0.95), with: .color(Color(hex: 0xc59a5c, opacity: wet[i] * 0.5))) }
+        let raw = sg; sg.addFilter(.blur(radius: c * 0.42))        // 낱알이 아니라 부드러운 모래 결로 보이게
+        sg.drawLayer { sg in
+        for i in h.indices where wet[i] > 0.04 { sg.fill(ellipsePath(b.minX + (Double(i % Self.gx) + 0.5) * c, b.minY + (Double(i / Self.gx) + 0.5) * c, c * 0.95, c * 0.95), with: .color(Color(hex: 0xc59a5c, opacity: wet[i] * 0.34))) }
         for i in h.indices where abs(h[i]) > 0.04 {
             let x = b.minX + (Double(i % Self.gx) + 0.5) * c, y = b.minY + (Double(i / Self.gx) + 0.5) * c
-            if h[i] < 0 { sg.fill(ellipsePath(x, y + 1.5, c * 0.8, c * 0.8), with: .color(Color(hex: 0xb98f52, opacity: -h[i] * 0.55))) }
-            else { sg.fill(ellipsePath(x, y - 1, c * 0.8, c * 0.8), with: .color(Color(hex: 0xfdf3d2, opacity: h[i] * 0.85))) }
+            if h[i] < 0 { sg.fill(ellipsePath(x, y + 1.5, c * 0.8, c * 0.8), with: .color(Color(hex: 0xb98f52, opacity: -h[i] * 0.44))) }
+            else { sg.fill(ellipsePath(x, y - 1, c * 0.8, c * 0.8), with: .color(Color(hex: 0xfdf3d2, opacity: h[i] * 0.7))) }
         }
+        }
+        sg = raw
         for p in pats { let e = p.t / 0.5; sg.stroke(ellipsePath(p.p.x, p.p.y, 16 + e * 26, (16 + e * 26) * 0.7), with: .color(Color(hex: 0xfdf3d2, opacity: 0.9 * (1 - e))), lineWidth: 4) }
         // 깊이 차례: 모래 모양, 엎어 놓은 틀, 꾸미개, 게
         var items: [(y: Double, f: () -> Void)] = []
@@ -305,7 +309,7 @@ final class SandboxPlay: ToyModel {
                     shapes[i].squash += 1; shapes[i].wig = 0
                     if shapes[i].squash >= 3 { shapes.remove(at: i); S.crunch(0.7); dust(q, 14, 170) }
                     break } }
-            } else { S.wood(PENTA[Int(p.x / max(1, W) * 5)] * 0.5, 0.3); Haptic.buzz(3); sparks.add(0, p.x, p.y, vy: -80, life: 0.5, size: 0.6) }
+            } else { S.wood(PENTA[clamp(Int(p.x / max(1, W) * 5), 0, 9)] * 0.5, 0.3); Haptic.buzz(3); sparks.add(0, p.x, p.y, vy: -80, life: 0.5, size: 0.6) }
         case .moved:
             let last = fingers[id] ?? p; fingers[id] = p
             let mv = hypot(p.x - last.x, p.y - last.y)
