@@ -17,6 +17,8 @@ final class SweetPotatoPlay: ToyModel {
     private var u: Double { Qe.unit(W, H) }
     private var wide: Bool { Qg.wide(W, H) }
     private var pad: Bool { Qe.pad(W, H) }
+    private var narrow: Bool { !wide && !pad }                             // 세로 전화기
+    private var nPals: Int { pad || narrow ? 3 : 2 }
     private var gy: Double { H * (wide ? 0.56 : 0.5) }                    // 눈밭이 시작되는 높이
     private var dwm: Double { clamp(u * (wide ? 0.52 : 0.6), 190, 270) }                   // 군고구마 통
     private var dhm: Double { wide ? min(H * 0.6, dwm * 1.25) : dwm * 1.36 }
@@ -37,7 +39,7 @@ final class SweetPotatoPlay: ToyModel {
     private var k: Double { clamp(u * 0.085, 30, 42) }
     private func palAt(_ j: Int) -> (x: Double, y: Double) {
         let t = table
-        if j == 2 { return (dx - dwm * 0.5 - k * 1.5, dyb + k * 0.5) }
+        if j == 2 { return narrow ? (max(k * 1.35, W * 0.16), dyb + k * 2.5) : (dx - dwm * 0.5 - k * 1.5, dyb + k * 0.5) }   // 세로 전화기: 통 앞 눈밭에서 불을 쬔다
         return (Double(t.minX) + Double(t.width) * (j == 0 ? 0.26 : 0.76), Double(t.minY) + k * 0.05)
     }
     private var fanR: Double { clamp(u * 0.09, 34, 48) }
@@ -197,6 +199,17 @@ final class SweetPotatoPlay: ToyModel {
         for i in 0..<7 { ctx.fill(ellipsePath(Qg.rnd(i, 0.618) * (W + 100) - 50, gy + 20 + Qg.rnd(i, 0.371) * (H - gy), s * (0.2 + Qg.rnd(i, 0.27) * 0.14), s * 0.04), with: .color(i % 2 == 0 ? .white.opacity(0.6) : Color(hex: 0x8a96c8, opacity: 0.1))) }
         Qb.glow(ctx, dx, dyb, dwm * (1.0 + heat * 0.5), Color(hex: 0xffb060), 0.2 + heat * 0.25)
         if pad || wide { let sx = wide ? W * 0.06 : W * 0.1, sy = wide ? gy + 40 : H * 0.9; ctx.thing(.snowman, sx, sy, k: clamp(s * 0.07, 26, 40), t: T) }
+        // 가로등 불빛이 눈 위에 떨어진 자리
+        ctx.fill(ellipsePath(lx - s * 0.06, ly + s * 0.1, s * 0.34, s * 0.1), with: .radialGradient(Gradient(colors: [Color(hex: 0xffe9a8, opacity: 0.5), Color(hex: 0xffe9a8, opacity: 0)]), center: CGPoint(x: lx - s * 0.06, y: ly + s * 0.1), startRadius: 0, endRadius: s * 0.34))
+        if narrow {                                                       // 세로 전화기: 통과 걸상 사이 눈밭에 발자국, 눈더미, 눈사람
+            let mid = dyb + (front - dyb) * 0.4, cat = palAt(2), pc = Color(hex: 0x8a96c8, opacity: 0.45)
+            for (mx, my, mr) in [(W * 0.52, dyb + k * 1.5, s * 0.2), (W * 0.9, mid + k * 1.0, s * 0.17), (W * 0.3, mid + k * 1.6, s * 0.15)] {
+                ctx.fill(ellipsePath(mx, my + mr * 0.1, mr, mr * 0.2), with: .color(Color(hex: 0x8a96c8, opacity: 0.13))); ctx.fill(ellipsePath(mx, my, mr, mr * 0.19), with: .color(.white.opacity(0.75)))
+            }
+            Fx.prints(ctx, from: CGPoint(x: -8, y: cat.y + k * 0.9), to: CGPoint(x: cat.x - k * 0.5, y: cat.y + k * 0.25), step: 17, r: 4.5, c: pc)
+            Fx.prints(ctx, from: CGPoint(x: Double(table.minX) + Double(table.width) * 0.3, y: Double(table.minY) - k * 2.5), to: CGPoint(x: dx + dwm * 0.08, y: dyb + k * 0.75), step: 24, r: 7, c: pc, bend: 9)
+            ctx.thing(.snowman, W * 0.9, mid - k * 0.35, k: clamp(s * 0.085, 30, 40), t: T)
+        }
         if pad { Qe.pine(ctx, W * 0.93, H * 0.9, 50, t: T, snow: true); Qe.pine(ctx, W * 0.07, gy + 30, 40, t: T, snow: true) }
     }
 
@@ -265,7 +278,7 @@ final class SweetPotatoPlay: ToyModel {
         }
         ctx.fill(Path(roundedRect: CGRect(x: cr.minX - 6, y: cr.maxY - 7, width: cr.width + 12, height: 16), cornerRadius: 8), with: .color(Color(hex: 0xf4f7fc)))
         // 친구들과 상
-        for j in 0..<(pad ? 3 : 2) {
+        for j in 0..<nPals {
             let a = palAt(j), blow = spuds.firstIndex { $0.st == 7 }, eat = spuds.firstIndex { $0.st == 8 }
             let lean = j == 2 ? 0.1 : blow != nil ? (j == 0 ? 0.14 : -0.14) : 0, up = eat != nil && j < 2 ? 2.3 : winT >= 0 ? 2.6 : 0.42
             pals[j].draw(ctx, a.x, a.y, k: k, armL: j == 2 ? 1.1 : j == 1 ? up : 0.42, armR: j == 2 ? 1.1 : j == 0 ? up : 0.42, lean: lean, feet: j == 2)
@@ -357,7 +370,7 @@ final class SweetPotatoPlay: ToyModel {
                 }
                 return
             }
-            for j in 0..<(pad ? 3 : 2) where hypot(x - palAt(j).x, y - (palAt(j).y - k * 1.6)) < k * 1.5 { pals[j].cheer(); S.boing(PENTA[3 + j * 2], 0.4); Haptic.buzz(5); sparks.hearts(x, y - k, n: 2); return }
+            for j in 0..<nPals where hypot(x - palAt(j).x, y - (palAt(j).y - k * 1.6)) < k * 1.5 { pals[j].cheer(); S.boing(PENTA[3 + j * 2], 0.4); Haptic.buzz(5); sparks.hearts(x, y - k, n: 2); return }
             if fan.finger == nil || fan.finger == -9 {
                 fan.finger = id; fan.last = p
                 if hypot(x - Double(fire.x), y - Double(fire.y)) < dwm * 0.4 { heat = min(1, heat + 0.14); S.squish(0.3) }                             // 불을 톡 쳐도 화르르
