@@ -23,7 +23,7 @@ final class BodyPlay: ToyModel {
     private var big: Bool { Qc.big(W, H) }
     private var wide: Bool { W > H * 1.15 && !big }
     private var u: Double { Qc.unit(W, H) }
-    private var k: Double { min(W * 0.34, H * (wide ? 0.29 : 0.26), 172) }
+    private var k: Double { min(W * 0.34, H * (wide ? 0.27 : 0.26), 172) }
     private var feet: CGPoint { CGPoint(x: W / 2, y: H * (wide ? 0.9 : (big ? 0.8 : 0.87))) }
     private var floorY: Double { feet.y - k * (wide ? 0.42 : 0.5) }
 
@@ -107,7 +107,7 @@ final class BodyPlay: ToyModel {
             Qc.frame(ctx, W * 0.8, H * 0.3, H * 0.3, H * 0.24, tilt: 0.03) { d in d.r(-1, -1, 2, 2, 0, Color(hex: 0xcfe6f2)); d.e(0, 1.0, 1.3, 0.6, Color(hex: 0x8fd3a0)); d.arc(0, 0.5, 0.6, .coral, 0.12); d.arc(0, 0.5, 0.46, .mustard, 0.12); d.arc(0, 0.5, 0.32, .sky, 0.12) }
             Qc.frame(ctx, W * 0.92, H * 0.56, H * 0.15, H * 0.18, tilt: -0.04, wood: 0x4fb8a0) { d in d.r(-1, -1.3, 2, 2.6, 0, Color(hex: 0xfbe7a6)); d.star(0, 0, 0.6, .coral, 0.2) }
         } else {
-            let ww = min(W * 0.3, 190), wy = max(H * 0.115, headTop - ww * 1.55 - (big ? 60 : 0))
+            let ww = min(W * 0.3, 190), wy = max(H * 0.18, headTop - ww * 1.42 - (big ? 60 : 0))
             Qc.window(ctx, CGRect(x: W * (big ? 0.2 : 0.12), y: wy, width: ww, height: ww * 1.15), t: T, curtain: 0x9fd3c7)
             let fw = min(W * 0.26, 170)
             Qc.frame(ctx, W * (big ? 0.72 : 0.74), wy + fw * 0.42, fw, fw * 0.8, tilt: 0.03) { d in d.r(-1, -1, 2, 2, 0, Color(hex: 0xcfe6f2)); d.e(0, 1.0, 1.3, 0.6, Color(hex: 0x8fd3a0)); d.arc(0, 0.5, 0.6, .coral, 0.12); d.arc(0, 0.5, 0.46, .mustard, 0.12); d.arc(0, 0.5, 0.32, .sky, 0.12) }
@@ -123,7 +123,7 @@ final class BodyPlay: ToyModel {
                 for (i, c) in [UInt32(0xf28a3a), 0x6fbf6a, 0xe98fa8].enumerated() { ctx.fill(Qc.rrect(sx + 90 + Double(i) * 20, sy - 50, 16, 36, 3), with: .color(Qc.c(c))) }
             }
         }
-        Qc.bunting(ctx, CGPoint(x: -20, y: H * (wide ? 0.11 : 0.1)), CGPoint(x: W + 20, y: H * (wide ? 0.11 : 0.1)), sag: wide ? 16 : (big ? 46 : 26), n: wide || big ? 18 : 9, t: T, colors: [Color(hex: 0xf2a6a0), Color(hex: 0xf9d98a), Color(hex: 0x9fd3c7), Color(hex: 0xa9cdea)])
+        Qc.bunting(ctx, CGPoint(x: -20, y: H * (wide ? 0.11 : 0.1)), CGPoint(x: W + 20, y: H * (wide ? 0.11 : 0.1)), sag: wide ? 14 : (big ? 40 : 18), n: wide || big ? 18 : 9, t: T, colors: [Color(hex: 0xf2a6a0), Color(hex: 0xf9d98a), Color(hex: 0x9fd3c7), Color(hex: 0xa9cdea)])
         Qc.rug(ctx, f.x, f.y + k * 0.02, min(k * (wide ? 2.6 : 1.75), W * 0.47), k * (wide ? 0.34 : 0.42), 0x8ecfc0)
     }
 
