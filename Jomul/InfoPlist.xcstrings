@@ -29,6 +29,23 @@
           }
         }
       }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The microphone is used only to blow soap bubbles and blow out candles with your breath. Sound is never saved or sent."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "입김으로 비눗방울을 불고 촛불을 끌 때만 마이크를 써요. 소리는 저장하거나 보내지 않아요."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

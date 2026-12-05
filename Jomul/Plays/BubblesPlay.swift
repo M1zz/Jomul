@@ -2,9 +2,10 @@ import SwiftUI
 
 /// 비눗방울: 아무 데나 꾹 누르고 있으면 손가락 위에서 방울이 점점 커지고(출렁출렁, 소리가 점점 높아진다), 떼면 둥실 떠오른다.
 /// 너무 오래 누르면 팡 터지며 물방울이 튄다. 떠다니는 방울은 서로 말랑하게 밀고, 톡 치면 터진다(큰 방울은 낮은 소리, 작은 방울은 높은 소리).
+/// 마이크에 후 불면(Breath) 토끼의 막대에서 방울이 줄줄이 나온다: 세게 불수록 크고 빠르고 촘촘하다.
 /// 가끔 방울 안에 작은 친구가 타고 있어서, 터지면 낙하산을 타고 내려온다. 다섯이 풀밭에 모이면 환호한다.
 final class BubblesPlay: ToyModel {
-    private struct Bubble { var x: Double, y: Double, r: Double; var vx = 0.0, vy = -50.0; var hue: Int; var seed: Double; var age = 0.0; var friend: K? }
+    private struct Bubble { var x: Double, y: Double, r: Double; var vx = 0.0, vy = -50.0; var hue: Int; var seed: Double; var age = 0.0; var friend: K?; var life = 18.0; var puffed = false }
     private struct Grow { var x: Double, y: Double; var t = 0.0; var hue: Int; var burst = false }
     private struct Pal { var kind: K; var x: Double, y: Double; var seed: Double; var landed = -1.0 }
 
@@ -16,6 +17,10 @@ final class BubblesPlay: ToyModel {
     private var blowT = 1.5, puff = 9.0, sunT = 9.0, shake = 9.0
     private var bubbles: [Bubble] = [], grows: [Int: Grow] = [:], pals: [Pal] = []
     private var doneT = -1.0
+    private var wind = 0.0, streamT = 0.0, streamSound = 9.0             // 입김: 다듬은 세기, 다음 방울까지, 마지막 소리 뒤로
+
+    init() { Breath.shared.begin() }
+    deinit { Breath.shared.end() }
 
     private var wide: Bool { W > H * 1.1 }
     private var gy: Double { H * (wide ? 0.84 : 0.85) }
@@ -49,6 +54,19 @@ final class BubblesPlay: ToyModel {
             bubbles.append(Bubble(x: r.x, y: r.y, r: Double.random(in: 16...26), vx: Double.random(in: 20...60), vy: -70, hue: Int.random(in: 0..<Self.hues.count), seed: Double.random(in: 0...9)))
             S.drop(PENTA[8], 0.12)
         }
+        // 입김: 부는 동안 막대에서 방울이 줄줄이 나온다(셀수록 크고 빠르고 촘촘하게). 진동은 마이크를 건드리므로 울리지 않는다.
+        wind += (Breath.shared.level - wind) * min(1, dt * 10); streamSound += dt
+        if wind > 0.05, doneT < 0 {
+            puff = 0.25; streamT -= dt
+            if streamT <= 0, bubbles.filter({ $0.puffed }).count < 34 {
+                streamT = 0.3 - 0.21 * wind
+                let at = ring, r = max(9, rmax * (0.1 + 0.3 * wind) * Double.random(in: 0.7...1.15)), carried = bubbles.filter { $0.friend != nil }.count + pals.count
+                let friend = r > rmax * 0.3 && carried < 6 && Double.random(in: 0...1) < 0.15 ? Self.friends.randomElement() : nil
+                bubbles.append(Bubble(x: at.x + r * 0.6, y: at.y + Double.random(in: -6...6), r: r, vx: (110 + 380 * wind) * Double.random(in: 0.7...1.2), vy: Double.random(in: -100...(-20)),
+                                      hue: Int.random(in: 0..<Self.hues.count), seed: Double.random(in: 0...9), friend: friend, life: Double.random(in: 4...7.5), puffed: true))
+                if streamSound > 0.15 { streamSound = 0; S.drop(PENTA[Int.random(in: 6...9)], 0.1 + 0.08 * wind) }
+            }
+        } else { streamT = 0 }
         for (id, g) in grows where !g.burst {
             var n = g
             n.t += dt
@@ -75,7 +93,8 @@ final class BubblesPlay: ToyModel {
             if b.y < H * 0.1 + b.r { bubbles[i].vy += (H * 0.1 + b.r - b.y) * 10 * dt } else if b.y > gy - b.r { bubbles[i].vy -= (b.y - gy + b.r) * 10 * dt }
             bubbles[i].x += bubbles[i].vx * dt; bubbles[i].y += bubbles[i].vy * dt
         }
-        if let i = bubbles.indices.first(where: { bubbles[$0].age > 18 }) ?? (bubbles.count > 12 ? 0 : nil) { pop(i, loud: false) }
+        let crowded = bubbles.filter({ !$0.puffed }).count > 12                                  // 입김으로 분 방울은 따로 센다(제 수명대로 터진다)
+        if let i = bubbles.indices.first(where: { bubbles[$0].age > bubbles[$0].life }) ?? (crowded ? bubbles.firstIndex(where: { !$0.puffed }) : nil) { pop(i, loud: false) }
         for i in pals.indices {
             if pals[i].landed >= 0 { pals[i].landed += dt; if doneT > 1.4 { pals[i].x += 260 * dt }; continue }
             pals[i].y += 75 * dt
@@ -95,9 +114,9 @@ final class BubblesPlay: ToyModel {
 
     private func pop(_ i: Int, loud: Bool) {
         let b = bubbles.remove(at: i)
-        S.pop()
+        if b.puffed, !loud { S.glass(PENTA[9] * 2, 0.1) } else { S.pop() }                      // 입김 방울이 저절로 터질 때는 작게 톡
         if loud { S.glass(PENTA[clamp(Int((1 - b.r / rmax) * 9.99), 0, 9)] * 2, 0.5); Haptic.buzz(4 + b.r / rmax * 8) }   // 클수록 낮은 소리
-        sparks.burst(b.x, b.y, n: 10, kind: 3, speed: 70 + b.r * 2, colors: [.white, Self.hues[b.hue]])
+        sparks.burst(b.x, b.y, n: b.puffed ? 6 : 10, kind: 3, speed: 70 + b.r * 2, colors: [.white, Self.hues[b.hue]])
         if let k = b.friend { pals.append(Pal(kind: k, x: b.x, y: b.y + b.r * 0.5, seed: b.seed)) }
     }
 

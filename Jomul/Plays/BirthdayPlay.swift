@@ -3,6 +3,7 @@ import SwiftUI
 /// 생일 케이크(나무 생일 케이크 세트): 받침 위의 맨 케이크를 문지르면 고른 색 크림이 발려 흘러내리고, 짤주머니로 톡톡 누르면 가장자리에 크림 방울이 짜진다.
 /// 딸기·별사탕·초콜릿을 올리고, 초를 끌어다 꽂고, 성냥을 초 위로 쓱 지나가면 하나씩 포 하고 불이 붙는다.
 /// 불이 다 붙으면 방이 어둑해지며 친구들이 짧은 축하 노래를 부르고, 케이크 위를 휙 쓸면(후!) 촛불이 꺼지며 연기가 오르고 색종이가 터진다.
+/// 마이크에 후 불어도 된다(Breath): 살살 불면 불꽃이 눕고 떨리며, 세게 불면 한꺼번에 꺼진다.
 /// 케이크는 잘려 친구들에게 한 조각씩 돌아가고, 새 케이크가 온다. 틀린 꾸밈은 없다.
 final class BirthdayPlay: ToyModel {
     private struct Candle { var slot: Int; var lit = false; var out = -1.0; var pop = N1Spring(); var col: Int }
@@ -21,6 +22,10 @@ final class BirthdayPlay: ToyModel {
     private var tool = 0, toolPop = [Double](repeating: 9, count: 10), led = 0, carries: [Int: Carry] = [:], grain = 0.0
     private var mode = 0, modeT = 0.0, note = 0, dim = 0.0, litWait = 0.0, autoLight = -1.0, sponge = 0, drop = N1Spring(), sing = -1
     private var friends: [N1Friend] = [], round = 0
+    private var wind = 0.0, gust = 0.0                                    // 입김: 다듬은 세기, 세게 분 시간
+
+    init() { Breath.shared.begin() }
+    deinit { Breath.shared.end() }
 
     // MARK: 자리
     private var u: Double { N1.unit(W, H) }
@@ -80,6 +85,10 @@ final class BirthdayPlay: ToyModel {
         for i in decor.indices { decor[i].pop.step(dt, k: 320, d: 12) }
         for i in candles.indices { candles[i].pop.step(dt, k: 300, d: 11); if candles[i].out >= 0 { candles[i].out += dt } }
         dim += ((mode == 1 || mode == 2 ? 1 : 0) - dim) * min(1, dt * 3)
+        // 입김: 살살 불면 불꽃이 눕고 떨린다. 세게(0.55 넘게) 0.15초 이어 불면 후 하고 모두 꺼진다.
+        let breath = Breath.shared.level
+        wind += (breath - wind) * min(1, dt * 10)
+        if mode != 3, breath > 0.55, candles.contains(where: { $0.lit }) { gust += dt; if gust > 0.15 { gust = 0; blow(nil) } } else { gust = 0 }
         if let p = carries.values.first?.p, mode == 0 { for i in 0..<count { friends[i].watch(p, from: face(i)) } }
         // 성냥이 지나가면 불이 붙는다
         if let m = carries.values.first(where: { $0.tool == 9 }) { light(near: CGPoint(x: m.p.x, y: m.p.y - 34)) }
@@ -198,7 +207,7 @@ final class BirthdayPlay: ToyModel {
         } else { cakeDraw(ctx, clip: nil) }
         if dim > 0.01 {                                                     // 어둑해진 방, 촛불만 환하다
             ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .color(N1.c(0x1f2a4d, 0.42 * dim)))
-            for c in candles where c.lit { let w = wick(c); flame(ctx, w, T + Double(c.slot)); ctx.fill(ellipsePath(w.x, w.y - 8, cw * 0.3, cw * 0.3), with: .radialGradient(Gradient(colors: [N1.c(0xffd98a, 0.4 * dim), N1.c(0xffd98a, 0)]), center: CGPoint(x: w.x, y: w.y - 8), startRadius: 2, endRadius: cw * 0.3)) }
+            for c in candles where c.lit { let w = wick(c); flame(ctx, w, T + Double(c.slot), wind: min(1, wind / 0.55)); ctx.fill(ellipsePath(w.x, w.y - 8, cw * 0.3, cw * 0.3), with: .radialGradient(Gradient(colors: [N1.c(0xffd98a, 0.4 * dim), N1.c(0xffd98a, 0)]), center: CGPoint(x: w.x, y: w.y - 8), startRadius: 2, endRadius: cw * 0.3)) }
         }
         if mode == 2 {                                                      // 후 불라는 귀띔: 옆으로 흐르는 바람 줄
             let ph = (T * 0.8).truncatingRemainder(dividingBy: 1), y = top.y - cw * 0.2
@@ -269,13 +278,14 @@ final class BirthdayPlay: ToyModel {
         var s = g; s.clip(to: Path(roundedRect: CGRect(x: -wd / 2, y: -h + 6, width: wd, height: h - 6), cornerRadius: wd / 2))
         for j in 0..<5 { var st = Path(); st.move(to: CGPoint(x: -wd, y: -h + 14 + Double(j) * 12)); st.addLine(to: CGPoint(x: wd, y: -h + 6 + Double(j) * 12)); s.stroke(st, with: .color(.white.opacity(0.75)), lineWidth: 3.5) }
         g.fill(Path(roundedRect: CGRect(x: -1.5, y: -h, width: 3, height: 8), cornerRadius: 1.5), with: .color(.ink))
-        if c.lit, dim < 0.5 { flame(ctx, CGPoint(x: foot.x, y: foot.y - h), T + Double(c.slot)) }
+        if c.lit, dim < 0.5 { flame(ctx, CGPoint(x: foot.x, y: foot.y - h), T + Double(c.slot), wind: min(1, wind / 0.55)) }
     }
-    private func flame(_ ctx: GraphicsContext, _ w: CGPoint, _ t: Double) {
-        let f = 1 + sin(t * 13) * 0.1, s = max(8, cw * 0.034), sway = sin(t * 7) * 1.5
+    /// wind(0…1): 입김에 불꽃이 옆으로 눕고 작아지며 파르르 떤다
+    private func flame(_ ctx: GraphicsContext, _ w: CGPoint, _ t: Double, wind: Double = 0) {
+        let s = max(8, cw * 0.034), f = (1 + sin(t * 13) * 0.1) * (1 - 0.3 * wind) + sin(t * 41) * 0.12 * wind, sway = sin(t * 7) * 1.5 + wind * s * (1.5 + 0.6 * sin(t * 29))
         ctx.fill(ellipsePath(w.x, w.y - s * 0.9, s * 2.2, s * 2.2), with: .radialGradient(Gradient(colors: [N1.c(0xffd98a, 0.5), N1.c(0xffd98a, 0)]), center: CGPoint(x: w.x, y: w.y - s * 0.9), startRadius: 1, endRadius: s * 2.2))
         var p = Path(); p.move(to: CGPoint(x: w.x + sway, y: w.y - s * 2.3 * f)); p.addQuadCurve(to: CGPoint(x: w.x, y: w.y + 2), control: CGPoint(x: w.x + s * 1.3, y: w.y - s * 0.3)); p.addQuadCurve(to: CGPoint(x: w.x + sway, y: w.y - s * 2.3 * f), control: CGPoint(x: w.x - s * 1.3, y: w.y - s * 0.3))
-        ctx.fill(p, with: .color(N1.c(0xff9a3a))); ctx.fill(ellipsePath(w.x, w.y - s * 0.55, s * 0.42, s * 0.7 * f), with: .color(N1.c(0xffe58a)))
+        ctx.fill(p, with: .color(N1.c(0xff9a3a))); ctx.fill(ellipsePath(w.x + sway * 0.3, w.y - s * 0.55, s * 0.42, s * 0.7 * f), with: .color(N1.c(0xffe58a)))
     }
     /// 장식: 0 딸기, 1 별사탕, 2 초콜릿
     private func deco(_ ctx: GraphicsContext, _ kind: Int, _ x: Double, _ y: Double, _ q: Double, _ sc: Double) {

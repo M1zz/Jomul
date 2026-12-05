@@ -97,6 +97,16 @@ final class Synth {
         }
     }
 
+    /// 오디오 세션의 종류가 바뀐 뒤(입김 놀이가 마이크를 켜고 끌 때): 돌고 있다고 나와도 멈춰 있을 수 있어 껐다가 켠다
+    func restart() {
+        guard source != nil else { return }
+        audioQ.async { [engine] in
+            if engine.isRunning { engine.stop() }
+            try? AVAudioSession.sharedInstance().setActive(true)
+            try? engine.start()
+        }
+    }
+
     // MARK: 소리 만들기
 
     private func add(_ v: Voice) {
@@ -108,6 +118,8 @@ final class Synth {
     private func tone(_ bus: Bus, _ wave: Wave, _ f: Double, delay: Double = 0, peak: Double, decay: Double, attack: Double = 0.004,
                       glideTo: Double? = nil, glide: Double = 0, vib: (hz: Double, depth: Double, decay: Double)? = nil) {
         guard peak > 0.0002, f > 0 else { return }
+        // 낮고 큰 소리가 스피커에서 마이크로 돌아가 입김으로 잘못 들리지 않게, 그동안은 입김 듣기를 잠깐 막는다
+        if peak >= 0.2, min(f, glideTo ?? f) < 260 { Breath.shared.hush(delay + attack + min(decay * 0.6, 1) + 0.06) }
         var v = Voice()
         v.kind = wave.rawValue
         v.age = -Int(delay * sr)
