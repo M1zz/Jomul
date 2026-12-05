@@ -20,10 +20,10 @@ final class FireworksPlay: ToyModel {
     private var away = [Double](repeating: 9, count: 8)                  // 땅의 폭죽이 떠난 뒤 지난 시간(다시 돋아난다)
     private static let needs = [0.9, 0.35, 1.2, 0.6, 1.5, 0.75, 1.05]
     private var nHouse: Int { clamp(Int(W / 180), 3, 7) }
-    private var hk: Double { min(W / Double(nHouse) * 0.36, 56) }
+    private var hk: Double { min(W / Double(nHouse) * 0.44, 62) }
     private var nPad: Int { big ? 5 : 3 }
     private var pk: Double { clamp(u * 0.075, 26, 42) }
-    private func pad(_ i: Int) -> CGPoint { CGPoint(x: W * (0.5 + (Double(i) - Double(nPad - 1) / 2) * (big ? 0.15 : 0.26)), y: H * 0.965) }
+    private func pad(_ i: Int) -> CGPoint { CGPoint(x: W * (0.5 + (Double(i) - Double(nPad - 1) / 2) * (big ? 0.135 : 0.26)), y: H * 0.965) }
 
     func tick(_ date: Date, _ size: CGSize) {
         W = Double(size.width); H = Double(size.height)
@@ -165,7 +165,7 @@ final class FireworksPlay: ToyModel {
         Qd.hill(ctx, W, H, y: H * 0.9, amp: u * 0.025, phase: 2.2, waves: 1.2, Qd.C(0x234a4c))
         // 언덕의 구경꾼: 터질 때마다 폴짝
         let ck = clamp(u * 0.085, 30, 46), jh = Qd.hop(min(1, cheerT / 0.5))
-        let seats: [Double] = big ? [0.06, 0.14, 0.22, 0.8, 0.88, 0.95] : [0.07, 0.93]
+        let seats: [Double] = big ? [0.035, 0.095, 0.155, 0.845, 0.905, 0.965] : [0.07, 0.93]
         for (j, sx) in seats.enumerated() {
             let x = W * sx, y = H * 0.93 + Double(j % 2) * 8
             ctx.thing(Self.crowd[j % Self.crowd.count], x, y - jh.up * ck * (0.35 + Double(j % 3) * 0.1), k: ck, t: T + Double(j), flip: sx < 0.5, sx: jh.sx, sy: jh.sy)
