@@ -27,7 +27,7 @@ final class GoodnightPlay: ToyModel {
     /// 집 i의 발밑 가운데(화면 비율)와 크기 배수: 좁은 화면과 아이패드는 언덕 두 줄, 가로 전화는 한 줄
     private func slot(_ i: Int) -> (x: Double, y: Double, s: Double) {
         let n = houses.count
-        if !twoRows { return ((Double(i) + 0.5) / Double(n), 0.83 + Double(i % 2) * 0.035, 1) }
+        if !twoRows { return (0.07 + 0.88 * (Double(i) + 0.5) / Double(n), 0.83 + Double(i % 2) * 0.035, 1) }
         let back = n / 2, front = n - back
         if i < back { return (0.5 + (Double(i) - Double(back - 1) / 2) * (big ? 0.33 : 0.47) - 0.01, 0.5 + Double(i % 2) * 0.025, 0.9) }
         let j = i - back
@@ -36,7 +36,7 @@ final class GoodnightPlay: ToyModel {
     /// 집 i의 가운데 x, 발밑 y, 벽 폭·높이, 창 네모
     private func geo(_ i: Int) -> (x: Double, base: Double, w: Double, h: Double, win: CGRect) {
         let sl = slot(i), n = Double(houses.count)
-        let cap = big ? 200.0 : (twoRows ? W * 0.385 : min(W / n * 0.72, H * 0.34))
+        let cap = big ? 200.0 : (twoRows ? W * 0.385 : min(W * 0.88 / n * 0.7, H * 0.34))
         let w = cap * sl.s, h = w * houses[i].tall, s = w * 0.54, x = W * sl.x, base = H * sl.y
         return (x, base, w, h, CGRect(x: x - s / 2, y: base - h + w * 0.1, width: s, height: s))
     }
