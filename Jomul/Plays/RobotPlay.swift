@@ -189,7 +189,7 @@ final class RobotPlay: ToyModel {
         ctx.fill(ellipsePath(W / 2, baseY - k * 2.9, k * 3.3, k * 3.5), with: .radialGradient(Gradient(colors: [.white.opacity(on ? 0.55 : 0.32), .white.opacity(0)]), center: CGPoint(x: W / 2, y: baseY - k * 2.9), startRadius: k, endRadius: k * 3.4))
         let side = wide || pad ? min(W / 2 - k * 2.2, q * 5.2) : W * 0.19          // 로봇 양옆 벽의 가운데까지 거리
         let lx = wide || pad ? W / 2 - k * 2.2 - side * 0.5 : W * 0.17, rx = W - lx
-        let top = wide ? H * 0.2 : H * (pad ? 0.2 : 0.215)
+        let top = wide ? H * 0.2 : H * (pad ? 0.17 : 0.14)
         // 왼쪽: 구멍판에 걸린 연장
         let bw = wide || pad ? min(side * 0.74, q * 3.6) : W * 0.27, bh = min(q * 3.9, fy - top - q * 0.9)
         let board = CGRect(x: lx - bw / 2, y: top, width: bw, height: bh)
@@ -232,7 +232,7 @@ final class RobotPlay: ToyModel {
             ctx.fill(Path(roundedRect: CGRect(x: tx - q * 0.22, y: ty - q * 0.7, width: q * 0.44, height: q * 0.26), cornerRadius: 5), with: .color(.mustard))
         }
         // 조립대(둥근 발판)
-        let py = baseY + k * 0.08, pw = k * 2.5
+        let py = baseY + k * 0.08, pw = min(k * 2.1, W * 0.44)
         ctx.fill(ellipsePath(W / 2, py + k * 0.3, pw * 1.06, k * 0.5), with: .color(.black.opacity(0.1)))
         ctx.fill(ellipsePath(W / 2, py + k * 0.2, pw, k * 0.46), with: .color(Color(hex: 0x7f8fa6)))
         ctx.fill(Path(CGRect(x: W / 2 - pw, y: py, width: pw * 2, height: k * 0.2)), with: .color(Color(hex: 0x7f8fa6)))
@@ -251,7 +251,7 @@ final class RobotPlay: ToyModel {
             let y = baseY - [4.2, 2.35, 0.75][s] * k
             for sg in [-1.0, 1.0] {
                 let hit = tapT[s] < 0.3 && tapSide[s] == sg, nud = sin(T * 2.6 + Double(s) * 0.9) * 3
-                Qe.chevron(ctx, W / 2 + sg * (c.dx + nud + (hit ? 5 : 0)), y, c.r * (hit ? 0.88 : 1), dir: sg, .white, o: on ? 0.45 : 0.95)
+                Qe.chevron(ctx, W / 2 + sg * (c.dx + nud + (hit ? 5 : 0)), y, c.r * (hit ? 0.88 : 1), dir: sg, .white, o: on ? 0.7 : 0.95)
             }
         }
         // 로봇: 깨어날 때 움츠렸다가 쭉 펴진다, 자는 동안엔 숨 쉰다
