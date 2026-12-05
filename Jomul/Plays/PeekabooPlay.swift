@@ -28,7 +28,7 @@ final class PeekabooPlay: ToyModel {
         let dt = clock.step(date); sparks.tick(dt); wiggle += dt
         if shown >= 0 { shown += dt; if shown > 2.0 { shown = -1; target = 0; closing = true } }
         if lead == nil { open += (target - open) * min(1, dt * (target > open ? 14 : 7)) }
-        if closing, open < 0.03 { closing = false; swapT = 0; swapped = false }
+        if closing, open < 0.03, lead == nil { closing = false; swapT = 0; swapped = false }
         if swapT >= 0 {
             swapT += dt
             if swapT > 0.4, !swapped {
