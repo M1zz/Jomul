@@ -3798,6 +3798,186 @@
           }
         }
       }
+    },
+    "조각 퍼즐": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chunky Puzzle"
+          }
+        }
+      }
+    },
+    "조각을 끌어 제자리에 딸깍 맞춰요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag each piece and click it into place."
+          }
+        }
+      }
+    },
+    "공구 놀이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tool Bench"
+          }
+        }
+      }
+    },
+    "톱질하고 나사를 돌려 새집을 지어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saw, screw and paint to build a birdhouse."
+          }
+        }
+      }
+    },
+    "끌고 다니는 오리": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull-Along Duck"
+          }
+        }
+      }
+    },
+    "고리를 끌면 오리 가족이 따라와요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull the ring and the duck family follows."
+          }
+        }
+      }
+    },
+    "전화 놀이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toy Telephone"
+          }
+        }
+      }
+    },
+    "동물 단추를 눌러 친구에게 전화해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press an animal button to call a friend."
+          }
+        }
+      }
+    },
+    "모래 놀이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sandbox"
+          }
+        }
+      }
+    },
+    "삽으로 모래를 파고 틀로 찍어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dig with the shovel and press sand molds."
+          }
+        }
+      }
+    },
+    "주차 타워": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parking Tower"
+          }
+        }
+      }
+    },
+    "손잡이를 돌려 차를 올리고 비탈길로 굴려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crank the lift up and roll the car down the ramp."
+          }
+        }
+      }
+    },
+    "얼굴 만들기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make a Face"
+          }
+        }
+      }
+    },
+    "눈, 코, 입을 끌어다 붙여요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag on eyes, a nose and a mouth."
+          }
+        }
+      }
+    },
+    "뽑기 기계": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capsule Machine"
+          }
+        }
+      }
+    },
+    "동전을 넣고 손잡이를 돌려 캡슐을 뽑아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop in a coin and turn the knob for a capsule."
+          }
+        }
+      }
+    },
+    "찰칵 사진기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snap Camera"
+          }
+        }
+      }
+    },
+    "동물이 움직일 때 찰칵 찍어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snap a photo while the animals are moving."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
