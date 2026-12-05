@@ -43,7 +43,7 @@ enum BayArt {
 
     private static func land(_ v: V, _ lay: VLayout) {
         VKit.outdoor(v, lay, sky: (0xbfe3f2, 0xf0f9fb), far: (0xcfe6ee, 0xb9dcd6), ground: (0xa9deec, 0x97d4e8, 0x86c9e2), seed: 3.1, farH: 0.55)
-        let g = v.at(v.st.dw * 0.5, max(lay.hz - 140, v.st.top + 44))
+        let g = v.at(v.st.dw * 0.44, max(lay.hz - 140, v.st.top + 44))
         g.fill(ellipsePath(0, 0, 32, 32), with: .color(vc(0xfff3c4, 0.5))); g.fill(ellipsePath(0, 0, 21, 21), with: .color(vc(0xf9dd7a)))
         VKit.clouds(v, [(lay.hz - 120, 28, 6), (lay.hz - 70, 18, 4)])
         // 물비늘
