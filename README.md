@@ -1,0 +1,15 @@
+# 조물조물 — iPhone · iPad 앱
+
+1. Mac에서 `Jomul.xcodeproj`를 Xcode 16 이상으로 엽니다.
+2. 왼쪽에서 **Jomul** 프로젝트 → TARGETS **Jomul** → **Signing & Capabilities**에서 Team을 본인 Apple ID로 고릅니다.
+   `Bundle Identifier`(`com.example.jomul`)는 본인 것으로 바꿔 주세요.
+3. 위쪽에서 시뮬레이터나 연결한 아이폰·아이패드를 고르고 ▶︎(⌘R)를 누릅니다.
+
+- 인터넷 없이 동작합니다. 화면·소리 모두 SwiftUI 네이티브입니다(소리는 `Jomul/Sound.swift`에서 합성). 예전 웹 버전은 `legacy-web/`에 보관.
+- 마을 그림에서 시작해 안으로 들어갑니다: 음악회(실로폰·기타·북·종), 작업실(저울·톱니·비탈길·물통·구슬판·딸깍 판), 성(식구들의 하루를 들여다보는 인형의 집), 연못, 텃밭, 목장, 젤리. 아이폰은 다이나믹 아일랜드를 감싼 나무 손잡이를, 아이패드는 위쪽 가운데 손잡이를 누르면 한 단계 밖으로 나옵니다. 세로·가로 모두 지원합니다.
+- 흔들 구슬판은 기기의 기울기 센서를 씁니다(시뮬레이터에서는 아래로만 굴러갑니다).
+- 햅틱은 아이폰에서만 느껴집니다(아이패드에는 진동 모터가 없습니다).
+- 동물 울음 녹음은 freesound.org의 CC0 음원입니다(`Jomul/Sounds/animal-sounds-CREDITS.txt`). 나머지 소리는 모두 합성입니다.
+- 확인용 환경 변수: `JOMUL_TOY`, `JOMUL_PLACE`, `JOMUL_LANDSCAPE=1`, `JOMUL_CASTLE=0…3`(때), `JOMUL_FARM=0…4`(동물), `JOMUL_FARM_GIFT=1`, `JOMUL_GARDEN=1`, `JOMUL_STAGE=0…3`(세상 단계), `JOMUL_XP`(경험), `JOMUL_ZOOM`(마을 줌), `JOMUL_TRIP=0…92`(여행지, `JOMUL_TOY=trip`과 함께), `JOMUL_TRIPS=1`(여행 지도 전부 열기), `JOMUL_HOME=0…8`(우리 집의 일, `JOMUL_TOY=home`과 함께), `JOMUL_VILLAGE=0…17`(모험 지도의 마을 안, `JOMUL_PLACE=travel`과 함께), `JOMUL_BAND=1`(합주 켠 채로), `JOMUL_FARM_EAT=1…3`(베어 문 먹이).
+- 세상은 놀수록 넓어집니다(목장 → 집 세 곳 → 마을 → 성). `World`(RootView.swift)가 단계와 경험을 기기에 저장하고, 제목을 4초 꾹 누르면 처음으로 돌아갑니다.
+- 글꼴 Jua는 SIL Open Font License입니다(`Jomul/Jua-OFL.txt`).

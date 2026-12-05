@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>조물조물 장난감 방</title>
+<style>
+@font-face{font-family:"Jua";src:url("Jua-Regular.ttf") format("truetype");font-display:block}
+/* 한 가지 세계: 짙은 펠트 판 위에 놓인 나무·젤리·황동·물. 화면은 선반(아래) + 쟁반(가운데) 하나뿐. */
+:root{
+  color-scheme: light;
+  --felt:#2f5f5b;
+  --felt-deep:#234a48;
+  --cream:#f5ead2;
+  --ink:#1c2e2e;
+  --mustard:#f0b440;
+  --coral:#ec6f57;
+  --sky:#7ec6de;
+  --wood:#c99a62;
+  --wood-deep:#8d6238;
+  --display:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --body:"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --tx-grain:none; --tx-wood:none; --tx-woodv:none;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{height:100%;margin:0}
+body{
+  background:var(--felt);color:var(--cream);font-family:var(--body);
+  display:flex;flex-direction:column;gap:10px;padding:12px 16px 14px;
+  overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;
+  position:relative;
+}
+/* 펠트 보풀 */
+body::before{content:"";position:absolute;inset:0;background-image:var(--tx-grain);background-size:220px;opacity:.5;mix-blend-mode:multiply;pointer-events:none}
+body::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 0%,transparent 55%,rgba(0,0,0,.28));pointer-events:none}
+header,main,nav{position:relative;z-index:1}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(22px,5vmin,30px);margin:0;letter-spacing:.02em;line-height:1;
+  text-shadow:0 2px 0 rgba(0,0,0,.25)}
+h1 span{display:inline-block}
+h1 span:nth-child(odd){color:var(--mustard);transform:translateY(-2px) rotate(-4deg)}
+h1 span:nth-child(even){transform:translateY(2px) rotate(3deg)}
+.tag{font-size:13px;opacity:.8;margin:4px 0 0}
+#mute{
+  font:inherit;font-family:var(--display);font-size:15px;color:var(--ink);cursor:pointer;
+  background:var(--cream);border:0;border-radius:999px;padding:9px 14px;
+  box-shadow:0 4px 0 #b9ab8b,0 6px 10px rgba(0,0,0,.3);transition:transform .08s,box-shadow .08s;
+}
+#mute:active{transform:translateY(3px);box-shadow:0 1px 0 #b9ab8b,0 2px 4px rgba(0,0,0,.3)}
+#mute[aria-pressed="true"]{background:#cfc5ae;color:#5b5646}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--mustard);outline-offset:3px}
+
+/* 쟁반 */
+main{flex:1;min-height:0;border-radius:26px;position:relative;overflow:hidden;
+  box-shadow:inset 0 6px 14px rgba(0,0,0,.45),inset 0 -2px 0 rgba(255,255,255,.12),0 0 0 6px var(--felt-deep)}
+.toy{position:absolute;inset:0;touch-action:none}
+.toy[hidden]{display:none!important}
+.toy canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.paper::after{content:"";position:absolute;inset:0;background-image:var(--tx-grain);background-size:200px;opacity:.35;mix-blend-mode:multiply;pointer-events:none}
+
+/* 젤리 */
+#jelly{background:linear-gradient(#f8efd9 0 78%,#ead9b6 78% 100%)}
+/* 연못 */
+#pond{background:radial-gradient(120% 100% at 30% 20%,#8fd3dc,#4fa6b8 55%,#2f7f95)}
+
+/* 나무 실로폰 */
+#wood{background:#f1e3c6;display:flex;align-items:center;justify-content:center;padding:5% 4%}
+.bars{position:relative;width:100%;height:100%;display:flex;align-items:center;gap:clamp(5px,1.6vmin,12px)}
+.bars::before,.bars::after{content:"";position:absolute;left:-2%;right:-2%;height:7px;border-radius:4px;z-index:0;
+  background:repeating-linear-gradient(115deg,#d9c8a4 0 4px,#b9a57c 4px 8px);box-shadow:0 2px 3px rgba(0,0,0,.25)}
+.bars::before{top:31%;transform:rotate(-2.2deg)}.bars::after{bottom:31%;transform:rotate(2.2deg)}
+.bar{
+  flex:1;min-width:0;height:var(--h);border:0;padding:0;position:relative;z-index:1;cursor:pointer;
+  border-radius:12px;background:var(--c);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.35),inset 0 -7px 0 rgba(0,0,0,.2),inset 3px 0 0 rgba(255,255,255,.12),0 7px 0 rgba(60,35,10,.35),0 12px 14px rgba(0,0,0,.25);
+  overflow:hidden;touch-action:none;
+}
+.bar::before{content:"";position:absolute;inset:0;background-image:var(--tx-woodv);background-size:260px 260px;background-position:var(--o) 0;opacity:.6;mix-blend-mode:multiply}
+.bar i{position:absolute;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#3a2a1a;box-shadow:inset 0 2px 2px #000,0 1px 0 rgba(255,255,255,.4)}
+.bar i:first-of-type{top:14%}.bar i:last-of-type{bottom:14%}
+
+/* 딸깍 판 */
+#click{background:var(--wood);padding:clamp(10px,2.5vmin,20px);display:grid;gap:clamp(8px,2vmin,14px);
+  grid-template:"sw sw" 1fr "pb dl" 1.15fr "bl sl" 1fr / 1fr 1fr}
+#click::before{content:"";position:absolute;inset:0;background-image:var(--tx-wood);background-size:520px 520px;opacity:.55;mix-blend-mode:multiply;pointer-events:none}
+@media (min-aspect-ratio:11/10){#click{grid-template:"sw sw bl" 1fr "pb dl sl" 1fr / 1fr 1fr 1fr}}
+.mod{position:relative;border-radius:16px;background:rgba(245,234,210,.92);display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vmin,28px);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -3px 0 rgba(0,0,0,.12),0 4px 8px rgba(40,20,0,.35);min-height:0;min-width:0}
+.mod::before,.mod::after{content:"";position:absolute;top:8px;width:8px;height:8px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#eee,#8a8a86 60%,#555);box-shadow:0 1px 1px rgba(0,0,0,.4)}
+.mod::before{left:8px}.mod::after{right:8px}
+.m-sw{grid-area:sw}.m-pb{grid-area:pb}.m-dl{grid-area:dl}.m-bl{grid-area:bl}.m-sl{grid-area:sl}
+
+.swu{display:flex;flex-direction:column;align-items:center;gap:8px}
+.lamp{width:clamp(18px,5vmin,26px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7a7468,#3d3a33);
+  box-shadow:inset 0 -2px 3px rgba(0,0,0,.5),0 0 0 3px #cbbf9f;transition:background .12s,box-shadow .12s}
+.lamp.on{background:radial-gradient(circle at 35% 30%,#fff,var(--l) 55%);box-shadow:0 0 0 3px #cbbf9f,0 0 18px 6px var(--l)}
+.sw{width:clamp(42px,11vmin,60px);height:clamp(60px,16vmin,88px);border:0;padding:6px;border-radius:14px;cursor:pointer;
+  background:#3b3a36;box-shadow:inset 0 3px 6px #000,0 2px 0 rgba(255,255,255,.6);perspective:160px}
+.sw i{display:block;width:100%;height:100%;border-radius:9px;transform:rotateX(24deg);transition:transform .07s;
+  background:linear-gradient(#fbf6ea,#d9cfb8 55%,#a79d86);box-shadow:0 0 0 1px rgba(0,0,0,.3)}
+.sw[aria-checked="true"] i{transform:rotateX(-24deg);background:linear-gradient(#a79d86,#d9cfb8 45%,#fbf6ea)}
+
+.dome{width:min(62%,150px);aspect-ratio:1;border:0;padding:0;border-radius:50%;cursor:pointer;position:relative;
+  background:radial-gradient(circle,#4a4741 62%,#2c2a26 64%);box-shadow:0 3px 0 rgba(255,255,255,.6),inset 0 4px 8px #000}
+.dome i{position:absolute;inset:11%;border-radius:50%;transition:transform .06s,box-shadow .06s;
+  background:radial-gradient(circle at 34% 28%,#ffb7a3,var(--coral) 45%,#b8432f);
+  box-shadow:0 9px 0 #8f3323,0 12px 12px rgba(0,0,0,.5),inset 0 -6px 10px rgba(0,0,0,.2);transform:translateY(-8px)}
+.dome.down i{transform:translateY(0);box-shadow:0 1px 0 #8f3323,0 2px 3px rgba(0,0,0,.5),inset 0 4px 10px rgba(0,0,0,.3)}
+
+.dial{width:min(70%,160px);aspect-ratio:1;position:relative;border-radius:50%;cursor:grab;touch-action:none}
+.dial b{position:absolute;left:50%;top:50%;width:9%;aspect-ratio:1;margin:-4.5%;border-radius:50%;background:#b5a887;
+  transform:rotate(var(--a)) translateY(-520%);transition:background .1s,box-shadow .1s}
+.dial b.on{background:var(--mustard);box-shadow:0 0 10px 3px var(--mustard)}
+.knob{position:absolute;inset:19%;border-radius:50%;transform:rotate(var(--r,0deg));transition:transform .05s;
+  background:repeating-conic-gradient(#d9a14a 0 6deg,#b9812f 6deg 12deg);
+  box-shadow:0 6px 0 #7a5320,0 10px 12px rgba(0,0,0,.45)}
+.knob::before{content:"";position:absolute;inset:9%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe2a6,#e0a74b 55%,#b17a2a)}
+.knob::after{content:"";position:absolute;left:50%;top:13%;width:10%;height:26%;margin-left:-5%;border-radius:6px;background:var(--ink)}
+
+.bell{width:min(54%,130px);aspect-ratio:1/.95;border:0;padding:0;background:none;cursor:pointer;position:relative;transform-origin:50% 0}
+.bell::before{content:"";position:absolute;left:50%;top:0;width:14%;aspect-ratio:1;margin-left:-7%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#c8962d)}
+.bell i{position:absolute;left:8%;right:8%;top:9%;bottom:16%;border-radius:50% 50% 14% 14% / 78% 78% 14% 14%;
+  background:linear-gradient(100deg,#b9831f,#ffe9a3 32%,#e6b541 52%,#a8741a 85%);
+  box-shadow:inset 0 -8px 0 rgba(0,0,0,.18),0 6px 8px rgba(0,0,0,.35)}
+.bell::after{content:"";position:absolute;left:50%;bottom:2%;width:18%;aspect-ratio:1;margin-left:-9%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#a8741a)}
+
+.slide{width:82%;height:44px;position:relative;touch-action:none;cursor:grab}
+.slide::before{content:"";position:absolute;left:0;right:0;top:50%;height:14px;margin-top:-7px;border-radius:7px;background:#3b3a36;box-shadow:inset 0 3px 5px #000,0 2px 0 rgba(255,255,255,.6)}
+.slide u{position:absolute;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#8a8370;left:calc(22px + (100% - 44px) * var(--i) / 7)}
+.bead{position:absolute;top:0;width:44px;height:44px;border-radius:50%;left:calc((100% - 44px) * var(--p,0));
+  background:radial-gradient(circle at 34% 28%,#c9ecf6,var(--sky) 45%,#3f8eaa);box-shadow:0 5px 0 #2b6a80,0 8px 8px rgba(0,0,0,.4)}
+
+/* 선반 */
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+nav button{
+  font-family:var(--display);font-size:clamp(13px,3.4vmin,16px);color:var(--ink);cursor:pointer;
+  border:0;border-radius:18px;padding:8px 4px 9px;background:var(--cream);position:relative;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  box-shadow:0 6px 0 #b3a480,0 9px 12px rgba(0,0,0,.35);transition:transform .08s,box-shadow .08s,background .15s;
+}
+nav button svg{width:clamp(30px,8vmin,40px);height:auto}
+nav button:active{transform:translateY(3px);box-shadow:0 3px 0 #b3a480,0 4px 6px rgba(0,0,0,.35)}
+nav button[aria-selected="true"]{background:var(--mustard);transform:translateY(5px);box-shadow:0 1px 0 #a87a1e,0 2px 4px rgba(0,0,0,.35)}
+.ring{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;border:3px solid #fff;pointer-events:none;z-index:5}
+@media (max-height:520px){.tag{display:none}body{gap:8px;padding-top:8px}}
+/* 가로로 눕힌 아이폰: 제목·선반을 왼쪽 기둥으로 세우고 쟁반이 높이를 다 쓴다 */
+@media (orientation:landscape) and (max-height:520px){
+  body{display:grid;grid-template:"head stage" auto "nav stage" minmax(0,1fr) / clamp(148px,21vw,184px) minmax(0,1fr);gap:10px 14px;padding:10px 12px 12px}
+  header{grid-area:head;flex-direction:column;align-items:stretch;gap:8px}
+  h1{text-align:center}
+  #mute{padding:7px 10px}
+  main{grid-area:stage}
+  nav{grid-area:nav;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;min-height:0;padding-bottom:6px}
+  nav button{justify-content:center;padding:4px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 aria-label="조물조물"><span>조</span><span>물</span><span>조</span><span>물</span></h1>
+    <p class="tag">점수도 정답도 없는 장난감 방</p>
+  </div>
+  <button id="mute" type="button" aria-pressed="false">소리 켜짐</button>
+</header>
+
+<main id="stage">
+  <section class="toy paper" id="jelly" aria-label="말랑 젤리. 누르고, 끌고, 던져 보세요."><canvas></canvas></section>
+
+  <section class="toy paper" id="wood" aria-label="통통 나무 실로폰" hidden><div class="bars" id="bars"></div></section>
+
+  <section class="toy" id="click" aria-label="딸깍 판" hidden>
+    <div class="mod m-sw">
+      <div class="swu"><span class="lamp" style="--l:#ff7a5c"></span><button class="sw" type="button" role="switch" aria-checked="false" aria-label="빨간 불 스위치"><i></i></button></div>
+      <div class="swu"><span class="lamp" style="--l:#ffcf4a"></span><button class="sw" type="button" role="switch" aria-checked="false" aria-label="노란 불 스위치"><i></i></button></div>
+      <div class="swu"><span class="lamp" style="--l:#6fd6ff"></span><button class="sw" type="button" role="switch" aria-checked="false" aria-label="파란 불 스위치"><i></i></button></div>
+    </div>
+    <div class="mod m-pb"><button class="dome" id="dome" type="button" aria-label="꾹 누르는 단추"><i></i></button></div>
+    <div class="mod m-dl"><div class="dial" id="dial" tabindex="0" role="slider" aria-label="드르륵 다이얼" aria-valuemin="0" aria-valuemax="11" aria-valuenow="0"><div class="knob"></div></div></div>
+    <div class="mod m-bl"><button class="bell" id="bell" type="button" aria-label="종"><i></i></button></div>
+    <div class="mod m-sl"><div class="slide" id="slide" tabindex="0" role="slider" aria-label="또르르 구슬" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><div class="bead"></div></div></div>
+  </section>
+
+  <section class="toy" id="pond" aria-label="퐁당 연못. 물을 톡톡 두드려 보세요." hidden><canvas></canvas></section>
+</main>
+
+<nav role="tablist" aria-label="장난감 고르기">
+  <button type="button" role="tab" data-toy="jelly" aria-selected="true">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="23" rx="15" ry="13" fill="#ec6f57"/><ellipse cx="14" cy="17" rx="5" ry="3" fill="#fff" opacity=".6" transform="rotate(-25 14 17)"/><circle cx="15" cy="25" r="2" fill="#1c2e2e"/><circle cx="25" cy="25" r="2" fill="#1c2e2e"/></svg>말랑 젤리</button>
+  <button type="button" role="tab" data-toy="wood" aria-selected="false">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="5" width="7" height="30" rx="3" fill="#d9694f"/><rect x="13" y="8" width="7" height="24" rx="3" fill="#e2a23a"/><rect x="22" y="11" width="7" height="18" rx="3" fill="#5c9c7c"/><rect x="31" y="14" width="6" height="12" rx="3" fill="#4d8fb0"/></svg>통통 나무</button>
+  <button type="button" role="tab" data-toy="click" aria-selected="false">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="8" width="13" height="24" rx="4" fill="#3b3a36"/><rect x="7.5" y="10.5" width="8" height="19" rx="3" fill="#f5ead2"/><circle cx="28" cy="20" r="9" fill="#e0a74b"/><rect x="26.8" y="12.5" width="2.4" height="7" rx="1.2" fill="#1c2e2e"/></svg>딸깍 판</button>
+  <button type="button" role="tab" data-toy="pond" aria-selected="false">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#4fa6b8"/><circle cx="20" cy="20" r="10" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/><circle cx="20" cy="20" r="4" fill="none" stroke="#fff" stroke-width="2"/></svg>퐁당 연못</button>
+</nav>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rnd = (a, b) => a + Math.random() * (b - a);
+const PENTA = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880];
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+/* ---------- 질감: 절차적으로 만든 보풀·나뭇결 ---------- */
+const svgUrl = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+const root = document.documentElement.style;
+root.setProperty('--tx-grain', svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 0 0 0 -.45'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`));
+root.setProperty('--tx-wood', svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='520' height='520'><filter id='w'><feTurbulence type='fractalNoise' baseFrequency='.006 .16' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .25 0 0 0 0 .12 0 0 0 0 0 2.2 0 0 0 -.8'/></filter><rect width='100%' height='100%' filter='url(#w)'/></svg>`));
+root.setProperty('--tx-woodv', svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='520' height='520'><filter id='w'><feTurbulence type='fractalNoise' baseFrequency='.16 .006' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .25 0 0 0 0 .12 0 0 0 0 0 2.2 0 0 0 -.8'/></filter><rect width='100%' height='100%' filter='url(#w)'/></svg>`));
+
+/* ---------- 소리: 전부 Web Audio 합성 ---------- */
+let ac, master, rev, noiseBuf, muted = false;
+function audio() {
+  if (!ac) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    ac = new AC();
+    master = ac.createGain(); master.gain.value = muted ? 0 : .85;
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    master.connect(comp); comp.connect(ac.destination);
+    // 작은 방 울림
+    const len = ac.sampleRate * 1.5 | 0, ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let p = 0; for (let i = 0; i < len; i++) { p = p * .55 + (Math.random() * 2 - 1) * .45; d[i] = p * Math.pow(1 - i / len, 3.2); } }
+    rev = ac.createConvolver(); rev.buffer = ir; const rg = ac.createGain(); rg.gain.value = .5; rev.connect(rg); rg.connect(master);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state === 'suspended') ac.resume().catch(() => {});
+  return ac;
+}
+function out(dry, wet) { const g = ac.createGain(); const d = ac.createGain(); d.gain.value = dry; g.connect(d); d.connect(master); if (wet) { const w = ac.createGain(); w.gain.value = wet; g.connect(w); w.connect(rev); } return g; }
+function tone(dest, type, f, t, peak, decay, attack = .004) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + attack + decay);
+  o.connect(g); g.connect(dest); o.start(t); o.stop(t + attack + decay + .05); return o;
+}
+function hiss(dest, t, peak, dur, type, freq, q = 1) {
+  const s = ac.createBufferSource(); s.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = ac.createGain(); g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random() * .8, dur + .02);
+}
+const S = {
+  wood(f, v = 1) { if (!audio()) return; const t = ac.currentTime, o = out(.9, .35), long = clamp(1.1 * 300 / f + .35, .45, 1.4);
+    tone(o, 'sine', f, t, .55 * v, long); tone(o, 'sine', f * 3.93, t, .16 * v, .16); tone(o, 'sine', f * 9.6, t, .05 * v, .05);
+    hiss(o, t, .35 * v, .018, 'bandpass', 1900, 1.2); },
+  boing(f, v = 1) { if (!audio()) return; const t = ac.currentTime, o = out(.9, .2);
+    const osc = tone(o, 'sine', f * 2.1, t, .5 * v, .42, .006); osc.frequency.exponentialRampToValueAtTime(f, t + .1);
+    const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 13; lg.gain.setValueAtTime(f * .09, t); lg.gain.exponentialRampToValueAtTime(.01, t + .4);
+    l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + .5);
+    tone(o, 'triangle', f * .5, t, .18 * v, .12); },
+  squish(v = 1) { if (!audio()) return; const t = ac.currentTime, o = out(.8, .1); hiss(o, t, .5 * v, .09, 'lowpass', 700, 3);
+    const osc = tone(o, 'sine', 160, t, .25 * v, .08); osc.frequency.exponentialRampToValueAtTime(90, t + .08); },
+  click(hi) { if (!audio()) return; const t = ac.currentTime, o = out(1, .12); hiss(o, t, .8, .012, 'highpass', hi ? 3200 : 2200);
+    const osc = tone(o, 'triangle', hi ? 260 : 170, t, .5, .045, .001); osc.frequency.exponentialRampToValueAtTime(hi ? 120 : 80, t + .04); },
+  tick(p = 0) { if (!audio()) return; const t = ac.currentTime, o = out(.9, .1); hiss(o, t, .5, .008, 'bandpass', 2600 + p * 180, 4);
+    tone(o, 'triangle', 900 + p * 70, t, .2, .025, .001); },
+  thock() { if (!audio()) return; const t = ac.currentTime, o = out(1, .15); const osc = tone(o, 'sine', 210, t, .7, .09, .002); osc.frequency.exponentialRampToValueAtTime(70, t + .08); hiss(o, t, .4, .02, 'lowpass', 1200); },
+  pop() { if (!audio()) return; const t = ac.currentTime, o = out(1, .25); const osc = tone(o, 'sine', 240, t, .6, .09, .002); osc.frequency.exponentialRampToValueAtTime(760, t + .05); },
+  bell(f = 1318) { if (!audio()) return; const t = ac.currentTime, o = out(.7, .6);
+    [[1, .4, 2.4], [2.76, .22, 1.5], [5.4, .12, .8], [8.93, .06, .35]].forEach(([m, g, d]) => tone(o, 'sine', f * m, t, g, d, .002));
+    hiss(o, t, .25, .01, 'highpass', 5000); },
+  glass(f, v = 1) { if (!audio()) return; const t = ac.currentTime, o = out(.7, .5); tone(o, 'sine', f, t, .3 * v, .7, .003); tone(o, 'sine', f * 2.01, t, .08 * v, .3, .003); },
+  drop(f, v = 1) { if (!audio()) return; const t = ac.currentTime, o = out(.6, .8);
+    const osc = tone(o, 'sine', f * .55, t, .5 * v, .28, .006); osc.frequency.exponentialRampToValueAtTime(f * 1.5, t + .07);
+    tone(o, 'sine', f * 2, t + .05, .08 * v, .5, .01); hiss(o, t, .12 * v, .03, 'bandpass', 1200, 2); },
+};
+
+/* ---------- 공통 ---------- */
+const stage = $('#stage');
+function fit(cv) { const d = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); return [c, w, h]; }
+const pos = (e, el) => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+function ring(el, x, y, color = '#fff') { const r = document.createElement('span'); r.className = 'ring'; r.style.left = x + 'px'; r.style.top = y + 'px'; r.style.borderColor = color; el.appendChild(r);
+  r.animate([{ transform: 'scale(.4)', opacity: .9 }, { transform: 'scale(3.2)', opacity: 0 }], { duration: 420, easing: 'ease-out' }).onfinish = () => r.remove(); }
+
+/* ---------- 1. 말랑 젤리 ---------- */
+const jelly = (() => {
+  const el = $('#jelly'), cv = $('canvas', el); let c, W = 0, H = 0, floor = 0, placed = false;
+  const defs = [['#ec6f57', '#ffb9a6', '#b9442f', 1.0, 0], ['#f0b440', '#ffe29a', '#b97f14', .78, 2], ['#7ec6de', '#d3f0f8', '#3d8aa6', .9, 1], ['#86c9a0', '#d2f0dc', '#4a8f68', .62, 4], ['#b79ad6', '#e6d8f5', '#7a5aa0', .7, 3]];
+  const blobs = defs.map(([base, light, dark, k, n]) => ({ base, light, dark, k, f: PENTA[n] * .75, x: 0, y: 0, vx: 0, vy: 0, r: 40, s: 0, sv: 0, wa: Math.PI / 2, blink: rnd(1, 4), last: 0, grab: null }));
+  const grabs = new Map();
+  let pW = 0, pH = 0;
+  function layout() { [c, W, H] = fit(cv); floor = H * .78 + H * .1; const u = clamp(Math.min(W, H) * .15, 34, 84);
+    blobs.forEach(b => b.r = u * b.k);
+    if (placed && W > 0 && pW > 0 && (W !== pW || H !== pH)) { const pf = pH * .88;
+      blobs.forEach(b => { b.x = clamp(b.x * W / pW, b.r, W - b.r); b.y = clamp(floor - (pf - b.y) * H / pH, b.r, floor - b.r); }); }
+    if (W > 0) { pW = W; pH = H; }
+    if (!placed && W > 0) { placed = true; const xs = [.2, .42, .62, .8, .31]; blobs.forEach((b, i) => { b.x = W * xs[i]; b.y = i === 4 ? floor - b.r * 3.2 : floor - b.r; }); } }
+  function hit(b, impact, ang) { b.wa = ang; b.sv += clamp(impact / 90, 0, 9); const now = performance.now();
+    if (impact > 150 && now - b.last > 90) { b.last = now; S.boing(b.f, clamp(impact / 1500, .12, 1)); if (impact > 600) buzz(6); } }
+  function step(dt) {
+    for (const b of blobs) {
+      if (b.grab) { b.vx = clamp((b.grab.x - b.x) * 22, -4200, 4200); b.vy = clamp((b.grab.y - b.y) * 22, -4200, 4200); }
+      else { b.vy += 2000 * dt; b.vx *= Math.pow(.6, dt); }
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.y + b.r > floor) { b.y = floor - b.r; if (b.vy > 0) { const i = b.vy; b.vy = i < 90 ? 0 : -i * .52; b.vx *= .9; if (!b.grab) hit(b, i, Math.PI / 2); } }
+      if (b.y - b.r < 0) { b.y = b.r; if (b.vy < 0) { hit(b, -b.vy, Math.PI / 2); b.vy *= -.5; } }
+      if (b.x - b.r < 0) { b.x = b.r; if (b.vx < 0) { hit(b, -b.vx, 0); b.vx *= -.6; } }
+      if (b.x + b.r > W) { b.x = W - b.r; if (b.vx > 0) { hit(b, b.vx, 0); b.vx *= -.6; } }
+      b.sv += (-300 * b.s - 7.5 * b.sv) * dt; b.s = clamp(b.s + b.sv * dt, -.45, .45);
+      b.blink -= dt; if (b.blink < -.13) b.blink = rnd(1.5, 5);
+    }
+    for (let i = 0; i < blobs.length; i++) for (let j = i + 1; j < blobs.length; j++) {
+      const a = blobs[i], b = blobs[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, o = a.r + b.r - d;
+      if (o <= 0) continue; const nx = dx / d, ny = dy / d, wa = a.grab ? 0 : b.grab ? 1 : .5;
+      a.x -= nx * o * wa; a.y -= ny * o * wa; b.x += nx * o * (1 - wa); b.y += ny * o * (1 - wa);
+      const rel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (rel >= 0) continue; const imp = -rel * .8, ang = Math.atan2(ny, nx);
+      if (!a.grab) { a.vx -= nx * imp * (b.grab ? 1.6 : 1); a.vy -= ny * imp * (b.grab ? 1.6 : 1); }
+      if (!b.grab) { b.vx += nx * imp * (a.grab ? 1.6 : 1); b.vy += ny * imp * (a.grab ? 1.6 : 1); }
+      if (-rel > 160) { hit(a, -rel * .7, ang); hit(b, -rel * .5, ang); }
+    }
+  }
+  function draw() {
+    c.clearRect(0, 0, W, H);
+    for (const b of blobs) { const h = clamp(1 - (floor - b.y - b.r) / (H * .6), .15, 1); c.fillStyle = `rgba(90,60,20,${.22 * h})`; c.beginPath(); c.ellipse(b.x, floor + 2, b.r * (.6 + .4 * h), b.r * .16 * h + 2, 0, 0, TAU); c.fill(); }
+    for (const b of blobs) {
+      const r = b.r, sp = Math.hypot(b.vx, b.vy), st = clamp(sp / 5200, 0, .28), va = Math.atan2(b.vy, b.vx);
+      c.save(); c.translate(b.x, b.y);
+      c.rotate(b.wa); c.scale(1 - b.s, 1 + b.s); c.rotate(-b.wa);
+      if (st > .01) { c.rotate(va); c.scale(1 + st, 1 - st * .7); c.rotate(-va); }
+      const g = c.createRadialGradient(-r * .3, -r * .38, r * .08, 0, 0, r); g.addColorStop(0, b.light); g.addColorStop(.55, b.base); g.addColorStop(1, b.dark);
+      c.globalAlpha = .94; c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.globalAlpha = 1;
+      c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = r * .05; c.beginPath(); c.arc(0, 0, r * .93, Math.PI * .15, Math.PI * .85); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.2)'; [[.45, .2, .09], [.2, .52, .06], [-.5, .3, .05]].forEach(([x, y, q]) => { c.beginPath(); c.arc(r * x, r * y, r * q, 0, TAU); c.fill(); });
+      c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(-r * .36, -r * .48, r * .27, r * .14, -.55, 0, TAU); c.fill();
+      c.beginPath(); c.arc(-r * .62, -r * .16, r * .06, 0, TAU); c.fill();
+      const ex = clamp(b.vx / 900, -1, 1) * r * .08, ey = clamp(b.vy / 900, -1, 1) * r * .06 + r * .08, shut = b.blink < 0 || Math.abs(b.s) > .25;
+      c.fillStyle = '#1c2e2e';
+      for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * r * .28 + ex, ey, r * .085, shut ? r * .02 : r * .11, 0, 0, TAU); c.fill(); }
+      if (!shut) { c.fillStyle = '#fff'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * .28 + ex - r * .03, ey - r * .04, r * .03, 0, TAU); c.fill(); } }
+      c.strokeStyle = '#1c2e2e'; c.lineWidth = r * .045; c.lineCap = 'round'; c.beginPath(); c.arc(ex, ey + r * .14, r * .1, .15 * Math.PI, .85 * Math.PI); c.stroke();
+      c.restore();
+    }
+  }
+  cv.addEventListener('pointerdown', e => { audio(); const [x, y] = pos(e, cv); let t = null;
+    for (const b of blobs) if (!b.grab && Math.hypot(x - b.x, y - b.y) < b.r * 1.15) t = b;
+    if (t) { t.grab = { x, y }; grabs.set(e.pointerId, t); t.wa = Math.atan2(y - t.y, x - t.x); t.sv += 5; S.squish(.8); buzz(8); try { cv.setPointerCapture(e.pointerId); } catch (_) {} }
+    else { // 바닥을 쿵: 가까운 젤리가 폴짝
+      S.thock(); for (const b of blobs) { const d = Math.hypot(x - b.x, y - b.y); if (d < W * .45 && !b.grab) { b.vy -= 900 * (1 - d / (W * .45)) + 200; b.vx += (b.x - x) * 1.5; } } } });
+  cv.addEventListener('pointermove', e => { const b = grabs.get(e.pointerId); if (b) { const [x, y] = pos(e, cv); b.grab.x = x; b.grab.y = y; } });
+  const up = e => { const b = grabs.get(e.pointerId); if (!b) return; grabs.delete(e.pointerId); b.grab = null; b.sv += 4; S.boing(b.f * 1.2, .5); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  return { layout, frame(dt) { if (!placed) layout(); step(dt * .5); step(dt * .5); draw(); } };
+})();
+
+/* ---------- 2. 통통 나무 ---------- */
+(() => {
+  const host = $('#bars'), cols = ['#d9694f', '#e2863f', '#e6b241', '#9db85a', '#5c9c7c', '#4f9aa8', '#4d7fb0', '#7a6aa8'];
+  cols.forEach((col, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'bar'; b.dataset.i = i;
+    b.style.cssText = `--c:${col};--h:${100 - i * 6}%;--o:${i * 67}px`; b.setAttribute('aria-label', `나무 막대 ${i + 1}`); b.innerHTML = '<i></i><i></i>'; host.appendChild(b); });
+  const bars = $$('.bar', host), last = new Map();
+  function play(b, e) { const i = +b.dataset.i; let v = 1; if (e) { const r = b.getBoundingClientRect(); v = 1 - Math.abs((e.clientY - r.top) / r.height - .5) * .9; const hr = host.getBoundingClientRect(); ring(host, e.clientX - hr.left, e.clientY - hr.top); }
+    S.wood(PENTA[i], clamp(v, .35, 1)); buzz(5);
+    b.animate([{ transform: 'translateY(0) scaleX(1)', filter: 'brightness(1)' }, { transform: 'translateY(7px) scaleX(.96)', filter: 'brightness(1.18)', offset: .18 }, { transform: 'translateY(-3px) scaleX(1.01)', offset: .5 }, { transform: 'translateY(0) scaleX(1)', filter: 'brightness(1)' }], { duration: 320, easing: 'ease-out' }); }
+  const at = e => { const t = document.elementFromPoint(e.clientX, e.clientY); return t && t.closest ? t.closest('.bar') : null; };
+  const wood = $('#wood');
+  wood.addEventListener('pointerdown', e => { audio(); const b = at(e); last.set(e.pointerId, b); if (b) play(b, e); try { e.target.releasePointerCapture(e.pointerId); } catch (_) {} });
+  wood.addEventListener('pointermove', e => { if (!last.has(e.pointerId)) return; const b = at(e); if (b !== last.get(e.pointerId)) { last.set(e.pointerId, b); if (b) play(b, e); } });
+  const end = e => last.delete(e.pointerId); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  bars.forEach(b => b.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); play(b); } }));
+  window.addEventListener('keydown', e => { if (!wood.hidden && e.key >= '1' && e.key <= '8') play(bars[+e.key - 1]); });
+})();
+
+/* ---------- 3. 딸깍 판 ---------- */
+(() => {
+  $$('.sw').forEach((sw, i) => sw.addEventListener('click', () => { const on = sw.getAttribute('aria-checked') !== 'true'; sw.setAttribute('aria-checked', on);
+    sw.previousElementSibling.classList.toggle('on', on); S.click(on); buzz(10); if (on) S.glass([523.25, 659.25, 783.99][i], .7);
+    if ($$('.sw[aria-checked="true"]').length === 3 && on) setTimeout(() => S.bell(1046.5), 140); }));
+
+  const dome = $('#dome'); let held = false;
+  const press = () => { if (held) return; held = true; dome.classList.add('down'); S.thock(); buzz(12); };
+  const rel = () => { if (!held) return; held = false; dome.classList.remove('down'); S.pop(); };
+  dome.addEventListener('pointerdown', e => { audio(); press(); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => dome.addEventListener(n, rel));
+  dome.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); press(); } }); dome.addEventListener('keyup', rel);
+
+  const dial = $('#dial'), knob = $('.knob', dial); let stepN = 0, turning = false;
+  for (let i = 0; i < 12; i++) { const d = document.createElement('b'); d.style.setProperty('--a', i * 30 + 'deg'); dial.insertBefore(d, knob); }
+  const dots = $$('b', dial);
+  function setDial(n, quiet) { n = ((n % 12) + 12) % 12; if (n === stepN && !quiet) return; stepN = n; knob.style.setProperty('--r', n * 30 + 'deg'); dots.forEach((d, i) => d.classList.toggle('on', i === n)); dial.setAttribute('aria-valuenow', n); if (!quiet) { S.tick(n); buzz(4); } }
+  setDial(0, true);
+  const dialAt = e => { const r = dial.getBoundingClientRect(), a = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI + 90; setDial(Math.round(a / 30)); };
+  dial.addEventListener('pointerdown', e => { audio(); turning = true; try { dial.setPointerCapture(e.pointerId); } catch (_) {} dialAt(e); });
+  dial.addEventListener('pointermove', e => turning && dialAt(e)); ['pointerup', 'pointercancel'].forEach(n => dial.addEventListener(n, () => turning = false));
+  dial.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowUp') setDial(stepN + 1); if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') setDial(stepN - 1); });
+
+  const bell = $('#bell'); const ding = () => { S.bell(); buzz(8); bell.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(16deg)' }, { transform: 'rotate(-12deg)' }, { transform: 'rotate(7deg)' }, { transform: 'rotate(-3deg)' }, { transform: 'rotate(0)' }], { duration: 900, easing: 'ease-out' }); };
+  bell.addEventListener('pointerdown', () => { audio(); ding(); }); bell.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); ding(); } });
+
+  const sl = $('#slide'), bead = $('.bead', sl); let idx = 0, sliding = false;
+  for (let i = 0; i < 8; i++) { const u = document.createElement('u'); u.style.setProperty('--i', i); sl.insertBefore(u, bead); }
+  function setIdx(n) { n = clamp(n, 0, 7); if (n === idx) return; idx = n; sl.setAttribute('aria-valuenow', n); S.tick(n); S.glass(PENTA[n] * 2, .6); buzz(4); }
+  const slideAt = e => { const r = sl.getBoundingClientRect(), p = clamp((e.clientX - r.left - 22) / (r.width - 44), 0, 1); bead.style.setProperty('--p', p); setIdx(Math.round(p * 7)); };
+  sl.addEventListener('pointerdown', e => { audio(); sliding = true; try { sl.setPointerCapture(e.pointerId); } catch (_) {} slideAt(e); });
+  sl.addEventListener('pointermove', e => sliding && slideAt(e));
+  ['pointerup', 'pointercancel'].forEach(n => sl.addEventListener(n, () => { sliding = false; bead.style.setProperty('--p', idx / 7); }));
+  sl.addEventListener('keydown', e => { let n = idx; if (e.key === 'ArrowRight') n++; if (e.key === 'ArrowLeft') n--; setIdx(n); bead.style.setProperty('--p', idx / 7); });
+})();
+
+/* ---------- 4. 퐁당 연못 ---------- */
+const pond = (() => {
+  const el = $('#pond'), cv = $('canvas', el); let c, W = 0, H = 0, T = 0, ready = false;
+  const ripples = [], pads = [], fish = [], trail = new Map();
+  let pW = 0, pH = 0;
+  function layout() { [c, W, H] = fit(cv);
+    if (ready && W > 0 && pW > 0 && (W !== pW || H !== pH)) { const kx = W / pW, ky = H / pH; for (const o of [...pads, ...fish, ...ripples]) { o.x *= kx; o.y *= ky; } }
+    if (W > 0) { pW = W; pH = H; }
+    if (!ready && W > 0) { ready = true;
+    [[.2, .3, 1], [.72, .22, .8], [.82, .7, 1.1], [.3, .78, .7]].forEach(([x, y, k], i) => pads.push({ x: W * x, y: H * y, vx: 0, vy: 0, k, rot: i * 1.7, vr: 0, ph: i }));
+    ['#f08a4b', '#f6d15a', '#f3f0e6'].forEach((col, i) => fish.push({ x: W * (.3 + i * .2), y: H * (.4 + i * .1), a: i * 2, sp: 30, col, ph: i * 2 })); } }
+  function plink(x, y, v = 1) { ripples.push({ x, y, t: 0, v }); const n = clamp(Math.floor(x / W * PENTA.length), 0, PENTA.length - 1); S.drop(PENTA[n], v * (1 - .3 * y / H));
+    const u = Math.min(W, H);
+    for (const p of pads) { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) + 20; if (d < u * .6) { const f = 5200 * v / d; p.vx += dx / d * f; p.vy += dy / d * f; p.vr += rnd(-1.5, 1.5) * v; } }
+    for (const f of fish) { const dx = f.x - x, dy = f.y - y; if (Math.hypot(dx, dy) < u * .4) { f.a = Math.atan2(dy, dx); f.sp = 260; } } }
+  function frame(dt) {
+    if (!ready) layout(); T += dt; c.clearRect(0, 0, W, H); const u = Math.min(W, H), pr = u * .11;
+    // 물결 빛
+    c.strokeStyle = 'rgba(255,255,255,.1)'; c.lineWidth = 2; c.lineCap = 'round';
+    for (let i = 0; i < 7; i++) { const y = H * (i + .5) / 7, x0 = (i * 97 + T * 12) % (W + 160) - 80; c.beginPath(); c.moveTo(x0, y + Math.sin(T + i) * 4); c.quadraticCurveTo(x0 + 35, y - 8, x0 + 70, y + Math.sin(T + i + 1) * 4); c.stroke(); }
+    // 물고기
+    for (const f of fish) { f.a += Math.sin(T * .6 + f.ph) * .5 * dt; f.sp += (34 - f.sp) * 1.6 * dt;
+      const m = 40; if (f.x < m) f.a += (0 - Math.sin(f.a) * 0 + (Math.cos(f.a) < 0 ? 3 : 0)) * dt; if (f.x > W - m && Math.cos(f.a) > 0) f.a += 3 * dt; if (f.y < m && Math.sin(f.a) < 0) f.a += 3 * dt; if (f.y > H - m && Math.sin(f.a) > 0) f.a += 3 * dt;
+      f.x = clamp(f.x + Math.cos(f.a) * f.sp * dt, 8, W - 8); f.y = clamp(f.y + Math.sin(f.a) * f.sp * dt, 8, H - 8);
+      const L = u * .05, wag = Math.sin(T * (5 + f.sp * .05) + f.ph) * .5;
+      c.save(); c.translate(f.x, f.y); c.rotate(f.a); c.globalAlpha = .75;
+      c.fillStyle = 'rgba(20,60,80,.25)'; c.beginPath(); c.ellipse(4, 8, L, L * .4, 0, 0, TAU); c.fill();
+      c.fillStyle = f.col; c.beginPath(); c.ellipse(0, 0, L, L * .42, 0, 0, TAU); c.fill();
+      c.save(); c.translate(-L * .9, 0); c.rotate(wag); c.beginPath(); c.moveTo(0, 0); c.lineTo(-L * .8, -L * .45); c.lineTo(-L * .8, L * .45); c.closePath(); c.fill(); c.restore();
+      c.restore(); }
+    // 연잎
+    for (const p of pads) { p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; const d = Math.pow(.25, dt); p.vx *= d; p.vy *= d; p.vr *= d; const r = pr * p.k;
+      if (p.x < r) { p.x = r; p.vx = Math.abs(p.vx) * .5; } if (p.x > W - r) { p.x = W - r; p.vx = -Math.abs(p.vx) * .5; } if (p.y < r) { p.y = r; p.vy = Math.abs(p.vy) * .5; } if (p.y > H - r) { p.y = H - r; p.vy = -Math.abs(p.vy) * .5; }
+      const bob = 1 + Math.sin(T * 1.3 + p.ph) * .02;
+      c.save(); c.translate(p.x, p.y); c.rotate(p.rot + Math.sin(T * .5 + p.ph) * .06); c.scale(bob, bob);
+      c.fillStyle = 'rgba(15,60,75,.3)'; c.beginPath(); c.arc(5, 8, r, .25, TAU - .25); c.lineTo(5, 8); c.fill();
+      const g = c.createRadialGradient(-r * .3, -r * .3, r * .1, 0, 0, r); g.addColorStop(0, '#a6d98a'); g.addColorStop(1, '#4f9a5c');
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, .25, TAU - .25); c.lineTo(0, 0); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 1.5; for (let i = 1; i < 7; i++) { const a = .25 + (TAU - .5) * i / 7; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * r * .85, Math.sin(a) * r * .85); c.stroke(); }
+      c.restore(); }
+    // 파문
+    for (let i = ripples.length - 1; i >= 0; i--) { const r = ripples[i]; r.t += dt; if (r.t > 2.2) { ripples.splice(i, 1); continue; }
+      for (let k = 0; k < 3; k++) { const rad = r.t * u * .32 - k * u * .045; if (rad <= 0) continue; const a = clamp(1 - r.t / 2.2, 0, 1) * (1 - k * .28) * r.v;
+        c.lineWidth = 3.5 - k; c.strokeStyle = `rgba(20,70,90,${a * .25})`; c.beginPath(); c.ellipse(r.x, r.y + 3, rad, rad * .96, 0, 0, TAU); c.stroke();
+        c.strokeStyle = `rgba(255,255,255,${a * .8})`; c.beginPath(); c.ellipse(r.x, r.y, rad, rad * .96, 0, 0, TAU); c.stroke(); } }
+  }
+  cv.addEventListener('pointerdown', e => { audio(); const [x, y] = pos(e, cv); trail.set(e.pointerId, [x, y]); plink(x, y, 1); buzz(6); try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+  cv.addEventListener('pointermove', e => { const p = trail.get(e.pointerId); if (!p) return; const [x, y] = pos(e, cv); if (Math.hypot(x - p[0], y - p[1]) > 48) { trail.set(e.pointerId, [x, y]); plink(x, y, .55); } });
+  const up = e => trail.delete(e.pointerId); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  return { layout, frame };
+})();
+
+/* ---------- 선반 · 소리 버튼 · 루프 ---------- */
+const toys = { jelly, pond }; let active = 'jelly';
+function show(name, quiet) { if (!$('#' + name)) name = 'jelly'; active = name;
+  $$('.toy').forEach(t => t.hidden = t.id !== name); $$('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.toy === name));
+  toys[name] && toys[name].layout(); if (!quiet) S.wood(196, .6);
+  try { localStorage.setItem('jomul-toy', name); } catch (e) {} }
+$$('nav button').forEach(b => b.addEventListener('click', () => { audio(); show(b.dataset.toy); }));
+const mute = $('#mute');
+mute.addEventListener('click', () => { muted = !muted; mute.setAttribute('aria-pressed', muted); mute.textContent = muted ? '소리 꺼짐' : '소리 켜짐'; audio(); if (master) master.gain.value = muted ? 0 : .85; if (!muted) S.pop(); });
+new ResizeObserver(() => toys[active] && toys[active].layout()).observe(stage);
+document.addEventListener('contextmenu', e => e.preventDefault());
+let saved = null; try { saved = localStorage.getItem('jomul-toy'); } catch (e) {}
+show(saved || 'jelly', true);
+let prev = performance.now();
+(function loop(now) { const dt = Math.min((now - prev) / 1000, 1 / 30); prev = now; const t = toys[active]; if (t) t.frame(dt); requestAnimationFrame(loop); })(prev);
+})();
+</script>
+</body>
+</html>

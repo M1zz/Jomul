@@ -1,0 +1,1746 @@
+{
+  "sourceLanguage" : "ko",
+  "strings" : {
+    "가을 들판" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autumn field"
+          }
+        }
+      }
+    },
+    "개구리 연못" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frog pond"
+          }
+        }
+      }
+    },
+    "개울가" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By the stream"
+          }
+        }
+      }
+    },
+    "거북이 길" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turtle trail"
+          }
+        }
+      }
+    },
+    "거북이 바다" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turtle sea"
+          }
+        }
+      }
+    },
+    "거북이 해변" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turtle beach"
+          }
+        }
+      }
+    },
+    "겨울 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winter village"
+          }
+        }
+      }
+    },
+    "골목길" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alley"
+          }
+        }
+      }
+    },
+    "곰의 숲" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bear forest"
+          }
+        }
+      }
+    },
+    "공룡 둥지" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinosaur nest"
+          }
+        }
+      }
+    },
+    "공룡 들판" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinosaur field"
+          }
+        }
+      }
+    },
+    "공룡 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinosaur village"
+          }
+        }
+      }
+    },
+    "공룡 숲" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinosaur forest"
+          }
+        }
+      }
+    },
+    "공룡의 밤" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinosaur night"
+          }
+        }
+      }
+    },
+    "공항 옆" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By the airport"
+          }
+        }
+      }
+    },
+    "과수원" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orchard"
+          }
+        }
+      }
+    },
+    "과자 나라" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Candy land"
+          }
+        }
+      }
+    },
+    "과자 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sweets village"
+          }
+        }
+      }
+    },
+    "기우뚱 저울" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippy Scale"
+          }
+        }
+      }
+    },
+    "기우뚱 저울. 물건을 접시에 올려 무게를 견주어 보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippy scale. Put things on the pans to compare their weight."
+          }
+        }
+      }
+    },
+    "기차역" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Train station"
+          }
+        }
+      }
+    },
+    "깊은 바다" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deep sea"
+          }
+        }
+      }
+    },
+    "깊은 숲 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deep forest village"
+          }
+        }
+      }
+    },
+    "꺼짐" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "꼬마 유령 숲" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Little ghost forest"
+          }
+        }
+      }
+    },
+    "꽃집 앞" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flower shop"
+          }
+        }
+      }
+    },
+    "꾹 누르는 단추" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push button"
+          }
+        }
+      }
+    },
+    "꿀벌 꽃밭" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bee meadow"
+          }
+        }
+      }
+    },
+    "나무 막대 %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wooden bar %lld"
+          }
+        }
+      }
+    },
+    "냠냠 목장" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yummy Farm"
+          }
+        }
+      }
+    },
+    "냠냠 목장. 동물을 쓰다듬고 먹이를 주세요. 옆으로 쓸면 다른 동물이 나와요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farm. Pet the animal and feed it. Swipe sideways to meet another animal."
+          }
+        }
+      }
+    },
+    "노란 불 스위치" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yellow light switch"
+          }
+        }
+      }
+    },
+    "노을 섬" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunset island"
+          }
+        }
+      }
+    },
+    "놀이터" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playground"
+          }
+        }
+      }
+    },
+    "눈 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snow village"
+          }
+        }
+      }
+    },
+    "눈 오는 숲" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snowy forest"
+          }
+        }
+      }
+    },
+    "눈사람 언덕" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snowman hill"
+          }
+        }
+      }
+    },
+    "다람쥐 나무" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squirrel tree"
+          }
+        }
+      }
+    },
+    "달나라" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the moon"
+          }
+        }
+      }
+    },
+    "달빛 오두막" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonlit cabin"
+          }
+        }
+      }
+    },
+    "달콤한 밤" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sweet night"
+          }
+        }
+      }
+    },
+    "달팽이 길" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snail trail"
+          }
+        }
+      }
+    },
+    "데굴 비탈길" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rolling Ramp"
+          }
+        }
+      }
+    },
+    "데굴 비탈길. 공을 비탈에 올려 굴려 보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rolling ramp. Put a ball on the slope and let it roll."
+          }
+        }
+      }
+    },
+    "도넛 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donut village"
+          }
+        }
+      }
+    },
+    "동동 물통" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Float Tub"
+          }
+        }
+      }
+    },
+    "동동 물통. 물건을 물에 넣어 뜨는지 가라앉는지 보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Float tub. Drop things in the water to see if they float or sink."
+          }
+        }
+      }
+    },
+    "둥둥 북" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boom Drum"
+          }
+        }
+      }
+    },
+    "둥둥 북. 북과 심벌을 두드려 보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drums. Tap the drums and the cymbal."
+          }
+        }
+      }
+    },
+    "드르륵 다이얼" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ratchet dial"
+          }
+        }
+      }
+    },
+    "등대 바다" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighthouse sea"
+          }
+        }
+      }
+    },
+    "등불 축제" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lantern festival"
+          }
+        }
+      }
+    },
+    "딩동 종" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ding-Dong Bells"
+          }
+        }
+      }
+    },
+    "딩동 종. 종을 쳐 보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bells. Ring the bells."
+          }
+        }
+      }
+    },
+    "딸깍 판" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click Board"
+          }
+        }
+      }
+    },
+    "또르르 구슬" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sliding bead"
+          }
+        }
+      }
+    },
+    "띠링 기타" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twang Guitar"
+          }
+        }
+      }
+    },
+    "띠링 기타. 줄을 튕겨 보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guitar. Pluck the strings."
+          }
+        }
+      }
+    },
+    "로봇 공장" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Robot factory"
+          }
+        }
+      }
+    },
+    "로봇 놀이터" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Robot playground"
+          }
+        }
+      }
+    },
+    "로봇 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Robot village"
+          }
+        }
+      }
+    },
+    "로봇의 밤" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Robot night"
+          }
+        }
+      }
+    },
+    "로켓 놀이터" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rocket playground"
+          }
+        }
+      }
+    },
+    "로켓 발사대" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rocket launch pad"
+          }
+        }
+      }
+    },
+    "말랑 젤리" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squishy Jelly"
+          }
+        }
+      }
+    },
+    "말랑 젤리. 누르고, 끌고, 던져 보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squishy jelly. Press, drag, and toss them."
+          }
+        }
+      }
+    },
+    "모래 언덕" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sand dunes"
+          }
+        }
+      }
+    },
+    "모래사장" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sandy beach"
+          }
+        }
+      }
+    },
+    "문어 동굴" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Octopus cave"
+          }
+        }
+      }
+    },
+    "물건을 누르거나 옮겨 보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap or move the things."
+          }
+        }
+      }
+    },
+    "바닷가 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seaside village"
+          }
+        }
+      }
+    },
+    "바닷속" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under the sea"
+          }
+        }
+      }
+    },
+    "바닷속 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undersea village"
+          }
+        }
+      }
+    },
+    "바람 언덕" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windy hill"
+          }
+        }
+      }
+    },
+    "발명가의 방" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inventor's room"
+          }
+        }
+      }
+    },
+    "버섯 숲" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mushroom forest"
+          }
+        }
+      }
+    },
+    "버스 정류장" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bus stop"
+          }
+        }
+      }
+    },
+    "별 보는 언덕" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stargazing hill"
+          }
+        }
+      }
+    },
+    "별나라 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Star village"
+          }
+        }
+      }
+    },
+    "별똥별 밤" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shooting star night"
+          }
+        }
+      }
+    },
+    "별밤 산장" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starry cabin"
+          }
+        }
+      }
+    },
+    "별자리" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Constellations"
+          }
+        }
+      }
+    },
+    "병아리 마당" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chick yard"
+          }
+        }
+      }
+    },
+    "보물 섬" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treasure island"
+          }
+        }
+      }
+    },
+    "부엉이 숲" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Owl forest"
+          }
+        }
+      }
+    },
+    "붉은 별" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red planet"
+          }
+        }
+      }
+    },
+    "비 오는 날" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rainy day"
+          }
+        }
+      }
+    },
+    "빙글 톱니" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spin Gears"
+          }
+        }
+      }
+    },
+    "빙글 톱니. 톱니를 돌려 보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gears. Turn a gear and watch the others."
+          }
+        }
+      }
+    },
+    "빨간 불 스위치" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red light switch"
+          }
+        }
+      }
+    },
+    "빵집" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bakery"
+          }
+        }
+      }
+    },
+    "사막 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desert village"
+          }
+        }
+      }
+    },
+    "사막 캠프" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desert camp"
+          }
+        }
+      }
+    },
+    "사막의 밤" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desert night"
+          }
+        }
+      }
+    },
+    "사슴 숲" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deer forest"
+          }
+        }
+      }
+    },
+    "산호 정원" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coral garden"
+          }
+        }
+      }
+    },
+    "생일 잔치" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Birthday party"
+          }
+        }
+      }
+    },
+    "선물 가게" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gift shop"
+          }
+        }
+      }
+    },
+    "선물 오는 밤" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night of gifts"
+          }
+        }
+      }
+    },
+    "선인장 사막" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cactus desert"
+          }
+        }
+      }
+    },
+    "섬 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Island village"
+          }
+        }
+      }
+    },
+    "섬의 밤" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Island night"
+          }
+        }
+      }
+    },
+    "성" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Castle"
+          }
+        }
+      }
+    },
+    "성. 해를 눌러 아침, 낮, 저녁, 밤을 바꾸고 식구들이 사는 모습을 들여다보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Castle. Tap the sun to move through morning, day, evening, and night, and peek at the family's day."
+          }
+        }
+      }
+    },
+    "소리 꺼짐" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sound off"
+          }
+        }
+      }
+    },
+    "소리 켜짐" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sound on"
+          }
+        }
+      }
+    },
+    "숲 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forest village"
+          }
+        }
+      }
+    },
+    "숲속 아침" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forest morning"
+          }
+        }
+      }
+    },
+    "시계탑" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clock tower"
+          }
+        }
+      }
+    },
+    "시골 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Country village"
+          }
+        }
+      }
+    },
+    "시골 저녁" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Country evening"
+          }
+        }
+      }
+    },
+    "시내 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Town village"
+          }
+        }
+      }
+    },
+    "시장" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Market"
+          }
+        }
+      }
+    },
+    "썰매 언덕" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sled hill"
+          }
+        }
+      }
+    },
+    "아기 공룡" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baby dinosaur"
+          }
+        }
+      }
+    },
+    "아이스크림 언덕" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ice cream hill"
+          }
+        }
+      }
+    },
+    "야자수 섬" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palm island"
+          }
+        }
+      }
+    },
+    "양 떼 언덕" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sheep hill"
+          }
+        }
+      }
+    },
+    "얼음 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ice village"
+          }
+        }
+      }
+    },
+    "얼음 별" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ice planet"
+          }
+        }
+      }
+    },
+    "얼음 호수" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ice lake"
+          }
+        }
+      }
+    },
+    "여행" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travel"
+          }
+        }
+      }
+    },
+    "열기구 하늘" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balloon sky"
+          }
+        }
+      }
+    },
+    "오아시스" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oasis"
+          }
+        }
+      }
+    },
+    "왕국 지도로" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to the kingdom map"
+          }
+        }
+      }
+    },
+    "외계 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alien village"
+          }
+        }
+      }
+    },
+    "외계 정원" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alien garden"
+          }
+        }
+      }
+    },
+    "우리 동네" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Our neighborhood"
+          }
+        }
+      }
+    },
+    "우리 집" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My home"
+          }
+        }
+      }
+    },
+    "우리 집. 이 닦기, 세수, 옷 입기 같은 하루 일을 아기 곰과 함께 해요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My home. Brush teeth, wash up, get dressed and more with the little bear."
+          }
+        }
+      }
+    },
+    "우주 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space village"
+          }
+        }
+      }
+    },
+    "우주 정거장" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space station"
+          }
+        }
+      }
+    },
+    "유령 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghost village"
+          }
+        }
+      }
+    },
+    "음악회" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concert"
+          }
+        }
+      }
+    },
+    "자동차 길" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Car road"
+          }
+        }
+      }
+    },
+    "작업실" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workshop"
+          }
+        }
+      }
+    },
+    "잠수함 길" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submarine route"
+          }
+        }
+      }
+    },
+    "장난감 고르기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a toy"
+          }
+        }
+      }
+    },
+    "저녁 동네" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evening town"
+          }
+        }
+      }
+    },
+    "조개 해변" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shell beach"
+          }
+        }
+      }
+    },
+    "조물조물" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jomul Jomul"
+          }
+        }
+      }
+    },
+    "종" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bell"
+          }
+        }
+      }
+    },
+    "캠핑장" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campsite"
+          }
+        }
+      }
+    },
+    "켜짐" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "텃밭" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garden"
+          }
+        }
+      }
+    },
+    "텃밭. 씨앗을 심고 물을 주어 꽃을 피워 보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garden. Plant a seed and water it to grow a flower."
+          }
+        }
+      }
+    },
+    "통통 나무" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap-Tap Wood"
+          }
+        }
+      }
+    },
+    "통통 나무 실로폰" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wooden xylophone"
+          }
+        }
+      }
+    },
+    "파란 불 스위치" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue light switch"
+          }
+        }
+      }
+    },
+    "펭귄 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penguin village"
+          }
+        }
+      }
+    },
+    "퐁당 연못" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plop Pond"
+          }
+        }
+      }
+    },
+    "퐁당 연못. 물을 톡톡 두드려 보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plop pond. Tap the water."
+          }
+        }
+      }
+    },
+    "풍차 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windmill village"
+          }
+        }
+      }
+    },
+    "하늘 마을" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sky village"
+          }
+        }
+      }
+    },
+    "함께 연주하기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play along with the band"
+          }
+        }
+      }
+    },
+    "합주 멈추기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop the band"
+          }
+        }
+      }
+    },
+    "항구" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harbor"
+          }
+        }
+      }
+    },
+    "해와 달" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sun and moon"
+          }
+        }
+      }
+    },
+    "해파리 바다" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jellyfish sea"
+          }
+        }
+      }
+    },
+    "호박 밭" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pumpkin patch"
+          }
+        }
+      }
+    },
+    "화산 아래" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under the volcano"
+          }
+        }
+      }
+    },
+    "흔들 구슬판" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilt Tray"
+          }
+        }
+      }
+    },
+    "흔들 구슬판. 기기를 기울여 구슬을 굴려 보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilt tray. Tilt the device to roll the marbles."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

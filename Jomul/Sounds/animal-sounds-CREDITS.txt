@@ -1,0 +1,9 @@
+Animal recordings in this folder are from freesound.org and are released under
+Creative Commons 0 (CC0 1.0, public-domain dedication). Attribution is not required;
+sources are listed for the record. Each clip was trimmed, faded and normalised.
+
+animal-goat.m4a   "Single Goat Bleating 2x" by Kinoton           https://freesound.org/people/Kinoton/sounds/581240/
+animal-horse.m4a  "Renill de cavall / Horse Neigh" by Salsero_classic  https://freesound.org/people/Salsero_classic/sounds/826753/
+animal-pig.m4a    "Pig - Multiple Snorts 4" by JarredGibb         https://freesound.org/people/JarredGibb/sounds/233181/
+animal-cow.m4a    "Cow - Moo 5" by JarredGibb                     https://freesound.org/people/JarredGibb/sounds/233134/
+animal-cat.m4a    "cat meow" by tuberatanka                       https://freesound.org/people/tuberatanka/sounds/110011/
