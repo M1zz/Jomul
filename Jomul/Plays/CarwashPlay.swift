@@ -15,17 +15,17 @@ final class CarwashPlay: ToyModel {
     private var spin = 0.0, rollA = 0.0, dialA = 0.0, tickAcc = 0.0, hissT = 0.0, blast = 0.0, pull = 0.0, cam = 0.0, hornT = 9.0
 
     private var wide: Bool { W > H * 1.1 }
-    private var L: Double { min(W * 0.6, H * (wide ? 0.4 : 0.3), 300) }   // 차 길이
-    private var ty: Double { H * (wide ? 0.63 : 0.55) }                   // 띠 높이
+    private var L: Double { min(W * 0.6, H * (wide ? 0.46 : 0.3), Qe.pad(W, H) ? 380 : 300) }   // 차 길이
+    private var ty: Double { H * (wide ? 0.61 : 0.55) }                   // 띠 높이
     private var gap: Double { L * 1.75 }                                  // 칸 사이
     private func wx(_ i: Int) -> Double { Double(i) * gap }               // 칸의 자리(세상 좌표)
     private func sx(_ x: Double) -> Double { x - cam + W / 2 }            // 세상 → 화면
     private var fixed: Bool { W > gap * 2 + L * 1.9 }                     // 세 칸이 한눈에 들어오는 넓은 화면
     private var arch: Double { L * 0.64 }
     private var top: Double { ty - L * 1.0 }
-    private var ctl: (x: Double, y: Double, r: Double) { wide ? (W / 2, H * 0.855, clamp(H * 0.115, 44, 70)) : (W / 2, ty + (H - ty) * 0.6, clamp(u * 0.16, 56, 76)) }
-    private var fk: Double { wide ? clamp(H * 0.085, 30, 54) : clamp(u * 0.1, 36, 56) }
-    private var catAt: (x: Double, y: Double) { (ctl.x - ctl.r * 2.0 - fk * 1.3, min(H - 6, ctl.y + ctl.r * 1.15)) }
+    private var ctl: (x: Double, y: Double, r: Double) { wide ? (W / 2, H * 0.815, clamp(H * 0.105, 44, 70)) : (W / 2, ty + (H - ty) * 0.6, clamp(u * 0.16, 56, Qe.pad(W, H) ? 100 : 76)) }
+    private var fk: Double { wide ? clamp(H * 0.085, 30, 54) : clamp(u * 0.1, 36, Qe.pad(W, H) ? 72 : 56) }
+    private var catAt: (x: Double, y: Double) { (max(fk * 1.05, ctl.x - ctl.r * 1.5 - fk * 1.6), min(H - 6, ctl.y + ctl.r * 1.2)) }
     private var atStation: Bool { stage < 3 && abs(carX - wx(stage)) < (stage == 0 ? L * 0.5 : 3) }
     private var startX: Double { (fixed ? wx(1) : wx(0)) - W / 2 - L }
 
@@ -240,10 +240,10 @@ final class CarwashPlay: ToyModel {
     /// 조종대: 지금 칸에 맞는 큰 장치 하나(거품 단추 · 솔 다이얼 · 바람 손잡이 · 빵빵 나팔)
     private func drawControl(_ ctx: GraphicsContext) {
         let c = ctl, T = clock.T, r = c.r, show = entered || stage > 0
-        let panel = Qe.box(c.x, c.y + r * 0.08, r * 3.5, r * 2.5)
+        let panel = Qe.box(c.x, c.y + r * 0.08, r * 2.9, r * 2.5)
         Qe.shadow(ctx, c.x, panel.maxY + 4, r * 2.0, o: 0.09)
         Qe.wood(ctx, panel, radius: r * 0.5, .maple, under: 8)
-        for s in [-1.0, 1.0] { for q in [-1.0, 1.0] { ctx.fill(ellipsePath(c.x + s * r * 1.5, c.y + r * 0.08 + q * r * 1.0, r * 0.07, r * 0.07), with: .color(Color(hex: 0xb58a58))) } }
+        for s in [-1.0, 1.0] { for q in [-1.0, 1.0] { ctx.fill(ellipsePath(c.x + s * r * 1.22, c.y + r * 0.08 + q * r * 1.0, r * 0.07, r * 0.07), with: .color(Color(hex: 0xb58a58))) } }
         for i in 0..<3 {                                                     // 어디까지 왔는지: 불 셋
             let done = stage > i, x = c.x + (Double(i) - 1) * r * 0.5, y = panel.minY + r * 0.24
             ctx.fill(ellipsePath(x, y, r * 0.13, r * 0.13), with: .color(done ? [Color.coral, .plum, .mustard][i] : Color(hex: 0xd9c9a8)))
@@ -288,8 +288,8 @@ final class CarwashPlay: ToyModel {
         drawCar(ctx)
         for i in 0..<3 { drawBay(ctx, i, front: true) }
         // 마당의 소품: 양동이와 스펀지, 고깔
-        let c = ctl, q = clamp(u * 0.1, 36, 56), px = c.x + c.r * 2.0 + q * 1.1, py = min(H - 8, c.y + c.r * 1.15)
-        if px + q * 0.6 < W + 20 {
+        let c = ctl, q = clamp(u * 0.1, 36, 56), px = min(W - q * 1.0, c.x + c.r * 1.5 + q * 1.5), py = min(H - 8, c.y + c.r * 1.2)
+        do {
             let p = ctx.pen(px, py, k: q * 0.62)
             p.e(0, 0.05, 0.8, 0.16, .black.opacity(0.1)); p.p([(-0.58, -1.0), (0.58, -1.0), (0.44, 0), (-0.44, 0)], .sky); p.p([(0.15, -1.0), (0.58, -1.0), (0.44, 0), (0.1, 0)], .black.opacity(0.1))
             p.r(-0.65, -1.1, 1.3, 0.2, 0.08, Color(hex: 0x3f86bd))
@@ -298,7 +298,7 @@ final class CarwashPlay: ToyModel {
         }
         drawControl(ctx)
         let cheer = cat.joy < 1.1 || stage == 3
-        if catAt.x - fk > -10 { cat.draw(ctx, catAt.x, catAt.y, k: fk, armL: cheer ? 2.6 + sin(T * 9) * 0.15 : 0.42, armR: cheer ? 2.6 - sin(T * 9) * 0.15 : (stage == 0 && !entered ? 2.3 + sin(T * 8) * 0.25 : 0.42)) }
+        do { cat.draw(ctx, catAt.x, catAt.y, k: fk, armL: cheer ? 2.6 + sin(T * 9) * 0.15 : 0.42, armR: cheer ? 2.6 - sin(T * 9) * 0.15 : (stage == 0 && !entered ? 2.3 + sin(T * 8) * 0.25 : 0.42)) }
         sparks.draw(ctx)
     }
 
