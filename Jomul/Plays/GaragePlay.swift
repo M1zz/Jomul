@@ -260,11 +260,11 @@ final class GaragePlay: ToyModel {
         // 감개와 손잡이
         let cr = wn.r, live = liftCar.map { cars[$0].st == 2 } == true
         if wide {                                                       // 옆에 달린 감개: 받침대와 꼭대기로 가는 줄
-            ctx.fill(Path(roundedRect: CGRect(x: wn.c.x - 5, y: wn.c.y, width: 10, height: gy - wn.c.y), cornerRadius: 4), with: .color(Color(hex: 0x5d6b82)))
+            ctx.fill(Path(roundedRect: CGRect(x: wn.c.x, y: wn.c.y - 6, width: x0 - wn.c.x + 6, height: 12), cornerRadius: 5), with: .color(Color(hex: 0x5d6b82)))   // 타워 벽에서 뻗은 팔(차 자리를 가리지 않게)
             var rope = Path(); rope.move(to: CGPoint(x: wn.c.x, y: wn.c.y - cr * 0.8)); rope.addLine(to: CGPoint(x: liftX, y: top - 12)); ctx.stroke(rope, with: .color(Color(hex: 0xcfd6da)), lineWidth: 3)
         }
         if live, crankId == nil { N2.glow(ctx, wn.c.x, wn.c.y, cr * 1.7, T) }
-        N2.shadow(ctx, wn.c.x, wn.c.y + cr + 4, cr * 0.8, 0.1)
+        if !wide { N2.shadow(ctx, wn.c.x, wn.c.y + cr + 4, cr * 0.8, 0.1) }
         var wg = ctx; wg.translateBy(x: wn.c.x, y: wn.c.y); wg.rotate(by: .radians(crankA))
         wg.volume(CGRect(x: -cr, y: -cr, width: cr * 2, height: cr * 2)) { l in
             for q in 0..<12 { var t = l; t.rotate(by: .radians(Double(q) * TAU / 12)); t.fill(Path(roundedRect: CGRect(x: -cr * 0.12, y: -cr * 1.02, width: cr * 0.24, height: cr * 0.3), cornerRadius: 3), with: .color(Color(hex: 0xd9a82a))) }
