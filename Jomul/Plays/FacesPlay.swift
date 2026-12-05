@@ -259,7 +259,7 @@ final class FacesPlay: ToyModel {
                 if !parts.contains(where: { $0.on }) { S.boing(PENTA[[5, 1, 3, 4][body]], 0.5) }
                 return
             }
-            S.glass(PENTA[Int(p.x / max(1, W) * 9) % 10], 0.22); Haptic.buzz(3); sparks.add(0, p.x, p.y, vy: -80, life: 0.5, size: 0.6)
+            S.glass(PENTA[clamp(Int(p.x / max(1, W) * 9), 0, 9)], 0.22); Haptic.buzz(3); sparks.add(0, p.x, p.y, vy: -80, life: 0.5, size: 0.6)
         case .moved:
             if let i = parts.firstIndex(where: { $0.held == id }) {
                 let nx = p.x, ny = p.y - 26 - unit(parts[i].cat) * 0.8
