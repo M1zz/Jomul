@@ -93,7 +93,7 @@ final class FlashlightPlay: ToyModel {
         let gp = guideAt(T)
         if guide > 0.02 { holes.append((gp.x, gp.y, R * 0.72 * (1 + sin(T * 2.4) * 0.06), 0.8 * guide)) }
         var c = ctx
-        c.opacity = dark * 0.93
+        c.opacity = dark * 0.9
         c.drawLayer { l in
             l.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .linearGradient(Gradient(colors: [Qd.C(0x0a0e26), Qd.C(0x151c40)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: H)))
             l.blendMode = .destinationOut

@@ -26,10 +26,10 @@ final class PianoPlay: ToyModel {
     private var top: Double { y0 - strip }
     private var btn: (x: Double, y: Double, r: Double) { (x0 + kw * 8 - strip * 0.62, top + strip * 0.52, strip * 0.4) }
     // 합창단 자리: 앞줄(짝수 건반)과 한 단 높은 뒷줄(홀수 건반)
-    private var rise: Double { tall ? 1.25 : 0.6 }
-    private var k: Double { min(kw * 1.36, (top - H * 0.1) / (rise + 2.45), 86) }
+    private var rise: Double { tall ? 1.5 : 0.7 }
+    private var k: Double { min(kw * 1.02, (top - H * 0.1) / (rise + 2.6), 76) }
     private func seat(_ i: Int) -> (x: Double, y: Double) {
-        (x0 + kw * 8 * (0.085 + 0.83 * Double(i) / 7), top - k * (i % 2 == 1 ? rise + 0.16 : 0.16))
+        (x0 + kw * 8 * (0.085 + 0.83 * Double(i) / 7), top - k * (i % 2 == 1 ? rise + 0.3 : 0.3))
     }
 
     func tick(_ date: Date, _ size: CGSize) {

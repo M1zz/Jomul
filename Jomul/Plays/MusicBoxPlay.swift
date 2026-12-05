@@ -29,8 +29,8 @@ final class MusicBoxPlay: ToyModel {
     private var side: Double { tall ? X(0.845) : X(0.9) }
     private var crank: (y: Double, r: Double) { (tall ? G.midY : Y(0.38), min(u * 0.1, 44)) }
     private var broom: (y: Double, r: Double) { (tall ? G.minY + u * 0.09 : Y(0.74), clamp(u * 0.08, 30, 38)) }
-    private var doll: (x: Double, y: Double, k: Double) { tall ? (X(0.5), Y(0.375), min(u * 0.125, R.height * 0.1)) : (X(0.1), Y(0.8), min(u * 0.15, R.width * 0.07)) }
-    private var lid: CGRect { tall ? rc(0.1, 0.11, 0.8, 0.285) : rc(0.022, 0.16, 0.156, 0.56) }
+    private var doll: (x: Double, y: Double, k: Double) { tall ? (X(0.5), Y(0.375), min(u * 0.16, R.height * 0.1)) : (X(0.1), Y(0.8), min(u * 0.15, R.width * 0.07)) }
+    private var lid: CGRect { tall ? rc(0.07, 0.1, 0.86, 0.32) : rc(0.022, 0.16, 0.156, 0.56) }
 
     init() {
         for s in 0..<8 where s % 2 == 0 || Int.random(in: 0..<3) == 0 { pins[s * 5 + Int.random(in: 0..<5)] = true }   // 처음부터 노래가 흐르게
@@ -150,7 +150,7 @@ final class MusicBoxPlay: ToyModel {
                 guard along > -0.1, along < 1.1 else { continue }
                 let round = 0.72 + 0.28 * sin(clamp(along, 0, 1) * .pi)   // 가장자리로 갈수록 살짝 작아 보인다(둥근 통)
                 if pins[cidx] {
-                    let r = m * 0.3 * round * (1 + 0.5 * max(0, 1 - hitT[cidx] * 5))
+                    let r = min(m * 0.42, cw * 0.3) * round * (1 + 0.5 * max(0, 1 - hitT[cidx] * 5))
                     c.fill(ellipsePath(q.x + 1.5, q.y + 3, r, r), with: .color(.black.opacity(0.22)))
                     c.fill(ellipsePath(q.x, q.y, r, r), with: .color(tint))
                     c.fill(ellipsePath(q.x - r * 0.28, q.y - r * 0.32, r * 0.32, r * 0.2, -0.6), with: .color(.white.opacity(0.65)))
@@ -214,7 +214,7 @@ final class MusicBoxPlay: ToyModel {
             l.fill(Path(roundedRect: r, cornerRadius: 20), with: .color(Qd.C(0xb9875a)))
             l.fill(Path(roundedRect: r.insetBy(dx: 8, dy: 8), cornerRadius: 14), with: .color(Qd.C(0xf3cbd5)))
         }
-        let mw = min(r.width * 0.36, r.height * 0.36), mh = min(r.height * 0.4, mw * 1.35), mc = CGPoint(x: r.midX, y: r.minY + r.height * 0.46)
+        let mw = min(r.width * 0.36, r.height * 0.36), mh = min(r.height * 0.4, mw * 1.35), mc = CGPoint(x: r.midX, y: r.minY + r.height * (tall ? 0.44 : 0.46))
         ctx.fill(ellipsePath(mc.x, mc.y, mw + 6, mh + 6), with: .color(Qd.C(0xe6bc45)))
         ctx.fill(ellipsePath(mc.x, mc.y, mw, mh), with: .color(Qd.C(0xdff0f5)))
         var c = ctx; c.clip(to: ellipsePath(mc.x, mc.y, mw, mh))
@@ -267,7 +267,7 @@ final class MusicBoxPlay: ToyModel {
 }
 
 extension Play {
-    static let musicbox = Play(id: "musicbox", name: "오르골", hint: "원통을 눌러 핀을 꽂으면 노래가 돼요.", make: { MusicBoxPlay() }) { g, t in
+    static let musicbox = Play(id: "musicbox", name: "오르골", hint: "칸을 눌러 핀을 꽂으면 노래가 돼요.", make: { MusicBoxPlay() }) { g, t in
         let d = g.pen(46, 88, k: 10), tints: [Color] = [.coral, .mustard, .sage, .sky, .plum]
         d.r(-3.0, -7.4, 6.0, 3.6, 0.5, Qd.C(0xb9875a)); d.r(-2.6, -7.0, 5.2, 3.0, 0.3, Qd.C(0xf3cbd5)); d.e(0, -5.6, 1.0, 1.25, Qd.C(0xdff0f5))   // 뚜껑과 거울
         d.r(-3.6, -4.0, 7.2, 4.0, 0.5, .wood); d.r(-3.0, -3.4, 6.0, 2.9, 0.3, Qd.C(0x7c4458)); d.r(-2.7, -3.2, 5.4, 1.9, 0.3, Qd.C(0xedcf78))
