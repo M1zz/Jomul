@@ -1845,6 +1845,1036 @@
           }
         }
       }
+    },
+    "장난감 방": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toy room"
+          }
+        }
+      }
+    },
+    "아기 방": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baby room"
+          }
+        }
+      }
+    },
+    "배움 마당": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learning yard"
+          }
+        }
+      }
+    },
+    "소리 공방": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound workshop"
+          }
+        }
+      }
+    },
+    "물과 바람": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water and wind"
+          }
+        }
+      }
+    },
+    "돌봄 마을": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caring village"
+          }
+        }
+      }
+    },
+    "별밤 마을": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starry night village"
+          }
+        }
+      }
+    },
+    "까꿍": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peekaboo"
+          }
+        }
+      }
+    },
+    "톡 치거나 손을 벌려서 숨은 얼굴을 찾아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap or pull the paws apart to find the hidden face."
+          }
+        }
+      }
+    },
+    "날씨 바퀴": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weather Wheel"
+          }
+        }
+      }
+    },
+    "바퀴를 돌려서 날씨를 바꿔요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spin the wheel to change the weather."
+          }
+        }
+      }
+    },
+    "잘 자요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goodnight"
+          }
+        }
+      }
+    },
+    "창문을 눌러 불을 꺼 주세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the windows to turn off the lights."
+          }
+        }
+      }
+    },
+    "동물 피아노": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animal Piano"
+          }
+        }
+      }
+    },
+    "건반을 누르면 동물이 폴짝 뛰어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press the keys and the animals hop."
+          }
+        }
+      }
+    },
+    "하프": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harp"
+          }
+        }
+      }
+    },
+    "줄을 쓸어서 소리를 내요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strum across the strings."
+          }
+        }
+      }
+    },
+    "오르골": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Box"
+          }
+        }
+      }
+    },
+    "칸을 눌러 핀을 꽂으면 노래가 돼요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the cells to place pins and make a tune."
+          }
+        }
+      }
+    },
+    "물컵 실로폰": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water Glasses"
+          }
+        }
+      }
+    },
+    "물을 채우고 컵을 톡 쳐요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill the glasses and tap them to ring."
+          }
+        }
+      }
+    },
+    "자석 그림판": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magnetic Drawing Board"
+          }
+        }
+      }
+    },
+    "그리고, 도장을 찍고, 쓱 밀어 지워요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw, stamp, and slide to wipe clean."
+          }
+        }
+      }
+    },
+    "병원 놀이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doctor Play"
+          }
+        }
+      }
+    },
+    "도구를 골라 인형 환자를 낫게 해 줘요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a tool and make the plush patient feel better."
+          }
+        }
+      }
+    },
+    "미용실": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hair Salon"
+          }
+        }
+      }
+    },
+    "머리를 자르고 물들이고 리본을 달아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut, color and decorate the hair."
+          }
+        }
+      }
+    },
+    "빨래 널기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hanging Laundry"
+          }
+        }
+      }
+    },
+    "젖은 빨래를 줄에 널고, 마르면 톡 눌러 개요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hang wet clothes on the line, then tap them to fold when dry."
+          }
+        }
+      }
+    },
+    "세차": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Car Wash"
+          }
+        }
+      }
+    },
+    "거품을 뿌리고, 솔을 돌리고, 바람으로 말려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spray foam, spin the brushes and blow it dry."
+          }
+        }
+      }
+    },
+    "소방서": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fire Station"
+          }
+        }
+      }
+    },
+    "물줄기로 불을 끄고 사다리로 고양이를 구해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put out the fires with the hose and rescue the cat with the ladder."
+          }
+        }
+      }
+    },
+    "우체부": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mail Carrier"
+          }
+        }
+      }
+    },
+    "편지를 문 색이 같은 집에 배달해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deliver each letter to the house with the matching door."
+          }
+        }
+      }
+    },
+    "강아지 돌보기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puppy Care"
+          }
+        }
+      }
+    },
+    "공을 던져 주고 쓰다듬어 줘요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Throw the ball and pet the puppy."
+          }
+        }
+      }
+    },
+    "손전등 밤 탐험": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flashlight Night Walk"
+          }
+        }
+      }
+    },
+    "손전등을 비춰 숨은 친구를 찾아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shine the flashlight to find hidden friends."
+          }
+        }
+      }
+    },
+    "모양 맞추기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shape Sorter"
+          }
+        }
+      }
+    },
+    "블록을 같은 모양 구멍에 넣어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop each block into its matching hole."
+          }
+        }
+      }
+    },
+    "고리 쌓기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stacking Rings"
+          }
+        }
+      }
+    },
+    "고리를 막대에 끼워요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide the rings onto the peg."
+          }
+        }
+      }
+    },
+    "포개는 컵": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nesting Cups"
+          }
+        }
+      }
+    },
+    "컵을 포개거나 높이 쌓아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nest the cups or stack them into a tower."
+          }
+        }
+      }
+    },
+    "망치 통통": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pounding Bench"
+          }
+        }
+      }
+    },
+    "말뚝을 톡톡 두드려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the pegs to hammer them down."
+          }
+        }
+      }
+    },
+    "구슬 길": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bead Maze"
+          }
+        }
+      }
+    },
+    "구슬을 길 따라 밀어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide the beads along the wires."
+          }
+        }
+      }
+    },
+    "깜짝 상자": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jack-in-the-Box"
+          }
+        }
+      }
+    },
+    "손잡이를 빙글빙글 돌려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn the crank round and round."
+          }
+        }
+      }
+    },
+    "팽이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spinning Tops"
+          }
+        }
+      }
+    },
+    "팽이를 휙 쓸어 돌려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe a top to make it spin."
+          }
+        }
+      }
+    },
+    "쏙 상자": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peekaboo Box"
+          }
+        }
+      }
+    },
+    "공과 동전을 상자에 쏙 넣어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pop the balls and coins into the box."
+          }
+        }
+      }
+    },
+    "찰흙 찍기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Dough"
+          }
+        }
+      }
+    },
+    "찰흙을 문질러 펴고 모양 틀로 찍어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rub the dough flat and stamp out shapes."
+          }
+        }
+      }
+    },
+    "로봇 조립": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build a Robot"
+          }
+        }
+      }
+    },
+    "머리·몸·다리를 옆으로 넘겨 바꾸고 단추를 눌러요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe the head, body and legs to swap them, then press the button."
+          }
+        }
+      }
+    },
+    "기찻길 잇기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Train Track"
+          }
+        }
+      }
+    },
+    "길 조각을 눌러 돌려서 기찻길을 이어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the pieces to turn them and connect the track."
+          }
+        }
+      }
+    },
+    "눈사람": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snowman"
+          }
+        }
+      }
+    },
+    "눈덩이를 굴려 키우고 쌓아서 꾸며요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roll the snowballs bigger, stack them and dress the snowman."
+          }
+        }
+      }
+    },
+    "낚시": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fishing"
+          }
+        }
+      }
+    },
+    "아래로 끌어 낚싯줄을 내리고 위로 끌어 올려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag down to lower the hook and drag up to reel it in."
+          }
+        }
+      }
+    },
+    "비눗방울": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bubbles"
+          }
+        }
+      }
+    },
+    "꾹 누르고 있으면 방울이 커지고, 톡 치면 터져요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press and hold to blow a bubble, tap to pop it."
+          }
+        }
+      }
+    },
+    "화석 찾기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fossil Dig"
+          }
+        }
+      }
+    },
+    "모래를 문질러 뼈를 찾고 제자리에 놓아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brush away the sand to find the bones and put them in place."
+          }
+        }
+      }
+    },
+    "연 날리기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fly a Kite"
+          }
+        }
+      }
+    },
+    "하늘을 쓸어 바람을 일으켜 연을 날려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe the sky to make wind and fly the kite."
+          }
+        }
+      }
+    },
+    "양 몰이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herd the Sheep"
+          }
+        }
+      }
+    },
+    "양을 살살 몰아 우리에 넣어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gently herd the sheep into the pen."
+          }
+        }
+      }
+    },
+    "불꽃놀이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fireworks"
+          }
+        }
+      }
+    },
+    "아래에서 위로 휙 튕겨 폭죽을 쏘아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flick upward to launch fireworks."
+          }
+        }
+      }
+    },
+    "별자리 잇기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect the Stars"
+          }
+        }
+      }
+    },
+    "별에서 별로 손가락을 끌어 그림을 이어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag from star to star to draw the picture."
+          }
+        }
+      }
+    },
+    "짝 찾기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matching Pairs"
+          }
+        }
+      }
+    },
+    "카드를 뒤집어 같은 그림을 찾아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flip the cards to find the matching pictures."
+          }
+        }
+      }
+    },
+    "징검다리": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stepping Stones"
+          }
+        }
+      }
+    },
+    "반짝인 차례대로 돌을 눌러 개구리를 건네줘요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the stones in the order they lit up to help the frog across."
+          }
+        }
+      }
+    },
+    "꿀벌 길": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bee's Path"
+          }
+        }
+      }
+    },
+    "줄을 그어 꿀벌이 날아갈 길을 만들어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw a line for the bee to fly along."
+          }
+        }
+      }
+    },
+    "줄다리기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tug of War"
+          }
+        }
+      }
+    },
+    "화면 양쪽을 두드려 줄을 당겨요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap either side of the screen to pull the rope."
+          }
+        }
+      }
+    },
+    "나비 키우기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raise a Butterfly"
+          }
+        }
+      }
+    },
+    "알을 깨우고 애벌레를 먹여 나비로 키워요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hatch the egg and feed the caterpillar until it becomes a butterfly."
+          }
+        }
+      }
+    },
+    "끈 꿰기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lacing Beads"
+          }
+        }
+      }
+    },
+    "끈을 끌어 구슬 구멍에 꿰어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull the string through the beads."
+          }
+        }
+      }
+    },
+    "블록 쌓기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block Tower"
+          }
+        }
+      }
+    },
+    "블록을 쌓고 공으로 무너뜨려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stack the blocks, then knock them down with the ball."
+          }
+        }
+      }
+    },
+    "인형 속 인형": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nesting Dolls"
+          }
+        }
+      }
+    },
+    "인형을 열고 키 순서로 줄 세워요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the dolls and line them up by size."
+          }
+        }
+      }
+    },
+    "만화경": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaleidoscope"
+          }
+        }
+      }
+    },
+    "문지르면 무늬가 빙글빙글 바뀌어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rub the screen to swirl the pattern."
+          }
+        }
+      }
+    },
+    "모빌": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile"
+          }
+        }
+      }
+    },
+    "살랑살랑 건드리면 흔들리며 종이 울려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch the shapes to make them swing and ring."
+          }
+        }
+      }
+    },
+    "딸랑이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rattle"
+          }
+        }
+      }
+    },
+    "딸랑이를 잡고 흔들어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grab a rattle and shake it."
+          }
+        }
+      }
+    },
+    "누르면 까꿍": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pop-up Box"
+          }
+        }
+      }
+    },
+    "누르고 밀고 돌리면 문이 열려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push, slide and turn to open the doors."
+          }
+        }
+      }
+    },
+    "물 붓기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pouring Water"
+          }
+        }
+      }
+    },
+    "물을 받아서 옮겨 부어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill a cup and pour the water."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

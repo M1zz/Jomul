@@ -61,9 +61,23 @@ extension Play {
 }
 
 enum Plays {
+    /// 마을은 풍경이 아니라 놀이 갈래로 묶는다. 같은 손놀림의 놀이는 한 번만 나온다.
     static let villages: [PlayVillage] = [
-        PlayVillage(name: "놀이 마당", sky: (0xbfe3f2, 0xeaf5fa), ground: (0xa8dfb4, 0x8fd3a0), decor: [.tree, .flower, .mushroom], fliers: [.bird, .butterfly],
-                    plays: [.cups, .seek, .world]),
+        PlayVillage(name: "장난감 방", sky: (0xfde9c4, 0xfff6e2), ground: (0xf2c98a, 0xe0b06c), decor: [.gift, .ball, .robot], fliers: [.balloon],
+                    plays: [.shapes, .rings, .nest, .hammer, .beads, .jack, .top, .coinbox]),
+        PlayVillage(name: "아기 방", sky: (0xf9d5dc, 0xfff0f2), ground: (0xf5b8c4, 0xe89aab), decor: [.egg, .chick, .flower], fliers: [.butterfly, .balloon],
+                    plays: [.mobile, .rattle, .popup, .peekaboo, .kaleido, .dolls, .lacing, .blocks]),
+        //LEARN
+        PlayVillage(name: "소리 공방", sky: (0xd9d0f2, 0xf1ecfb), ground: (0xb9a6e6, 0x9a7fd0), decor: [.clock, .lantern, .cabin], fliers: [.bird],
+                    plays: [.piano, .harp, .musicbox, .glasses, .drawing, .dough, .robot, .track]),
+        PlayVillage(name: "물과 바람", sky: (0xbfe3f2, 0xeaf5fa), ground: (0x9fd8e8, 0x6fbfd8), decor: [.palm, .shell, .windmill], fliers: [.kite, .cloud, .bird],
+                    plays: [.pour, .fishing, .bubbles, .kite, .snowman, .dig, .weather, .carwash]),
+        PlayVillage(name: "돌봄 마을", sky: (0xcdeed9, 0xeefaf1), ground: (0xa8dfb4, 0x8fd3a0), decor: [.house, .tree, .flower], fliers: [.butterfly, .bee],
+                    plays: [.doctor, .salon, .laundry, .fire, .post, .puppy, .sheep, .butterfly]),
+        PlayVillage(name: "놀이 마당", sky: (0xfbe3a6, 0xfff5d6), ground: (0xf5c93a, 0xe0b02a), decor: [.tent, .swing, .slide], fliers: [.balloon, .bird],
+                    plays: [.cups, .seek, .memory, .stones, .tug, .beepath, .world]),
+        PlayVillage(name: "별밤 마을", sky: (0x1f2a4d, 0x3a4a80), ground: (0x4a5a94, 0x36457a), night: true, decor: [.cabin, .pine, .telescope], fliers: [.star, .comet, .lantern],
+                    plays: [.goodnight, .fireworks, .stars, .flashlight]),
     ]
     static let all: [Play] = villages.flatMap { $0.plays }
     static func index(_ p: Play) -> Int { all.firstIndex { $0.id == p.id } ?? 0 }
