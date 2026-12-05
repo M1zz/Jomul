@@ -17,13 +17,13 @@ final class GlassesPlay: ToyModel {
     private var fingers: [Int: (i: Int, y: Double, drag: Bool)] = [:]
     private var rows: Int { !big && H > W * 1.2 ? 2 : 1 }
     private var cols: Int { 6 / rows }
-    private var slot: Double { min(W / Double(cols), 160) }              // 아이패드에서도 컵은 손 크기 그대로
+    private var slot: Double { min(W / Double(cols), big ? 142 : 160) }              // 아이패드에서도 컵은 손 크기 그대로
     private var gw: Double { min(slot * 0.72, u * 0.24, 112) }
     private var gh: Double { rows == 2 ? min(H * 0.27, gw * 2.1) : min(H * 0.5, gw * 2.1) }
     /// 컵 i의 가운데 x와 바닥 y
     private func geo(_ i: Int) -> (x: Double, y: Double) {
         let x = W / 2 + (Double(i % cols) - Double(cols - 1) / 2) * slot
-        return (x, rows == 2 ? H * (i < cols ? 0.52 : 0.88) : H * (big ? 0.62 : 0.84))
+        return (x, rows == 2 ? H * (i < cols ? 0.52 : 0.88) : H * (big ? 0.66 : 0.84))
     }
     private func note(_ i: Int) -> Int { Int(((Self.hi - level[i]) / (Self.hi - Self.lo) * 9).rounded()) }
     private func spoonHome(_ i: Int) -> (x: Double, y: Double, side: Double) {
@@ -154,8 +154,8 @@ final class GlassesPlay: ToyModel {
             }
         }
         // 걸이대: 국자·거품기·냄비 장갑·머그가 살랑인다
-        let top = geo(0).y - gh, ry = max(H * 0.115, min(top - min(H * 0.17, 150), H * 0.2)), k = min(max(18, (top - ry) * 0.3), 46.0)
-        guard top - ry > 50 else { return }
+        let top = geo(0).y - gh, ry = max(H * (W > H ? 0.05 : 0.115), big ? top - 160 : min(top - min(H * 0.17, 150), H * 0.2)), k = min(max(18, (top - ry) * 0.3), 46.0)
+        guard top - ry > 84 else { return }
         let rw = min(W * 0.84, slot * Double(cols) * 0.9), x0 = W / 2 - rw / 2
         ctx.fill(Path(roundedRect: CGRect(x: x0, y: ry + 3, width: rw, height: 7), cornerRadius: 3.5), with: .color(.black.opacity(0.1)))
         ctx.fill(Path(roundedRect: CGRect(x: x0, y: ry, width: rw, height: 7), cornerRadius: 3.5), with: .color(Qd.C(0xb8c0c6)))
@@ -175,8 +175,13 @@ final class GlassesPlay: ToyModel {
         if big {                                                           // 넓은 부엌: 창, 조리대 끝의 화분과 주전자
             let side = (W - slot * 6) / 2
             if side > 150 { Qd.window(ctx, CGRect(x: side * 0.5 - 90, y: H * 0.26, width: 180, height: 220), t: T, curtain: 0xf5c93a); Qd.picture(ctx, CGRect(x: W - side * 0.5 - 70, y: H * 0.28, width: 140, height: 160), kind: 1, tilt: 0.04) }
-            Qd.plant(ctx, max(60, side * 0.4), base + 4, k: 62, t: T, pot: 0xf5c93a)
-            ctx.thing(.cake, W - max(70, side * 0.45), base + 6, k: 50, t: T)
+            else if ry > 330 {                                             // 세로 아이패드: 걸이대 위 벽에 창과 그림
+                Qd.window(ctx, CGRect(x: W / 2 - 115, y: ry - 270, width: 230, height: 215), t: T, curtain: 0xf5c93a)
+                Qd.picture(ctx, CGRect(x: W / 2 - 330, y: ry - 230, width: 130, height: 150), kind: 1, tilt: -0.04)
+                Qd.picture(ctx, CGRect(x: W / 2 + 200, y: ry - 240, width: 130, height: 150), kind: 3, tilt: 0.05)
+            }
+            Qd.plant(ctx, max(52, side * 0.45), base + 4, k: 56, t: T, pot: 0xf5c93a)
+            ctx.thing(.cake, W - max(56, side * 0.45), base + 6, k: 44, t: T)
         }
         _ = w
     }
