@@ -9,7 +9,7 @@ final class DrawingPlay: ToyModel {
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
     private var big: Bool { Qd.big(W, H) }
-    private var strokes: [Stroke] = [], nextId = 1, seeded = false
+    private var strokes: [Stroke] = [], nextId = 1, seeded = false, seedFor = CGRect.zero, seedT = 0.0
     private var tool = 0, toolT = 9.0              // 0 자석 펜, 1 동그라미, 2 별, 3 하트, 4 네모
     private var knob = 0.0, slideT = 9.0, knobV = 0.0, lastSound = 0.0
     private var stamps: [(p: CGPoint, t: Double)] = []                            // 방금 찍은 자리(번쩍)
@@ -49,7 +49,8 @@ final class DrawingPlay: ToyModel {
             var row = 0, y = B.minY + s / 2
             while y < B.maxY { var x = B.minX + (row % 2 == 0 ? s / 2 : s); while x < B.maxX { dots.addEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)); x += s }; y += s * 0.87; row += 1 }
         }
-        if !seeded, B.width > 10 { seeded = true; seed() }
+        // 처음 낙서는 판 크기가 자리 잡은 뒤에 그린다(돌리는 중에 그리면 찌그러진다)
+        if !seeded, B.width > 10 { if seedFor == B { seedT += dt } else { seedFor = B; seedT = 0 }; if seedT > 0.2 { seeded = true; seed() } }
     }
 
     /// 처음에 그려져 있는 작은 낙서: 웃는 얼굴(또는 (확인용) 더 많은 낙서)
