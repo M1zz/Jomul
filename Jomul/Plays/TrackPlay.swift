@@ -169,6 +169,13 @@ final class TrackPlay: ToyModel {
         ctx.fill(Path(roundedRect: rug, cornerRadius: s * 0.24), with: .color(Color(hex: 0x9fd8ac)))
         ctx.fill(Path(roundedRect: rug.insetBy(dx: m * 0.55, dy: m * 0.55), cornerRadius: s * 0.19), with: .color(Color(hex: 0xb4e2bd)))
         ctx.stroke(Path(roundedRect: rug.insetBy(dx: m * 0.3, dy: m * 0.3), cornerRadius: s * 0.21), with: .color(.white.opacity(0.7)), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [7, 9]))
+        if pad, !wide, Double(rug.minX) > q * 2.6 {                           // 큰 화면: 깔개 양옆 바닥에 장난감, 벽에 액자
+            let lx = Double(rug.minX) * 0.5, rx = W - lx
+            Qb.knick(ctx, 1, lx, mid.y - bh * 0.2, k: q * 1.3, T: T); Qb.knick(ctx, 0, lx + q * 0.2, mid.y + bh * 0.22, k: q * 1.7, T: T)
+            Qb.knick(ctx, 4, rx, mid.y - bh * 0.28, k: q * 1.1, T: T); Qb.knick(ctx, 5, rx - q * 0.1, mid.y + bh * 0.12, k: q * 1.9, T: T)
+            Qe.picture(ctx, CGRect(x: W * 0.4, y: wallY * 0.34, width: q * 1.9, height: q * 1.6), .train, t: T)
+            Qe.picture(ctx, CGRect(x: W * 0.4 + q * 2.3, y: wallY * 0.42, width: q * 1.3, height: q * 1.3), .star, t: T, frame: .maple)
+        }
         var g = ctx
         g.clip(to: Path(roundedRect: rug.insetBy(dx: m * 0.55, dy: m * 0.55), cornerRadius: s * 0.19))
         for i in 0..<(cols * rows) {                                         // 풀밭의 잔무늬
@@ -230,7 +237,11 @@ final class TrackPlay: ToyModel {
         for i in mask.indices where mask[i] == 0 {   // 풀밭의 나무·꽃·집
             let c = center(i), a = wig[i] < 0.5 ? wig[i] * 2 : 0, kinds: [K] = [.tree, .flower, .mushroom, .pine, .house, .sheep, .duck]
             let kind = kinds[(i * 3 + round) % kinds.count], big = kind == .tree || kind == .pine || kind == .house
-            ctx.thing(kind, c.x + sin(wig[i] * 30) * (a > 0 ? 3 : 0), c.y + s * (big ? 0.34 : 0.22), k: s * (big ? 0.22 : 0.17), t: T + Double(i), a: a, sy: 1 + Qe.squash(wig[i], amp: 0.12))
+            for j in 0..<3 {                                                 // 빈 풀밭 칸의 풀과 꽃(칸이 휑하지 않게)
+                let fx = c.x + (Qg.rnd(i * 3 + j, 0.618) - 0.5) * s * 0.74, fy = c.y + (Qg.rnd(i * 3 + j, 0.371) - 0.5) * s * 0.7
+                if j == 0 { Qe.flower(ctx, fx, fy, s * 0.085, c: [Color.white, Color(hex: 0xf7a1b6), Color(hex: 0xfbe07a)][i % 3], t: T + Double(i)) } else { Qe.tuft(ctx, fx, fy, s * 0.09, c: Color(hex: 0x7cc790), t: T + Double(j)) }
+            }
+            ctx.thing(kind, c.x + sin(wig[i] * 30) * (a > 0 ? 3 : 0), c.y + s * (big ? 0.34 : 0.22), k: s * (big ? 0.28 : 0.21), t: T + Double(i), a: a, sy: 1 + Qe.squash(wig[i], amp: 0.12))
         }
         for i in mask.indices where mask[i] != 0 && turnT[i] >= 0.6 { drawTile(ctx, i, hint: i == blocked) }
         for i in mask.indices where mask[i] != 0 && turnT[i] < 0.6 { drawTile(ctx, i, hint: false) }       // 도는 조각은 맨 위에

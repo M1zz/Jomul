@@ -148,6 +148,37 @@ final class LaundryPlay: ToyModel {
             if i % 2 == 0 { Qe.tuft(ctx, x, y, clamp(s * 0.035, 12, 20), c: Color(hex: 0x6fc98a), t: T) }
             else { Qe.flower(ctx, x, y, clamp(s * 0.03, 11, 17), c: [.white, Color(hex: 0xf7a1b6), Color(hex: 0xfbe07a)][i % 3], t: T) }
         }
+        if pad { drawLawn(ctx) }
+    }
+
+    /// 큰 화면의 넓은 잔디밭: 디딤돌 길, 빨래 대야, 꽃밭, 나비
+    private func drawLawn(_ ctx: GraphicsContext) {
+        let T = clock.T, s = u, bottom = H - s * 0.04, top = hz + s * 0.2
+        for i in 0..<6 {                                                     // 디딤돌 길(멀수록 작게)
+            let f = Double(i) / 5, x = W * (0.52 + sin(f * 2.6 + 0.4) * 0.06), y = bottom - (bottom - top) * f, rx = s * (0.1 - f * 0.045)
+            ctx.fill(ellipsePath(x, y + 5, rx, rx * 0.42), with: .color(Color(hex: 0x6fb686, opacity: 0.55)))
+            ctx.fill(ellipsePath(x, y, rx, rx * 0.42), with: .color(Color(hex: 0xe0dccb)))
+            ctx.fill(ellipsePath(x - rx * 0.2, y - rx * 0.08, rx * 0.55, rx * 0.2), with: .color(.white.opacity(0.35)))
+        }
+        // 빨래 대야: 나무 통에 비눗물과 방울, 기대 놓은 빨래판
+        let tx = W * 0.12, ty = H * 0.93, d = ctx.pen(tx, ty, k: clamp(s * 0.1, 44, 62))
+        Qe.shadow(ctx, tx, ty + 2, d.k * 1.25, o: 0.1)
+        d.p([(0.75, -1.55), (1.25, -1.55), (1.5, -0.1), (1.0, -0.1)], Color(hex: 0xd9b27c)); for j in 0..<4 { d.l([(0.92 + Double(j) * 0.03, -1.3 + Double(j) * 0.28), (1.26 + Double(j) * 0.04, -1.3 + Double(j) * 0.28)], Color(hex: 0xb98d5a), 0.07) }
+        d.p([(-1.1, -0.78), (1.1, -0.78), (0.92, 0), (-0.92, 0)], Color(hex: 0xc99a62)); d.e(0, 0, 0.92, 0.16, Color(hex: 0xc99a62))
+        for q in [-0.55, 0.0, 0.55] { d.l([(q * 1.15, -0.74), (q, 0.08)], Color(hex: 0xa97a48), 0.035) }
+        d.l([(-1.03, -0.5), (1.03, -0.5)], Color(hex: 0x8d98a8), 0.09); d.l([(-0.96, -0.18), (0.96, -0.18)], Color(hex: 0x8d98a8), 0.09)
+        d.e(0, -0.78, 1.1, 0.3, Color(hex: 0xb58a58)); d.e(0, -0.78, 0.98, 0.24, Color(hex: 0xcdeaf6))
+        for (j, q) in [(-0.5, 0.2), (-0.1, 0.27), (0.35, 0.22), (0.62, 0.15), (-0.72, 0.13), (0.1, 0.16)].enumerated() { d.e(q.0, -0.86 - q.1 * 0.4 + sin(T * 1.6 + Double(j)) * 0.02, q.1, q.1, .white.opacity(0.92)) }
+        for j in 0..<3 { let a = (T * 0.22 + Double(j) * 0.33).truncatingRemainder(dividingBy: 1); d.g.stroke(ellipsePath((-0.3 + Double(j) * 0.35 + sin(T + Double(j)) * 0.1) * d.k, (-1.1 - a * 1.5) * d.k, d.k * (0.1 + a * 0.08), d.k * (0.1 + a * 0.08)), with: .color(.white.opacity(0.9 * (1 - a))), lineWidth: 2.5) }
+        // 꽃밭: 오른쪽 아래 구석에 덤불과 꽃 무더기
+        let bx = W * 0.88, by = H * 0.95, cols: [Color] = [.coral, Color(hex: 0xf7a1b6), Color(hex: 0xfbe07a), .white, .plum]
+        Qe.bush(ctx, bx + s * 0.06, by - s * 0.02, clamp(s * 0.08, 34, 50)); Qe.bush(ctx, bx - s * 0.1, by + s * 0.01, clamp(s * 0.06, 26, 38), c: 0x6fc98a)
+        for j in 0..<9 { Qe.flower(ctx, bx + (Qg.rnd(j, 0.618) - 0.5) * s * 0.42, by + (Qg.rnd(j, 0.371) - 0.3) * s * 0.1, clamp(s * 0.036, 15, 22), c: cols[j % cols.count], t: T + Double(j)) }
+        for j in 0..<16 { let x = Qg.rnd(j + 20, 0.618) * W, y = top + Qg.rnd(j + 20, 0.371) * (bottom - top); Qe.tuft(ctx, x, y, clamp(s * 0.035, 14, 20), c: Color(hex: 0x6fc98a, opacity: 0.8), t: T + Double(j)) }
+        for j in 0..<2 {                                                     // 나비
+            let x = W * (j == 0 ? 0.4 : 0.7) + sin(T * 0.5 + Double(j) * 2) * s * 0.14, y = H * (j == 0 ? 0.9 : 0.72) + sin(T * 1.3 + Double(j)) * s * 0.04
+            ctx.thing(.butterfly, x, y, k: clamp(s * 0.035, 16, 22), t: T * 1.4 + Double(j), shadow: false)
+        }
     }
 
     func draw(_ ctx: GraphicsContext) {
