@@ -82,7 +82,7 @@ enum Plays {
         PlayVillage(name: "돌봄 마을", sky: (0xcdeed9, 0xeefaf1), ground: (0xa8dfb4, 0x8fd3a0), decor: [.house, .tree, .flower], fliers: [.butterfly, .bee],
                     plays: [.doctor, .salon, .laundry, .fire, .post, .puppy, .sheep, .butterfly, .harvest]),
         PlayVillage(name: "놀이 마당", sky: (0xfbe3a6, 0xfff5d6), ground: (0xf5c93a, 0xe0b02a), decor: [.tent, .swing, .slide], fliers: [.balloon, .bird],
-                    plays: [.cups, .seek, .memory, .stones, .tug, .beepath, .world, .dragonfly]),
+                    plays: [.cups, .seek, .memory, .stones, .tug, .beepath, .world, .dragonfly], house: .circus),
         PlayVillage(name: "별밤 마을", sky: (0x1f2a4d, 0x3a4a80), ground: (0x4a5a94, 0x36457a), night: true, decor: [.cabin, .pine, .telescope], fliers: [.star, .comet, .lantern],
                     plays: [.goodnight, .fireworks, .stars, .flashlight, .sweetpotato]),
         PlayVillage(name: "소꿉 마을", sky: (0xfbd3bc, 0xfff5e8), ground: (0xf7dcb8, 0xf0c898), decor: [.stall, .cake, .icecream], fliers: [.bird],
