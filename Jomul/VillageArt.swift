@@ -78,6 +78,8 @@ struct VLayout {
     var areas: [VArea] = []
     var paths: [VPath] = []
     var props: [VProp] = []
+    /// 그 마을만의 누르기(기차처럼 움직이는 것). 여기서 대답했으면 true
+    var tap: ((VillageLife, CGPoint, VStage, VLayout) -> Bool)? = nil
 }
 /// 마을 하나의 그림체
 struct VTheme {
@@ -99,6 +101,8 @@ final class VillageLife: ObservableObject {
     var sparks = Sparks()
     private var last = 0.0
     var now = 0.0
+    /// 마을 그림이 적어 두는 것(기차가 어디쯤 왔는지 같은 것)
+    var mem: [Int: Double] = [:]
 
     func tick(_ t: Double) {
         let dt = last == 0 ? 0 : min(0.05, t - last)
@@ -110,6 +114,7 @@ final class VillageLife: ObservableObject {
 
     /// 화면을 눌렀을 때: 가까운 물건이 있으면 그것이, 없으면 그 자리가 대답한다
     func tap(_ p: CGPoint, _ st: VStage, _ lay: VLayout, used: Int) {
+        if let own = lay.tap, own(self, p, st, lay) { return }
         var best = -1, bd = Double.infinity
         for (i, pr) in lay.props.enumerated() {
             let x = st.x(pr.x), y = st.y(pr.y, pr.ay), r = max(30, VKit.reach(pr) * st.u)
