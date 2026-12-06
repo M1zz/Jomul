@@ -86,7 +86,7 @@ enum Plays {
         PlayVillage(name: "별밤 마을", sky: (0x1f2a4d, 0x3a4a80), ground: (0x4a5a94, 0x36457a), night: true, decor: [.cabin, .pine, .telescope], fliers: [.star, .comet, .lantern],
                     plays: [.goodnight, .fireworks, .stars, .flashlight, .sweetpotato]),
         PlayVillage(name: "소꿉 마을", sky: (0xfbd3bc, 0xfff5e8), ground: (0xf7dcb8, 0xf0c898), decor: [.stall, .cake, .icecream], fliers: [.bird],
-                    plays: [.dressup, .icecream, .cutting, .pizza, .tea, .market, .pancake, .birthday, .babydoll]),
+                    plays: [.dressup, .icecream, .cutting, .pizza, .tea, .market, .pancake, .birthday, .babydoll], house: .bakery),
         N2Plays.village,
         QiPlays.village,
     ]

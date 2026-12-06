@@ -170,20 +170,27 @@ enum MarketArt {
     private static func mark(_ v: V, _ kind: Int, _ g: GraphicsContext, _ k: Double, _ id: Int) {
         let d = Pen(g: g, k: k), t = v.t, a = v.a(id, 1.4), kick = sin(a * .pi), cream = vc(0xfffaf0)
         switch kind {
-        case 0:   // 주전자 찻집
+        case 0:   // 빵집: 굴뚝에서 김이 오르고, 지붕 위에 큰 빵 간판이 섰다
             VKit.shadow(g, k * 1.3)
-            d.e(0, -0.04, 1.2, 0.18, vc(0xf3dcb8)); d.e(0, -0.08, 1.2, 0.16, cream)
-            // 손잡이와 주둥이
-            g.stroke(ellipsePath(0.98 * k, -0.74 * k, 0.34 * k, 0.4 * k), with: .color(vc(0x5fae9e)), lineWidth: 0.15 * k)
-            var sp = Path(); sp.move(to: CGPoint(x: -0.8 * k, y: -0.5 * k)); sp.addQuadCurve(to: CGPoint(x: -1.42 * k, y: -1.24 * k), control: CGPoint(x: -1.3 * k, y: -0.56 * k))
-            g.stroke(sp, with: .color(vc(0x7fc8b8)), style: StrokeStyle(lineWidth: 0.26 * k, lineCap: .round))
-            for i in 0..<3 { let f = (t * 0.3 + Double(i) / 3).truncatingRemainder(dividingBy: 1); d.e(-1.46 + sin(f * 6) * 0.08, -1.42 - f * (0.7 + kick * 0.5), 0.09 + f * 0.12, 0.09 + f * 0.12, vc(0xffffff, 0.7 * (1 - f))) }
-            d.e(0, -0.74, 1.02, 0.72, vc(0x7fc8b8)); d.e(-0.36, -1.1, 0.4, 0.2, vc(0xa4dccc), -0.4)
-            for (x, y) in [(-0.66, -0.56), (0.66, -0.6), (-0.5, -1.02), (0.52, -1.04), (0.0, -1.24)] { d.e(x, y, 0.075, 0.075, cream) }
-            d.e(0, -1.4, 0.56, 0.14, vc(0x5fae9e)); d.dome(0, -1.42 - kick * 0.14, 0.5, 0.26, vc(0xf2a6b8)); d.e(0, -1.7 - kick * 0.14, 0.1, 0.1, vc(0xe8604a))
+            d.e(0, -0.04, 1.3, 0.18, vc(0xf3dcb8))
+            // 굴뚝과 연기
+            d.r(0.62, -1.62, 0.26, 0.5, 0.03, vc(0xc9705a)); d.r(0.58, -1.68, 0.34, 0.1, 0.03, vc(0x8f4a3a))
+            for i in 0..<3 { let f = (t * 0.3 + Double(i) / 3).truncatingRemainder(dividingBy: 1); d.e(0.75 + sin(f * 6) * 0.08, -1.74 - f * (0.6 + kick * 0.5), 0.09 + f * 0.12, 0.09 + f * 0.12, vc(0xffffff, 0.7 * (1 - f))) }
+            // 벽과 기와지붕
+            d.r(-1.12, -1.1, 2.24, 1.1, 0.05, cream); d.r(-1.12, -0.12, 2.24, 0.12, 0.03, vc(0xe9dcc4))
+            d.p([(-1.3, -1.04), (-0.92, -1.48), (0.92, -1.48), (1.3, -1.04)], vc(0xe8604a)); d.r(-1.3, -1.1, 2.6, 0.1, 0.04, vc(0xc9503c))
+            for x in [-0.6, 0.0, 0.6] { d.e(x, -1.26, 0.16, 0.05, vc(0xf28a6e, 0.7)) }
+            // 지붕 위 빵 간판
+            let sy = -1.52 - kick * 0.14
+            d.e(0, sy, 0.46, 0.3, vc(0xd9953f)); d.e(-0.14, sy - 0.12, 0.2, 0.07, vc(0xf2c988), -0.2)
+            for x in [-0.18, 0.0, 0.18] { d.l([(x - 0.04, sy - 0.02), (x + 0.04, sy + 0.12)], vc(0xf2c988), 0.05) }
+            // 빵이 놓인 진열창
+            for s in [-1.0, 1.0] {
+                d.r(s * 0.72 - 0.3, -0.8, 0.6, 0.5, 0.05, vc(0xbfe6f4)); d.r(s * 0.72 - 0.3, -0.8, 0.6, 0.08, 0.04, vc(0xdff3fa)); d.r(s * 0.72 - 0.34, -0.33, 0.68, 0.07, 0.03, vc(0xc99a62))
+                for (i, x) in [-0.15, 0.03, 0.18].enumerated() { d.e(s * 0.72 + x, -0.4 - Double(i % 2) * 0.02, 0.085, 0.065, vc(i == 1 ? 0xe6ad5c : 0xd9953f)) }
+            }
             d.r(-0.2, -0.56, 0.4, 0.5, 0.2, vc(0x8a6238)); d.r(-0.2, -0.3, 0.4, 0.26, 0, vc(0x8a6238)); d.e(0.1, -0.26, 0.03, 0.03, vc(0xf5c93a))
-            for s in [-1.0, 1.0] { d.e(s * 0.52, -0.62, 0.17, 0.17, cream); d.e(s * 0.52, -0.62, 0.13, 0.13, vc(0xffe9a8)); d.r(s * 0.52 - 0.012, -0.75, 0.024, 0.26, 0, cream); d.r(s * 0.52 - 0.13, -0.632, 0.26, 0.024, 0, cream) }
-            awn(d, -0.34, 0.34, -0.68, 0.14)
+            awn(d, -1.12, 1.12, -0.98, 0.14)
         case 1:   // 파라솔 탁자
             VKit.shadow(g, k * 0.8, 0.09)
             for s in [-1.0, 1.0] { d.r(s * 0.66 - 0.12, -0.3, 0.24, 0.3, 0.06, vc(0xc99a62)); d.e(s * 0.66, -0.3, 0.16, 0.06, vc(0xe6c48f)) }
