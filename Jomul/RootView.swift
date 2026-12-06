@@ -118,11 +118,13 @@ struct RootView: View {
     @StateObject private var castle = CastleModel()
     @StateObject private var box = PlayBox()
     /// 옆으로 쓸어 넘겨 보는 마을: 0 우리 마을, 1… 이웃 마을
-    @State private var page = (Int(ProcessInfo.processInfo.environment["JOMUL_VILLAGE"] ?? "").map { $0 + 1 }) ?? 0
+    @State private var page = (Int(ProcessInfo.processInfo.environment["JOMUL_VILLAGE"] ?? "").map { Seasons.slot(of: $0) + 1 }) ?? 0
     @State private var slide: CGFloat = 0
     @State private var pinchedAt = Date.distantPast
     @ObservedObject private var trips = Trips.shared
-    private var pages: Int { 1 + trips.open }
+    /// 우리 마을 + 아이가 만난 이웃 마을(시즌 차례대로) + 다 만났으면 다음 시즌의 잠든 마을 한 장
+    private var pages: Int { 1 + trips.open + (teaser == nil ? 0 : 1) }
+    private var teaser: Int? { trips.open >= Seasons.released ? Seasons.next : nil }
     @StateObject private var routine = RoutineModel()
 
     var body: some View {
@@ -131,7 +133,8 @@ struct RootView: View {
             let inVillage = !placeOpen && !isOpen
             let keep = Self.keepout(geo.safeAreaInsets)
             ZStack {
-                VillageScene(active: inVillage, stage: world.stage, seen: world.seen, progress: world.progress) { spot in
+                VillageScene(active: inVillage, stage: world.stage, seen: world.seen, progress: world.progress,
+                             visitor: Seasons.visitor(reached: trips.open), onVisit: { p in box.load(p); open(.trip) }) { spot in
                     switch spot {
                     case .concert: world.visit(0); enter(.concert)
                     case .workshop: world.visit(1); enter(.workshop)
@@ -146,9 +149,13 @@ struct RootView: View {
                 .offset(x: -CGFloat(page) * full + slide)
                 .allowsHitTesting(inVillage && page == 0).accessibilityHidden(!inVillage || page != 0)
                 ForEach([page - 1, page, page + 1].filter { $0 >= 1 && $0 < pages }, id: \.self) { p in
-                    OutVillageScene(index: p - 1, active: inVillage && p == page) { p in box.load(p); Trips.shared.visit(Plays.index(p)); open(.trip) }
-                        .offset(x: CGFloat(p - page) * full + slide)
-                        .allowsHitTesting(inVillage && p == page).accessibilityHidden(!inVillage || p != page)
+                    if p > trips.open, let next = teaser {
+                        SeasonTeaser(village: next).offset(x: CGFloat(p - page) * full + slide).accessibilityHidden(!inVillage || p != page)
+                    } else {
+                        OutVillageScene(index: Seasons.village(at: p - 1), active: inVillage && p == page) { p in box.load(p); Trips.shared.visit(Plays.index(p)); open(.trip) }
+                            .offset(x: CGFloat(p - page) * full + slide)
+                            .allowsHitTesting(inVillage && p == page).accessibilityHidden(!inVillage || p != page)
+                    }
                 }
                 pager.allowsHitTesting(inVillage).accessibilityHidden(!inVillage).opacity(inVillage ? 1 : 0)
                 header(min(geo.size.width, geo.size.height))
@@ -170,9 +177,11 @@ struct RootView: View {
                     .accessibilityAction(.escape) { close() }
                 homeTab(insets: geo.safeAreaInsets)
                 // 음악회 악기: 손잡이 옆에 합주 단추
-                if let t = playing, Band.parts.contains(t) {
+                // 악기 마을의 악기도 마찬가지: 음악회 악단 넷이 모두 받쳐 주는 연주회가 된다
+                let concert = playing == .trip && box.play.map { Self.concert.contains($0.id) } == true
+                if let t = playing, Band.parts.contains(t) || concert {
                     let phone = keep.wraps, tall = keep.ori.isPortrait
-                    BandChip(toy: t, long: phone ? (keep.cut >= 51 ? 204 : 262) : 76, thick: phone ? keep.cut + 2 : 44,
+                    BandChip(toy: concert ? nil : t, long: phone ? (keep.cut >= 51 ? 204 : 262) : 76, thick: phone ? keep.cut + 2 : 44,
                              vertical: phone && !tall, leading: keep.ori == .landscapeRight, faded: faded, reveal: reveal)
                         .offset(x: drag).opacity(isOpen ? (faded ? 0 : 1) : 0).allowsHitTesting(isOpen)
                 }
@@ -227,13 +236,20 @@ struct RootView: View {
 
     /// 악기를 연주하거나 노래·목소리를 듣는 놀이: 배경음악이 쉰다
     private static let listening: Set<String> = ["piano", "harp", "musicbox", "glasses", "hammer", "choir", "violin", "shakers", "accordion", "ocarina",
-                                                 "mobile", "jack", "rattle", "freeze", "goodnight", "birthday", "phone", "whosound", "words", "count"]
+                                                 "mobile", "jack", "rattle", "freeze", "goodnight", "birthday", "phone", "whosound", "words", "count", "hall"]
+    /// 악기 마을의 악기: 합주 단추가 붙는다
+    private static let concert = Set(QiPlays.all.map { $0.id })
     /// 지금 있는 곳의 배경음악으로 바꾼다(악기를 연주하는 곳에서는 쉰다)
     private func tuneIn() {
-        var key: String? = page == 0 ? "village" : "trip-\(page - 1)"
+        // 이웃 마을의 가락은 마을 번호(Plays.villages)를 따른다. 잠든 다음 시즌 마을에서는 쉰다.
+        var key: String? = page == 0 ? "village" : (page > trips.open ? nil : "trip-\(Seasons.village(at: page - 1))")
         if isOpen, let t = playing {
             if Band.parts.contains(t) { key = nil }
-            else if t == .trip { key = box.play.map { Self.listening.contains($0.id) } == true ? nil : "trip-\(max(0, page - 1))" }
+            else if t == .trip {
+                let id = box.play?.id ?? ""
+                let home = Plays.villages.firstIndex { v in v.plays.contains { $0.id == id } || v.house?.id == id } ?? 0   // 놀러 온 놀이도 제 마을의 가락으로
+                key = Self.listening.contains(id) ? nil : "trip-\(home)"
+            }
             else { key = t.rawValue }
         } else if placeOpen, let p = place {
             switch p {

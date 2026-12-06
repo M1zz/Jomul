@@ -35,10 +35,10 @@ final class Band: ObservableObject {
     private let bass = [130.81, 110.0, 87.31, 98.0]
     private let tones: [[Double]] = [[261.63, 329.63, 392], [220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66]]
 
-    /// 합주를 켜고 끈다. toy는 내가 잡은 악기.
-    func toggle(_ toy: Toy) { on ? stop() : start(toy) }
+    /// 합주를 켜고 끈다. toy는 내가 잡은 악기. 악기 마을의 악기(음악회 넷이 아닌 것)를 잡았으면 nil: 넷이 모두 받쳐 준다.
+    func toggle(_ toy: Toy?) { on ? stop() : start(toy) }
 
-    func start(_ toy: Toy) {
+    func start(_ toy: Toy?) {
         stop()
         mine = toy; on = true; step = -5; rounds = 0
         let s = songs[song % songs.count]
@@ -89,7 +89,7 @@ final class Band: ObservableObject {
 
 /// 악기 화면 손잡이 옆에 놓이는 합주 단추와, 함께 연주하는 세 연주자
 struct BandChip: View {
-    let toy: Toy
+    let toy: Toy?
     /// 손잡이 자리: 긴 변 길이, 두께, 세로 띠인지, 그 띠가 왼쪽인지
     let long: CGFloat, thick: CGFloat, vertical: Bool, leading: Bool
     var faded = false                 // 시간이 지나 사라진 상태(그때 누르면 먼저 나타나기만 한다)

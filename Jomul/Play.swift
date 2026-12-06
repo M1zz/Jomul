@@ -16,6 +16,12 @@ struct PlayVillage {
     var night = false
     let decor: [K], fliers: [K]
     let plays: [Play]
+    /// 마을 가운데 건물: 들어가서 식구들과 노는 인형의 집(HouseKit.swift, Houses/). 아직 없는 마을은 그림만 서 있다.
+    var house: Play? = nil
+    /// 그 건물이 마을 그림(VillageArt*.swift)에서 몇 번 mark인지. 마을마다 가운데 건물은 mark(0)이다.
+    var landmark = 0
+    /// 다른 파일에서 만든 마을에 건물을 단다
+    func housed(_ p: Play, landmark: Int = 0) -> PlayVillage { var v = self; v.house = p; v.landmark = landmark; return v }
 }
 
 /// 지금 열려 있는 놀이를 담는 그릇(RootView는 이것 하나만 안다)
@@ -69,10 +75,10 @@ enum Plays {
                     plays: [.mobile, .rattle, .popup, .peekaboo, .kaleido, .dolls, .lacing, .blocks, .knock]),
         PlayVillage(name: "배움 마당", sky: (0xbfe3f2, 0xeaf5fa), ground: (0xa8dfb4, 0x8fd3a0), decor: [.tree, .bus, .flower], fliers: [.bird, .cloud],
                     plays: [.whosound, .colors, .count, .words, .opposites, .body, .bus, .freeze, .mimic]),
-        PlayVillage(name: "소리 공방", sky: (0xd9d0f2, 0xf1ecfb), ground: (0xb9a6e6, 0x9a7fd0), decor: [.clock, .lantern, .cabin], fliers: [.bird],
-                    plays: [.piano, .harp, .musicbox, .glasses, .drawing, .dough, .robot, .track]),
+        PlayVillage(name: "만들기 공방", sky: (0xd9d0f2, 0xf1ecfb), ground: (0xb9a6e6, 0x9a7fd0), decor: [.clock, .lantern, .cabin], fliers: [.bird],
+                    plays: [.drawing, .dough, .robot, .track, .tools, .puzzle, .faces]),
         PlayVillage(name: "물과 바람", sky: (0xbfe3f2, 0xeaf5fa), ground: (0x9fd8e8, 0x6fbfd8), decor: [.palm, .shell, .windmill], fliers: [.kite, .cloud, .bird],
-                    plays: [.pour, .fishing, .bubbles, .kite, .snowman, .dig, .weather, .carwash, .frogs]),
+                    plays: [.pour, .fishing, .bubbles, .kite, .snowman, .dig, .weather, .carwash, .frogs], house: .lighthouse),
         PlayVillage(name: "돌봄 마을", sky: (0xcdeed9, 0xeefaf1), ground: (0xa8dfb4, 0x8fd3a0), decor: [.house, .tree, .flower], fliers: [.butterfly, .bee],
                     plays: [.doctor, .salon, .laundry, .fire, .post, .puppy, .sheep, .butterfly, .harvest]),
         PlayVillage(name: "놀이 마당", sky: (0xfbe3a6, 0xfff5d6), ground: (0xf5c93a, 0xe0b02a), decor: [.tent, .swing, .slide], fliers: [.balloon, .bird],
@@ -84,6 +90,7 @@ enum Plays {
         N2Plays.village,
         QiPlays.village,
     ]
-    static let all: [Play] = villages.flatMap { $0.plays }
+    /// 건물은 맨 뒤에 붙인다(다녀온 놀이를 번호로 기억하므로 앞 번호가 바뀌면 안 된다)
+    static let all: [Play] = villages.flatMap { $0.plays } + villages.compactMap { $0.house }
     static func index(_ p: Play) -> Int { all.firstIndex { $0.id == p.id } ?? 0 }
 }

@@ -199,28 +199,6 @@
         }
       }
     },
-    "곰" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bear"
-          }
-        }
-      }
-    },
-    "공" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ball"
-          }
-        }
-      }
-    },
     "고구마를 굽고 부채질해서 친구들과 나눠 먹어요." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -287,6 +265,17 @@
         }
       }
     },
+    "곰" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bear"
+          }
+        }
+      }
+    },
     "곰의 눈, 코, 입을 눌러 봐요." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -305,6 +294,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bear forest"
+          }
+        }
+      }
+    },
+    "공" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ball"
           }
         }
       }
@@ -648,17 +648,6 @@
         }
       }
     },
-    "꽃" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "flower"
-          }
-        }
-      }
-    },
     "꼬마 유령 숲" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -666,6 +655,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Little ghost forest"
+          }
+        }
+      }
+    },
+    "꽃" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "flower"
           }
         }
       }
@@ -776,6 +776,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wooden bar %lld"
+          }
+        }
+      }
+    },
+    "나무 위 새 식구의 하루를 들여다봐요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peek into the bird family's day up in the tree."
           }
         }
       }
@@ -1009,6 +1019,16 @@
         }
       }
     },
+    "다음 달에 열려요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens next month"
+          }
+        }
+      }
+    },
     "다음 마을" : {
       "localizations" : {
         "en" : {
@@ -1191,6 +1211,16 @@
         }
       }
     },
+    "동물 병원" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animal Hospital"
+          }
+        }
+      }
+    },
     "동물 피아노" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1244,6 +1274,16 @@
         }
       }
     },
+    "둥지 집" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nest House"
+          }
+        }
+      }
+    },
     "드르륵 다이얼" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1251,6 +1291,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ratchet dial"
+          }
+        }
+      }
+    },
+    "등대" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighthouse"
           }
         }
       }
@@ -1273,6 +1323,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lantern festival"
+          }
+        }
+      }
+    },
+    "등불을 켜고 종을 치고 식구들을 옮겨 보세요. 해를 누르면 때가 바뀌어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light the lamp, ring the bell, and move the family around. Tap the sun to change the time of day."
           }
         }
       }
@@ -1477,6 +1537,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rocket launch pad"
+          }
+        }
+      }
+    },
+    "만들기 공방" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maker's Workshop"
           }
         }
       }
@@ -1896,6 +1966,16 @@
         }
       }
     },
+    "밤이 되면 장난감들이 살아나요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At night the toys come alive."
+          }
+        }
+      }
+    },
     "배" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1914,17 +1994,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Learning yard"
-          }
-        }
-      }
-    },
-    "벌" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bee"
           }
         }
       }
@@ -1980,6 +2049,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bus stop"
+          }
+        }
+      }
+    },
+    "벌" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bee"
           }
         }
       }
@@ -2057,6 +2137,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Drag from star to star to draw the picture."
+          }
+        }
+      }
+    },
+    "별을 보는 식구들의 밤을 들여다봐요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peek into the night of the stargazing family."
           }
         }
       }
@@ -2301,6 +2391,16 @@
         }
       }
     },
+    "빵 굽는 냄새가 나는 빵집을 들여다봐요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peek into the bakery that smells of fresh bread."
+          }
+        }
+      }
+    },
     "빵빵 버스" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2477,6 +2577,16 @@
         }
       }
     },
+    "서커스 천막" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Circus Tent"
+          }
+        }
+      }
+    },
     "선물" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2581,17 +2691,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pretend village"
-          }
-        }
-      }
-    },
-    "소리 공방" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sound workshop"
           }
         }
       }
@@ -2759,6 +2858,16 @@
         }
       }
     },
+    "시계공 할아버지의 탑을 들여다봐요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peek into the clockmaker's tower."
+          }
+        }
+      }
+    },
     "시계탑" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2832,28 +2941,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Peekaboo Box"
-          }
-        }
-      }
-    },
-    "아이스크림 언덕" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ice cream hill"
-          }
-        }
-      }
-    },
-    "알" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "egg"
           }
         }
       }
@@ -2935,6 +3022,17 @@
         }
       }
     },
+    "아이스크림 언덕" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ice cream hill"
+          }
+        }
+      }
+    },
     "아이스크림을 떠서 콘에 쌓아요." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2957,6 +3055,16 @@
         }
       }
     },
+    "아픈 동물 친구들을 돌보는 병원을 들여다봐요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peek into the hospital that cares for animal friends."
+          }
+        }
+      }
+    },
     "악기 마을" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2964,6 +3072,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Instrument village"
+          }
+        }
+      }
+    },
+    "알" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "egg"
           }
         }
       }
@@ -3100,6 +3219,16 @@
         }
       }
     },
+    "여행" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travel"
+          }
+        }
+      }
+    },
     "연" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3107,16 +3236,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "kite"
-          }
-        }
-      }
-    },
-    "여행" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Travel"
           }
         }
       }
@@ -3143,6 +3262,16 @@
         }
       }
     },
+    "연주자들이 모여 연주회를 열어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The musicians gather for a concert."
+          }
+        }
+      }
+    },
     "열기구 하늘" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3161,6 +3290,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Music Box"
+          }
+        }
+      }
+    },
+    "오르골 탑" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Music Box Tower"
           }
         }
       }
@@ -3328,6 +3467,16 @@
         }
       }
     },
+    "음악당" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concert Hall"
+          }
+        }
+      }
+    },
     "음악회" : {
       "localizations" : {
         "en" : {
@@ -3399,6 +3548,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open the dolls and line them up by size."
+          }
+        }
+      }
+    },
+    "인형의 집" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dollhouse"
           }
         }
       }
@@ -3512,6 +3671,16 @@
         }
       }
     },
+    "장난감 가게 이층집" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toy Shop House"
+          }
+        }
+      }
+    },
     "장난감 고르기" : {
       "localizations" : {
         "en" : {
@@ -3529,6 +3698,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toy room"
+          }
+        }
+      }
+    },
+    "장난감 식구들이 사는 집을 들여다봐요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peek into the house where the toys live."
           }
         }
       }
@@ -3562,17 +3741,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hang wet clothes on the line, then tap them to fold when dry."
-          }
-        }
-      }
-    },
-    "종" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bell"
           }
         }
       }
@@ -3616,6 +3784,37 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jomul Jomul"
+          }
+        }
+      }
+    },
+    "종" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bell"
+          }
+        }
+      }
+    },
+    "종이 울리면 학교의 하루가 시작돼요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ring the bell and the school day begins."
+          }
+        }
+      }
+    },
+    "종탑 학교" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bell Tower School"
           }
         }
       }
@@ -3770,6 +3969,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap the windows to turn off the lights."
+          }
+        }
+      }
+    },
+    "천막 안 서커스 식구들을 만나요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meet the circus family inside the big top."
+          }
+        }
+      }
+    },
+    "천문대" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Observatory"
           }
         }
       }

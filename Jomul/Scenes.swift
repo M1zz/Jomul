@@ -53,6 +53,30 @@ private struct Hot: View {
     }
 }
 
+extension VillageScene {
+    /// 오늘 놀러 온 놀이: 이웃 마을의 놀이 하나가 수레에 실려 와 있다(100×100 눈금)
+    static func cart(_ g: GraphicsContext, _ t: Double, _ play: Play) {
+        let bob = sin(t * 2) * 1.2
+        var ride = g
+        ride.translateBy(x: 17, y: 2 + bob); ride.scaleBy(x: 0.66, y: 0.66)
+        play.icon(ride, t)
+        g.fill(Path(roundedRect: CGRect(x: 12, y: 68, width: 76, height: 13), cornerRadius: 5), with: .color(Color(hex: 0xc98a52)))
+        g.fill(Path(roundedRect: CGRect(x: 12, y: 68, width: 76, height: 5), cornerRadius: 2.5), with: .color(Color(hex: 0xe2ab72)))
+        for x in [28.0, 72.0] {
+            g.fill(ellipsePath(x, 84, 9, 9), with: .color(.ink))
+            g.fill(ellipsePath(x, 84, 5.5, 5.5), with: .color(Color(hex: 0xf5c93a)))
+            var spoke = Path(); let a = t * 1.5
+            for k in 0..<2 { let b = a + Double(k) * .pi / 2; spoke.move(to: CGPoint(x: x - cos(b) * 5, y: 84 - sin(b) * 5)); spoke.addLine(to: CGPoint(x: x + cos(b) * 5, y: 84 + sin(b) * 5)) }
+            g.stroke(spoke, with: .color(.ink), lineWidth: 1.4)
+        }
+        // 손잡이와 펄럭이는 깃발
+        var pole = Path(); pole.move(to: CGPoint(x: 88, y: 72)); pole.addLine(to: CGPoint(x: 96, y: 40))
+        g.stroke(pole, with: .color(Color(hex: 0x9a6a3c)), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+        var flag = Path(); flag.move(to: CGPoint(x: 96, y: 40)); flag.addLine(to: CGPoint(x: 84 + sin(t * 3) * 1.5, y: 45)); flag.addLine(to: CGPoint(x: 95, y: 51)); flag.closeSubpath()
+        g.fill(flag, with: .color(Color(hex: 0xe8604a)))
+    }
+}
+
 private func blob(_ g: GraphicsContext, _ x: Double, _ y: Double, _ rx: Double, _ ry: Double, _ c: Color) {
     g.fill(ellipsePath(x, y, rx, ry), with: .color(c))
     g.fill(ellipsePath(x - rx * 0.35, y - ry * 0.45, rx * 0.28, ry * 0.16, -0.5), with: .color(.white.opacity(0.45)))
@@ -85,6 +109,8 @@ struct VillageScene: View {
     var stage: Int          // 세상이 자란 정도(World): 0 목장, 1 집(세 곳), 2 마을, 3 성
     var seen: Set<Int> = [] // 가 본 곳(자리 번호)
     var progress = 0.0      // 다음 단계까지 온 정도
+    var visitor: Play?      // 오늘 놀러 온 놀이(이웃 마을에서 하루에 하나씩 수레를 타고 온다)
+    var onVisit: (Play) -> Void
     var onPick: (Spot) -> Void
     @State private var nightOn = false
     @State private var switched = Date.distantPast
@@ -96,13 +122,13 @@ struct VillageScene: View {
     /// 가장 멀리 본 배율(온 세상 기준). 처음부터 누구나 여기까지 물러날 수 있다.
     private let farWorld: CGFloat = 0.5
 
-    init(active: Bool, stage: Int, seen: Set<Int>, progress: Double, onPick: @escaping (Spot) -> Void) {
-        self.active = active; self.stage = stage; self.seen = seen; self.progress = progress; self.onPick = onPick
+    init(active: Bool, stage: Int, seen: Set<Int>, progress: Double, visitor: Play? = nil, onVisit: @escaping (Play) -> Void = { _ in }, onPick: @escaping (Spot) -> Void) {
+        self.active = active; self.stage = stage; self.seen = seen; self.progress = progress; self.visitor = visitor; self.onVisit = onVisit; self.onPick = onPick
         _from = State(initialValue: stage)
     }
 
     /// 자리마다 보이기 시작하는 단계: 음악회·작업실·연못·젤리·텃밭·목장·성
-    private static let need = [2, 2, 2, 1, 1, 0, 3, 3, 1]   // 마지막은 마을 밖으로 가는 여행 표지판
+    private static let need = [2, 2, 2, 1, 1, 0, 3, 2, 1]   // 여덟째(7)는 오늘 놀러 온 놀이의 수레가 서는 자리, 마지막은 우리 집
 
     /// 그 단계에서 보이는 곳들이 화면에 꽉 차도록 당겨 보는 눈. 화면 좌표 = 그림 좌표 × k + (x, y)
     private static func camera(_ stage: Int, _ pts: [CGPoint], _ s: CGFloat, _ size: CGSize) -> (k: CGFloat, x: CGFloat, y: CGFloat) {
@@ -170,9 +196,10 @@ struct VillageScene: View {
                     if pop(3) > 0.01 { Hot(label: "말랑 젤리", at: at(3), size: s * ck * pop(3), action: { onPick(.jelly) }) { Self.jellies($0, t) } }
                     if pop(4) > 0.01 { Hot(label: "텃밭", at: at(4), size: s * ck * pop(4), action: { onPick(.garden) }) { Self.garden($0, t) } }
                     Hot(label: "냠냠 목장", at: at(5), size: s * ck, action: { onPick(.farm) }) { Self.farm($0, t) }
+                    if let v = visitor, pop(7) > 0.01 { Hot(label: LocalizedStringKey(v.name), at: at(7), size: s * 0.78 * ck * pop(7), action: { onVisit(v) }) { Self.cart($0, t, v) } }
                     // 아직 안 가 본 곳 위에서 반짝이는 별
                     Canvas { ctx, _ in
-                        for i in 0..<9 where i != 7 && pop(i) > 0.9 && !seen.contains(i) {
+                        for i in 0..<9 where (i != 7 || visitor != nil) && pop(i) > 0.9 && !seen.contains(i) {
                             let c = at(i), r = Double(s * ck) * (i == 6 ? 0.62 : 0.5)
                             for j in 0..<3 {
                                 let a = t * 1.1 + Double(j) * TAU / 3, tw = 0.5 + 0.5 * sin(t * 4 + Double(j) * 2)
@@ -741,6 +768,11 @@ struct OutVillageScene: View {
                     ForEach(0..<n, id: \.self) { i in
                         VSpotView(play: vil.plays[i], spot: lay.spots[i], st: st, t: t + Double(i) * 1.3, night: night) { onPick(vil.plays[i]) }
                             .zIndex(lay.spots[i].y)
+                    }
+                    // 마을 가운데 건물: 문이 열려 있고 식구들이 손을 흔든다. 누르면 건물 놀이로 들어간다
+                    if let house = vil.house, let at = VHouseView.anchor(lay, vil.landmark) {
+                        VHouseView(play: house, prop: at, st: st, t: t, night: night, fresh: !trips.visited.contains(Plays.index(house))) { onPick(house) }
+                            .zIndex(at.y)
                     }
                     Canvas { ctx, _ in
                         VillageArt.front(ctx, st, t, idx, fresh: (0..<n).map { !trips.visited.contains(Plays.index(vil.plays[$0])) }, life: life)
