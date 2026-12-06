@@ -70,7 +70,7 @@ enum Plays {
     /// 마을은 풍경이 아니라 놀이 갈래로 묶는다. 같은 손놀림의 놀이는 한 번만 나온다.
     static let villages: [PlayVillage] = [
         PlayVillage(name: "장난감 방", sky: (0xfde9c4, 0xfff6e2), ground: (0xf2c98a, 0xe0b06c), decor: [.gift, .ball, .robot], fliers: [.balloon],
-                    plays: [.shapes, .rings, .nest, .hammer, .beads, .jack, .top, .coinbox, .junction]),
+                    plays: [.shapes, .rings, .nest, .hammer, .beads, .jack, .top, .coinbox, .junction], house: .dollhouse),
         PlayVillage(name: "아기 방", sky: (0xf9d5dc, 0xfff0f2), ground: (0xf5b8c4, 0xe89aab), decor: [.egg, .chick, .flower], fliers: [.butterfly, .balloon],
                     plays: [.mobile, .rattle, .popup, .peekaboo, .kaleido, .dolls, .lacing, .blocks, .knock]),
         PlayVillage(name: "배움 마당", sky: (0xbfe3f2, 0xeaf5fa), ground: (0xa8dfb4, 0x8fd3a0), decor: [.tree, .bus, .flower], fliers: [.bird, .cloud],
