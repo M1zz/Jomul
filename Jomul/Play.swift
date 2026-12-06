@@ -76,7 +76,7 @@ enum Plays {
         PlayVillage(name: "배움 마당", sky: (0xbfe3f2, 0xeaf5fa), ground: (0xa8dfb4, 0x8fd3a0), decor: [.tree, .bus, .flower], fliers: [.bird, .cloud],
                     plays: [.whosound, .colors, .count, .words, .opposites, .body, .bus, .freeze, .mimic], house: .school),
         PlayVillage(name: "만들기 공방", sky: (0xd9d0f2, 0xf1ecfb), ground: (0xb9a6e6, 0x9a7fd0), decor: [.clock, .lantern, .cabin], fliers: [.bird],
-                    plays: [.drawing, .dough, .robot, .track, .tools, .puzzle, .faces]),
+                    plays: [.drawing, .dough, .robot, .track, .tools, .puzzle, .faces], house: .tower),
         PlayVillage(name: "물과 바람", sky: (0xbfe3f2, 0xeaf5fa), ground: (0x9fd8e8, 0x6fbfd8), decor: [.palm, .shell, .windmill], fliers: [.kite, .cloud, .bird],
                     plays: [.pour, .fishing, .bubbles, .kite, .snowman, .dig, .weather, .carwash, .frogs], house: .lighthouse),
         PlayVillage(name: "돌봄 마을", sky: (0xcdeed9, 0xeefaf1), ground: (0xa8dfb4, 0x8fd3a0), decor: [.house, .tree, .flower], fliers: [.butterfly, .bee],
