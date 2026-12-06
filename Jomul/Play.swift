@@ -72,7 +72,7 @@ enum Plays {
         PlayVillage(name: "장난감 방", sky: (0xfde9c4, 0xfff6e2), ground: (0xf2c98a, 0xe0b06c), decor: [.gift, .ball, .robot], fliers: [.balloon],
                     plays: [.shapes, .rings, .nest, .hammer, .beads, .jack, .top, .coinbox, .junction], house: .dollhouse),
         PlayVillage(name: "아기 방", sky: (0xf9d5dc, 0xfff0f2), ground: (0xf5b8c4, 0xe89aab), decor: [.egg, .chick, .flower], fliers: [.butterfly, .balloon],
-                    plays: [.mobile, .rattle, .popup, .peekaboo, .kaleido, .dolls, .lacing, .blocks, .knock]),
+                    plays: [.mobile, .rattle, .popup, .peekaboo, .kaleido, .dolls, .lacing, .blocks, .knock], house: .treehouse),
         PlayVillage(name: "배움 마당", sky: (0xbfe3f2, 0xeaf5fa), ground: (0xa8dfb4, 0x8fd3a0), decor: [.tree, .bus, .flower], fliers: [.bird, .cloud],
                     plays: [.whosound, .colors, .count, .words, .opposites, .body, .bus, .freeze, .mimic], house: .school),
         PlayVillage(name: "만들기 공방", sky: (0xd9d0f2, 0xf1ecfb), ground: (0xb9a6e6, 0x9a7fd0), decor: [.clock, .lantern, .cabin], fliers: [.bird],

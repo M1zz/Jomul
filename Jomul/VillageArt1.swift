@@ -65,26 +65,36 @@ enum NurseryArt {
     private static func mark(_ v: V, _ kind: Int, _ g: GraphicsContext, _ k: Double, _ id: Int) {
         let d = Pen(g: g, k: k), t = v.t, a = v.a(id, 1.6), kick = sin(a * .pi)
         switch kind {
-        case 0:   // 모빌 회전목마
+        case 0:   // 둥지 집: 새 식구가 사는 큰 나무(가지에는 둥지와 모빌)
             VKit.shadow(g, k * 1.1)
-            d.e(0, 0.02, 1.0, 0.2, vc(0xd98aa0)); d.r(-0.96, -0.2, 1.92, 0.22, 0.06, vc(0xf08fa6))
-            for i in 0..<8 { d.r(-0.94 + Double(i) * 0.24, -0.19, 0.12, 0.2, 0.02, vc(0xfffaf0, 0.8)) }
-            d.e(0, -0.2, 0.96, 0.17, vc(0xfffaf0))
-            let spin = t * 0.45 + a * a * 7
-            let riders: [K] = [.star, .sheep, .moon, .chick]
-            func rider(_ i: Int) {
-                let ang = spin + Double(i) * .pi / 2, x = cos(ang) * 0.66, z = sin(ang), y = -0.36 + sin(t * 2 + Double(i) * 1.6) * 0.07
-                d.l([(x, -1.5), (x, y - 0.1)], vc(0xf5c93a), 0.035)
-                var h = d.turned(x, y + 0.14, 0).g; h.scaleBy(x: (cos(ang) > 0 ? -1 : 1) * (0.86 + z * 0.14), y: 0.86 + z * 0.14)
-                Things.draw(h, riders[i], k: k * (riders[i] == .sheep ? 0.26 : 0.3), a: 0, on: false, t: t)
+            let bark = vc(0xa9794e), barkD = vc(0x8a5f3c), sway = sin(t * 1.1) * 0.015 + kick * 0.06 * sin(a * 16)
+            // 가지: 오른쪽에 둥지, 왼쪽에 별과 달 모빌
+            d.l([(0.3, -0.98), (1.02, -1.18)], bark, 0.16); d.l([(-0.3, -1.25), (-1.0, -1.46)], bark, 0.14)
+            for (i, x) in [-0.92, -0.66].enumerated() {
+                let len = 0.3 + Double(i) * 0.1, mp = d.turned(x, -1.4, sin(t * 1.6 + Double(i) * 2) * 0.16 + kick * 0.5 * sin(a * 12))
+                mp.l([(0, 0), (0, len)], vc(0xf5c93a), 0.025)
+                if i == 0 { mp.star(0, len + 0.1, 0.13, vc(0xf5c93a), t * 0.8) } else { mp.e(0, len + 0.1, 0.11, 0.11, vc(0xfffaf0)); mp.e(0.05, len + 0.07, 0.09, 0.09, vc(0xa9d4f0)) }
             }
-            for i in 0..<4 where sin(spin + Double(i) * .pi / 2) < 0 { rider(i) }
-            d.r(-0.06, -1.6, 0.12, 1.42, 0.04, vc(0xf5c93a)); d.r(-0.06, -1.6, 0.04, 1.42, 0.02, vc(0xfbe08a))
-            for i in 0..<4 where sin(spin + Double(i) * .pi / 2) >= 0 { rider(i) }
-            d.dome(0, -1.46, 1.12, 0.6, vc(0xf08fa6)); d.dome(0, -1.46, 0.74, 0.6, vc(0xfffaf0)); d.dome(0, -1.46, 0.34, 0.6, vc(0xf08fa6))
-            for i in 0..<7 { d.e(-0.96 + Double(i) * 0.32, -1.45, 0.16, 0.12, i % 2 == 0 ? vc(0xfffaf0) : vc(0xa9d4f0)) }
-            d.e(0, -2.1, 0.08, 0.08, vc(0xf5c93a)); d.l([(0, -2.1), (0, -2.42)], vc(0xc99a62), 0.03)
-            d.p([(0, -2.42), (0.3, -2.34 + sin(t * 3) * 0.02), (0, -2.24)], vc(0x6fb6d8))
+            let peep = abs(sin(t * 2.4)) * 0.05 + kick * 0.12
+            for (x, c) in [(0.72, 0xf5a3b5), (0.96, 0xf7d35c)] as [(Double, UInt32)] {   // 둥지 속 아기 새 둘
+                d.e(x, -1.4 - peep, 0.13, 0.14, vc(c)); d.e(x + 0.04, -1.44 - peep, 0.022, 0.028, .ink); d.p([(x + 0.1, -1.44 - peep), (x + 0.22, -1.4 - peep), (x + 0.1, -1.35 - peep)], vc(0xf5a03a))
+            }
+            d.dome(0.84, -1.16, 0.34, -0.16, vc(0xc09458)); d.r(0.5, -1.34, 0.68, 0.18, 0.06, vc(0xc09458)); d.r(0.48, -1.37, 0.72, 0.07, 0.03, vc(0xdcb87c))
+            for i in 0..<5 { let x = 0.56 + Double(i) * 0.14; d.l([(x - 0.04, -1.2), (x + 0.04, -1.3)], barkD, 0.025) }
+            // 줄기와 뿌리, 동그란 창으로 내다보는 엄마 새
+            d.p([(-0.62, 0), (-0.46, -0.5), (-0.4, -1.6), (0.4, -1.6), (0.46, -0.5), (0.62, 0)], bark)
+            for s in [-1.0, 1.0] { d.p([(s * 0.56, 0.02), (s * 0.94, 0.04), (s * 0.48, -0.34)], bark); d.l([(s * 0.3, -0.34), (s * 0.3, -0.7)], barkD, 0.035) }
+            d.e(0, -1.26, 0.25, 0.26, vc(0xdcb87c)); d.e(0, -1.26, 0.2, 0.21, vc(0x5a3d26))
+            d.e(0, -1.2, 0.15, 0.15, vc(0xe07a63)); d.e(0.03, -1.14, 0.09, 0.08, vc(0xfbe6d2)); d.e(0.05, -1.24, 0.022, 0.028, .ink)
+            d.p([(0.12, -1.25), (0.25, -1.2), (0.12, -1.15)], vc(0xf5a03a)); d.e(-0.06, -1.36, 0.045, 0.045, vc(0xfffaf0))
+            // 나무갓과 분홍 꽃
+            for (x, y, rx, ry, c) in [(-0.62, -1.92, 0.62, 0.46, 0x6dbb80), (0.62, -1.92, 0.62, 0.46, 0x7cc58c), (0.0, -2.0, 0.9, 0.56, 0x86cf95), (0.0, -2.3, 0.62, 0.36, 0x9bdaa6)] as [(Double, Double, Double, Double, UInt32)] {
+                d.e(x + sway * (y < -2 ? 1.6 : 1), y, rx, ry, vc(c))
+            }
+            for (x, y) in [(-0.7, -1.9), (-0.25, -2.3), (0.3, -2.05), (0.75, -1.84), (0.1, -1.76), (-0.4, -1.74)] {
+                for i in 0..<5 { let q = Double(i) * TAU / 5; d.e(x + sway + cos(q) * 0.06, y + sin(q) * 0.06, 0.05, 0.05, vc(0xf9c9d4)) }
+                d.e(x + sway, y, 0.04, 0.04, vc(0xf5c93a))
+            }
         case 1:   // 흔들 목마
             VKit.shadow(g, k * 0.8)
             let r = d.turned(0, 0, sin(t * 1.8) * 0.07 + kick * 0.25 * sin(a * 14))
