@@ -144,14 +144,16 @@ struct BandChip: View {
     }
 }
 
-/// 배경음악 — 장소마다 다른 잔잔한 가락이 작게 흐른다. 녹음이 아니라 그 자리에서 지어내는 5음계 가락이라
-/// 장소(열쇠)마다 빠르기·악기·가락이 정해져 있고 늘 같다. 악기를 연주하는 곳(음악회)에서는 쉰다.
+/// 배경음악 — 장소마다 다른 조용한 가락. 녹음이 아니라 그 자리에서 지어내는 5음계 가락이라 장소(열쇠)마다 조·빠르기·악기·가락이 정해져 있고 늘 같다.
+/// 새 곳에 들어서면 그곳의 짧은 가락(네 음)으로 맞이하고, 그 뒤로는 한 마디에 한두 음만 느리게 흐르며 여덟 마디마다 두 마디를 쉰다.
+/// 아이가 장난감으로 소리를 내는 동안에는 가락을 쉬고 낮은 음 하나만 받친다. 장난감 소리는 Synth.key로 이 가락과 같은 조로 옮겨진다.
+/// 악기를 연주하거나 노래를 듣는 놀이에서는 아예 쉰다.
 final class Ambience {
     static let shared = Ambience()
     private var key: String?
     private var timer: Timer?
     private var step = 0
-    private var tune: [Int] = [], inst = 0, pitch = 1.0, bassOn = true
+    private var tune: [Int] = [], hello: [Int] = [], inst = 0
     private var paused = false
 
     private init() {
@@ -163,21 +165,20 @@ final class Ambience {
         }
     }
 
-    /// 장소별 분위기: (빠르기, 악기 0 유리·1 현·2 나무·3 종, 음높이, 촘촘함)
+    /// 장소별 분위기: (빠르기, 악기 0 유리·1 현·2 종, 조, 촘촘함)
     private func mood(_ key: String) -> (tempo: Double, inst: Int, pitch: Double, dense: Double, seed: UInt64) {
         switch key {
-        case "village": return (84, 0, 1, 0.5, 11)
-        case "farm": return (96, 1, 1, 0.6, 23)
-        case "garden": return (76, 0, 1.122, 0.4, 31)
-        case "pond": return (64, 3, 0.749, 0.3, 43)
-        case "jelly": return (108, 2, 1, 0.65, 57)
-        case "castle": return (72, 1, 0.891, 0.45, 61)
-        case "home": return (92, 2, 0.891, 0.55, 73)
-        case "workshop", "scale", "ramp", "tilt", "float", "gears", "click": return (100, 2, 1.122, 0.5, 83)
-        case "travel": return (88, 0, 0.891, 0.5, 97)
-        default:   // 모험의 마을마다(열쇠 끝의 번호로) 다른 가락
+        case "village": return (66, 0, 1, 0.4, 11)
+        case "farm": return (72, 1, 1, 0.45, 23)
+        case "garden": return (60, 0, 1.122, 0.3, 31)
+        case "pond": return (52, 2, 0.749, 0.2, 43)
+        case "jelly": return (76, 1, 1, 0.5, 57)
+        case "castle": return (58, 1, 0.891, 0.35, 61)
+        case "home": return (66, 0, 0.891, 0.4, 73)
+        case "workshop", "scale", "ramp", "tilt", "float", "gears", "click": return (70, 1, 1.122, 0.35, 83)
+        default:   // 이웃 마을마다(열쇠 끝의 번호로) 다른 가락
             let n = UInt64(key.split(separator: "-").last.flatMap { Int($0) } ?? 0)
-            return (70 + Double((n * 7) % 36), Int(n % 4), [1, 0.891, 0.749, 1.122][Int((n / 4) % 4)], 0.35 + Double(n % 3) * 0.12, 101 + n * 13)
+            return (54 + Double((n * 5) % 20), Int(n % 3), [1, 0.891, 0.749, 1.122][Int((n / 3) % 4)], 0.25 + Double(n % 3) * 0.1, 101 + n * 13)
         }
     }
 
@@ -185,39 +186,49 @@ final class Ambience {
         guard new != key else { return }
         key = new
         timer?.invalidate(); timer = nil
-        guard let k = new, !paused else { return }
+        guard let k = new else { S.key = 1; return }
         let m = mood(k)
-        inst = m.inst; pitch = m.pitch; step = 0
-        // 가락 짓기: 16박을 걸음걸이처럼 오르내리게 짓고, 한 번 되풀이하되 끝만 바꾼다
+        S.key = m.pitch
+        guard !paused else { return }
+        inst = m.inst; step = 0
+        // 가락 짓기: 네 마디(16박)를 걸음걸이처럼 한 칸씩 오르내리게 짓는다. 첫 박은 거의 늘, 셋째 박은 가끔, 나머지 박은 드물게 울린다.
         var seed = m.seed
         func rnd() -> Double { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Double((seed >> 33) % 10000) / 10000 }
-        var note = 4, half: [Int] = []
+        var note = 3, half: [Int] = []
         for i in 0..<16 {
-            let strong = i % 4 == 0
-            if rnd() < (strong ? 0.9 : m.dense) { note = clamp(note + Int(rnd() * 5) - 2, 1, 8); half.append(note) } else { half.append(-1) }
+            let p = i % 4 == 0 ? 0.85 : (i % 4 == 2 ? m.dense : 0.08)
+            if rnd() < p { note = clamp(note + Int(rnd() * 3) - 1, 1, 6); half.append(note) } else { half.append(-1) }
         }
         var second = half
-        second[12] = 5; second[13] = -1; second[14] = 4; second[15] = -1
-        tune = half + second
-        let t = Timer(timeInterval: 60 / m.tempo / 2, repeats: true) { [weak self] _ in self?.beat() }
-        t.tolerance = 0.01
+        second[12] = 2; second[13] = -1; second[14] = 0; second[15] = -1      // 되풀이의 끝은 으뜸음으로 내려앉는다
+        tune = half + second + [Int](repeating: -1, count: 8)                  // 여덟 마디 뒤 두 마디는 쉰다
+        let start = Int(rnd() * 3)
+        hello = [start, start + 1, start + 2, start + 4]                       // 맞이하는 가락: 오르는 네 음
+        let t = Timer(timeInterval: 60 / m.tempo, repeats: true) { [weak self] _ in self?.beat() }
+        t.tolerance = 0.02
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
 
+    private func sound(_ n: Int, _ v: Double) {
+        let f = PENTA[n]
+        switch inst {
+        case 1: S.pluck(f, 0.16 * v)
+        case 2: S.bell(f * 2, 0.07 * v)
+        default: S.glass(f, 0.22 * v)
+        }
+    }
+
     private func beat() {
         defer { step += 1 }
-        guard !Band.shared.on else { return }
-        let i = step % tune.count, bar = (step / 8) % 4
-        if i % 8 == 0 { S.pluck(PENTA[[0, 3, 2, 4][bar]] / 2 * pitch, 0.16) }
-        let n = tune[i]
-        guard n >= 0 else { return }
-        let f = PENTA[n] * pitch
-        switch inst {
-        case 1: S.pluck(f, 0.2)
-        case 2: S.wood(f, 0.2)
-        case 3: S.bell(f * 2, 0.1)
-        default: S.glass(f, 0.26)
+        guard !Band.shared.on, !S.muted else { return }
+        S.back {
+            if step < 4 { sound(hello[step], 1.25); return }
+            let i = (step - 4) % tune.count, bar = (i / 4) % 4
+            let busy = S.sinceLastPlayed < 3                                   // 아이가 소리를 내는 중
+            if i % 4 == 0, i < 32 { S.pluck(PENTA[[0, 3, 2, 4][bar]] / 2, busy ? 0.07 : 0.11) }
+            let n = tune[i]
+            if n >= 0, !busy { sound(n, 1) }
         }
     }
 }

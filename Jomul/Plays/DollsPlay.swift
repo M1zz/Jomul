@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 인형 속 인형: 서랍장 위의 큰 인형을 누르면 뽁 열리고 안에서 더 작은 인형이 나온다(다섯 개).
+/// 인형 속 인형: 큰 인형을 누르면 뽁 열리고 안에서 더 작은 인형이 나온다(다섯 개).
 /// 처음엔 인형 하나를 가까이서 보고, 식구가 늘수록 눈이 뒤로 물러난다.
 /// 다 나오면 흩어져 선 인형을 끌어 키 순서로 줄 세운다. 줄이 맞으면 올라가는 음계를 부르고 다시 서로의 안으로 쏙 들어간다.
 final class DollsPlay: ToyModel {
@@ -13,7 +13,7 @@ final class DollsPlay: ToyModel {
     private var u: Double { Qb.unit(W, H) }
     private var big: Bool { Qb.big(W, H) }
     private var base: Double { min(W * 0.395, H * 0.5, 250) }     // 가장 큰 인형의 키
-    private var floorY: Double { H * (big ? 0.68 : W > H ? 0.8 : 0.7) }      // 인형이 서는 높이(서랍장 위)
+    private var floorY: Double { H * (big ? 0.68 : W > H ? 0.8 : 0.7) }      // 인형이 서는 높이
     private var dolls = [Doll](repeating: Doll(), count: 5)
     private var held: [Int: Int] = [:]                       // 손가락 → 인형
     private var phase = 0                                    // 0 열기, 1 줄 세우기, 2 노래하고 들어가기
@@ -36,7 +36,7 @@ final class DollsPlay: ToyModel {
     }
     /// 가까이 당겨 보는 정도: 처음엔 인형 하나가 화면 가득, 다 나오면 1
     private var zoomTo: Double {
-        let z0 = clamp(min(W * 0.56 / wid(0), H * 0.46 / base), 1, big ? 1.45 : 2.2)   // 큰 화면에서는 덜 당겨서 인형은 손 크기로, 벽의 창·선반·액자가 함께 보이게
+        let z0 = clamp(min(W * 0.56 / wid(0), H * 0.46 / base), 1, big ? 1.45 : 2.2)   // 큰 화면에서는 덜 당겨서 인형은 손 크기로
         return phase == 0 ? 1 + (z0 - 1) * (1 - Double(current) / 4) : 1
     }
     private func world(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - W / 2) / zoom.x + W / 2, y: (p.y - floorY) / zoom.x + floorY) }
@@ -103,7 +103,7 @@ final class DollsPlay: ToyModel {
         guard W > 0 else { return }
         var g = ctx
         g.translateBy(x: W / 2, y: floorY); g.scaleBy(x: zoom.x, y: zoom.x); g.translateBy(x: -W / 2, y: -floorY)
-        drawRoom(g)
+        Backdrops.plain(g, W, H, 0xf8e9c2, floor: 0xe2bf8f, floorY: (floorY - u * 0.1) / H)   // 벽 한 색, 인형이 서는 바닥 한 색
         if phase == 0 {
             for i in 0..<current { drawDoll(g, i) }
             if openT >= 0, current < 4 { drawDoll(g, current + 1, peek: clamp((openT - 0.1) / 0.3, 0, 1)) }
@@ -113,54 +113,6 @@ final class DollsPlay: ToyModel {
             for i in held.values.sorted() { drawDoll(g, i) }
         }
         sparks.draw(g)
-    }
-
-    /// 서랍장 위: 벽에는 선반과 액자, 발밑에는 레이스 깔개
-    private func drawRoom(_ ctx: GraphicsContext) {
-        let u = u, T = clock.T, land = W > H, back = floorY - u * 0.1, edge = floorY + u * 0.11
-        Qb.room(ctx, W, H, wall: 0xf8e9c2, floor: 0xe2bf8f, floorY: back, pattern: 1, trim: 0xfbf0d4)
-        // 벽
-        let sy = max(H * 0.14, floorY - base * 1.55 - u * 0.2)
-        if !land || big {
-            let sx = W * (big ? 0.26 : 0.3)
-            Qb.shelf(ctx, x: sx, y: sy + u * 0.2, w: u * 0.5, th: u * 0.028)
-            Qb.knick(ctx, 1, sx - u * 0.1, sy + u * 0.2, k: u * 0.09); Qb.plant(ctx, sx + u * 0.12, sy + u * 0.2, k: u * 0.13, T: T)
-            Qb.picture(ctx, CGRect(x: W * (big ? 0.7 : 0.72) - u * 0.1, y: sy, width: u * 0.22, height: u * 0.26), 1, T: T)
-        } else {
-            Qb.picture(ctx, CGRect(x: W * 0.12 - u * 0.1, y: H * 0.16, width: u * 0.24, height: u * 0.28), 1, T: T)
-            Qb.picture(ctx, CGRect(x: W * 0.88 - u * 0.13, y: H * 0.2, width: u * 0.26, height: u * 0.2), 5, frame: 0xfffaf0, T: T)
-        }
-        if big {
-            let ww = u * 0.4
-            Qb.window(ctx, CGRect(x: W * 0.5 - ww / 2, y: sy - u * 0.12, width: ww, height: ww * 0.95), T: T, curtain: 0xf3b9a6)
-            Qb.picture(ctx, CGRect(x: W * 0.88 - u * 0.1, y: sy + u * 0.12, width: u * 0.18, height: u * 0.18), 0, frame: 0xfffaf0, T: T)
-            Qb.knick(ctx, 5, W * 0.5 - base * 1.75, floorY + u * 0.02, k: u * 0.26, T: T)
-            Qb.knick(ctx, 0, W * 0.5 + base * 1.75, floorY + u * 0.03, k: u * 0.2)
-        }
-        // 서랍장 앞면
-        let front = CGRect(x: -BLEED, y: edge, width: W + BLEED * 2, height: H + BLEED - edge)
-        ctx.fill(Path(front), with: .color(Qb.c(0xd4ab78)))
-        ctx.fill(Path(CGRect(x: -BLEED, y: edge, width: W + BLEED * 2, height: u * 0.035)), with: .linearGradient(Gradient(colors: [Qb.c(0x3a2640, 0.22), Qb.c(0x3a2640, 0)]), startPoint: CGPoint(x: 0, y: edge), endPoint: CGPoint(x: 0, y: edge + u * 0.035)))
-        let lip = CGRect(x: -BLEED, y: edge - u * 0.03, width: W + BLEED * 2, height: u * 0.045)
-        ctx.fill(Path(lip), with: .color(Qb.c(0xebcb9c))); ctx.fill(Path(CGRect(x: -BLEED, y: lip.maxY - u * 0.012, width: W + BLEED * 2, height: u * 0.012)), with: .color(Qb.c(0xc79a66)))
-        let dwid = min(W * 0.46, u * 0.75), dh = u * 0.26
-        var row = 0, y = edge + u * 0.07
-        while y < H + 40 {
-            var x = W / 2 - dwid * (row % 2 == 0 ? 1.0 : 1.5) - dwid * 2
-            while x < W + BLEED {
-                let r = CGRect(x: x + u * 0.02, y: y, width: dwid - u * 0.04, height: dh)
-                ctx.fill(Path(roundedRect: r, cornerRadius: u * 0.03), with: .color(Qb.c(0xc79a66)))
-                ctx.fill(Path(roundedRect: r.insetBy(dx: u * 0.012, dy: u * 0.012).offsetBy(dx: 0, dy: -u * 0.004), cornerRadius: u * 0.022), with: .color(Qb.c(0xddb783)))
-                Qb.ball(ctx, Double(r.midX), Double(r.midY), u * 0.028, 0xfbf0d4)
-                x += dwid
-            }
-            y += dh + u * 0.04; row += 1
-        }
-        // 레이스 깔개
-        let rx = base * 1.5, ry = u * 0.085
-        for j in 0..<28 { let a = Double(j) / 28 * TAU; ctx.fill(ellipsePath(W / 2 + cos(a) * rx, floorY + u * 0.005 + sin(a) * ry, u * 0.02, u * 0.014), with: .color(Qb.c(0xfffaf0))) }
-        ctx.fill(ellipsePath(W / 2, floorY + u * 0.005, rx, ry), with: .color(Qb.c(0xfffaf0)))
-        ctx.stroke(ellipsePath(W / 2, floorY + u * 0.005, rx * 0.86, ry * 0.8), with: .color(Qb.c(0xf3b9a6, 0.7)), lineWidth: max(1.5, u * 0.006))
     }
 
     private func silhouette(_ h: Double) -> Path {

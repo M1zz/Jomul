@@ -6,7 +6,6 @@ import SwiftUI
 final class PeekabooPlay: ToyModel {
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
-    private var u: Double { Qb.unit(W, H) }
     private var big: Bool { Qb.big(W, H) }
     private var R: Double { min(W * 0.27, H * 0.215, 142) }           // 머리 반지름
     private var cx: Double { W / 2 }
@@ -85,54 +84,12 @@ final class PeekabooPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        let T = clock.T, R = R, u = u, land = W > H
-        Qb.room(ctx, W, H, wall: 0xdde6f3, floor: 0xdcc09a, floorY: floorY, pattern: 4)
-        // 벽과 침대 곁
-        let side = cx - R * 2.1                                         // 침대 옆에 남는 너비
-        if side > R * 1.6 {
-            let tx = cx - R * 2.1 - min(side * 0.5, R * 1.5)
-            drawTable(ctx, tx, floorY + R * 0.12, R, T)
-            Qb.plant(ctx, cx + R * 2.1 + min(side * 0.5, R * 1.5), floorY + R * 0.12, k: R * 1.1, T: T)
-            Qb.picture(ctx, CGRect(x: tx - R * 0.6, y: cy - R * (land && !big ? 1.5 : 2.2), width: R * 1.2, height: R * 1.2), 2, T: T)
-            Qb.picture(ctx, CGRect(x: 2 * cx - tx - R * 0.65, y: cy - R * (land && !big ? 1.4 : 2.0), width: R * 1.3, height: R * 1.0), 5, frame: 0xfffaf0, T: T)
-        }
-        if !land || big {
-            let ps = u * 0.2, py = max(H * 0.1, cy - R * 1.75 - ps * 1.6)
-            Qb.picture(ctx, CGRect(x: cx - ps * 1.45, y: py + ps * 0.1, width: ps * 0.9, height: ps * 1.1), 0, T: T)
-            Qb.picture(ctx, CGRect(x: cx - ps * 0.4, y: py - ps * 0.05, width: ps * 0.8, height: ps * 0.8), 1, frame: 0xfffaf0, T: T)
-            Qb.picture(ctx, CGRect(x: cx + ps * 0.55, y: py + ps * 0.15, width: ps * 0.95, height: ps * 0.95), 3, T: T)
-        }
-        if big {
-            Qb.bunting(ctx, CGPoint(x: -20, y: H * 0.085), CGPoint(x: W + 20, y: H * 0.085), sag: u * 0.05, n: land ? 17 : 13, size: u * 0.075, T: T, colors: [0xf3c9cf, 0xfffaf0, 0xf6e3a6, 0xbfe0d6])
-            Qb.rug(ctx, cx, floorY + (H - floorY) * 0.55, R * 3.4, (H - floorY) * 0.3, 0xf0b8a8)
-        }
+        let T = clock.T
+        Backdrops.plain(ctx, W, H, 0xdde6f3)
         drawBedBack(ctx, T)
         drawFriend(ctx, T)
         drawBedFront(ctx, T)
         sparks.draw(ctx)
-    }
-
-    /// 침대 옆 탁자와 등
-    private func drawTable(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ R: Double, _ T: Double) {
-        Qb.shadow(ctx, x, y, R * 0.8)
-        let r = CGRect(x: x - R * 0.62, y: y - R * 1.15, width: R * 1.24, height: R * 1.1)
-        ctx.volume(r) { l in
-            for s in [-1.0, 1.0] { l.fill(Path(roundedRect: CGRect(x: x + s * R * 0.5 - R * 0.06, y: y - R * 0.3, width: R * 0.12, height: R * 0.3), cornerRadius: R * 0.04), with: .color(Qb.dark(Qb.beech, 0.25))) }
-            Qb.box(l, r, R * 0.1, Qb.beech, grain: true)
-            l.fill(Path(roundedRect: r.insetBy(dx: R * 0.12, dy: R * 0.2), cornerRadius: R * 0.06), with: .color(Qb.lite(Qb.beech, 0.25)))
-            Qb.ball(l, x, y - R * 0.6, R * 0.07, 0xfffaf0, shine: false)
-            Qb.box(l, CGRect(x: x - R * 0.7, y: y - R * 1.22, width: R * 1.4, height: R * 0.12), R * 0.06, Qb.oak)
-        }
-        // 등: 은은하게 숨 쉬는 불빛
-        Qb.glow(ctx, x, y - R * 1.9, R * 1.3, Qb.c(0xfff0b0), 0.4 + 0.06 * sin(T * 1.3))
-        ctx.volume(CGRect(x: x - R * 0.5, y: y - R * 2.3, width: R, height: R * 1.1)) { l in
-            Qb.box(l, CGRect(x: x - R * 0.05, y: y - R * 1.7, width: R * 0.1, height: R * 0.4), R * 0.03, Qb.oak)
-            Qb.box(l, CGRect(x: x - R * 0.22, y: y - R * 1.32, width: R * 0.44, height: R * 0.1), R * 0.05, Qb.oak)
-            var sh = Path()
-            sh.move(to: CGPoint(x: x - R * 0.28, y: y - R * 2.25)); sh.addLine(to: CGPoint(x: x + R * 0.28, y: y - R * 2.25))
-            sh.addLine(to: CGPoint(x: x + R * 0.46, y: y - R * 1.62)); sh.addLine(to: CGPoint(x: x - R * 0.46, y: y - R * 1.62)); sh.closeSubpath()
-            Qb.solid(l, sh, 0xfbdc8a, shade: 0.5)
-        }
     }
 
     /// 침대 뒤쪽: 머리판, 기둥, 베개

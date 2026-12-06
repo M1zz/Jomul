@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 똑똑 누구세요 — 오두막 안에서 바라본 현관문. 누가 문을 두드리고(손님마다 가락이 다르다) 문 아래 틈으로 발과 꼬리가,
+/// 똑똑 누구세요 — 집 안에서 바라본 현관문. 누가 문을 두드리고(손님마다 가락이 다르다) 문 아래 틈으로 발과 꼬리가,
 /// 문의 뿌연 유리로 귀 그림자가 비친다. 손잡이를 누르거나 문을 옆으로 밀어 열면 양·늑대·돼지·토끼·곰·병아리가 인사한다.
 /// 늑대는 "왁!" 하고는 머쓱하게 웃는다(무섭지 않다). 문을 닫으면 다음 손님이 온다. 닫힌 문을 톡톡 치면 나도 똑똑, 손님이 대답한다.
 final class KnockPlay: ToyModel {
@@ -11,7 +11,7 @@ final class KnockPlay: ToyModel {
         (0xfbf6ea, 0xe6dccb, 0xf6dcc8, 0x5a4a48), (0x8d98a8, 0x6f7a8c, 0xf4efe6, 0x6f7a8c), (0xf5b0bc, 0xe58fa0, 0xfbd3da, 0xb9788a),
         (0xfbf6f0, 0xe6d8cc, 0xffffff, 0xe6d8cc), (0xb07a4c, 0x8a5c38, 0xecd0a4, 0x8a5c38), (0xf8d04e, 0xe8b93a, 0xfdeea6, 0xf28a3a)]   // 양, 늑대, 돼지, 토끼, 곰, 병아리
     private static let doors: [UInt32] = [0x6fbf9f, 0xe8846a, 0x6fa8dc, 0xe9b84a]
-    private var clock = Clock(), sparks = Sparks(), pal = QeFriend(.cat, tint: .sky, scarf: true)
+    private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0, started = false
     private var order = [0, 1] + [2, 3, 4, 5].shuffled(), at = 0, round = 0
     private var phase = 0, pt = 0.0, knockT = -0.4, knockN = 0, won = false, poke = 9.0          // phase: 0 오는 중, 1 문밖에서 기다림, 2 인사, 3 돌아감
@@ -19,9 +19,7 @@ final class KnockPlay: ToyModel {
     private var kick = 9.0, bellT = 9.0, knobT = 9.0, mine = 9.0, mineAt = CGPoint.zero, creak = 0.0, idle = 0.0, taps = 0
 
     private var kind: Int { order[at % order.count] }
-    private var u: Double { Qe.unit(W, H) }
     private var wide: Bool { Qg.wide(W, H) }
-    private var pad: Bool { Qe.pad(W, H) }
     private var floorY: Double { H * 0.8 }
     private var dh: Double { min(H * (wide ? 0.66 : 0.6), 700) }
     private var dw: Double { min(dh * (wide ? 0.56 : 0.5), W * 0.52) }
@@ -30,8 +28,6 @@ final class KnockPlay: ToyModel {
     private var k: Double { dh * 0.225 }                                      // 손님 크기
     private var o: Double { clamp(open.x, 0, 1) }
     private var knob: CGPoint { CGPoint(x: x0 + dw * 0.84 * cos(o * 1.4), y: floorY - gap - (dh - gap) * 0.42) }
-    private var palK: Double { clamp(u * 0.085, 28, 44) }
-    private var palAt: (x: Double, y: Double) { (wide || pad ? W / 2 + dw / 2 + palK * 2.6 : W - palK * 1.45, H * (wide ? 0.95 : 0.93)) }
 
     private func knock(_ f: Double, _ v: Double, _ p: CGPoint) {
         kick = 0; bellT = 0; mine = 0; mineAt = p
@@ -42,13 +38,13 @@ final class KnockPlay: ToyModel {
         let x = W / 2, y = floorY - k * 2.2
         switch kind {
         case 0: S.animal(1); for j in 0..<4 { sparks.add(6, x + Double(j) * 20 - 30, y, vx: Double(j) * 20 - 30, vy: -60, life: 1.0, size: 1.2) }
-        case 1: S.drum(98, 0.9); S.boing(PENTA[0], 0.7); Haptic.buzz(12); pal.gasp(); sparks.burst(x, y, n: 10, kind: 0, speed: 260, colors: [.white, .mustard])
+        case 1: S.drum(98, 0.9); S.boing(PENTA[0], 0.7); Haptic.buzz(12); sparks.burst(x, y, n: 10, kind: 0, speed: 260, colors: [.white, .mustard])
         case 2: S.animal(3)
         case 3: S.animal(0)
         case 4: S.drum(130, 0.6); S.boing(PENTA[2] * 0.5, 0.5)
         default: for j in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + Double(j) * 0.14) { S.glass(PENTA[8] * 2, 0.45) } }
         }
-        if kind != 1 { pal.cheer(); sparks.hearts(x, y - k * 0.6, n: 3) }
+        if kind != 1 { sparks.hearts(x, y - k * 0.6, n: 3) }
     }
 
     func tick(_ date: Date, _ size: CGSize) {
@@ -59,7 +55,7 @@ final class KnockPlay: ToyModel {
             if Qe.demo == 2 || Qe.demo == 3 { at = 1; round = 1; phase = 2; open.x = 1; openTo = 1; won = true }   // (확인용) 늑대: 왁! / 머쓱
             if Qe.demo == 4 { at = 2; round = 2; phase = 1; open.x = 0.45; openTo = 0.45 }                     // (확인용) 돼지, 문을 미는 중
         }
-        let dt = clock.step(date); sparks.tick(dt); pal.tick(dt)
+        let dt = clock.step(date); sparks.tick(dt)
         kick += dt; bellT += dt; knobT += dt; mine += dt; creak += dt; idle += dt; poke += dt
         if Qe.demo == 1 { kick = min(kick, 0.07); knockT = min(knockT, 0.3) }
         if Qe.demo == 2 { pt = min(pt, 0.4) } else if Qe.demo == 3 { pt = clamp(pt, 1.2, 1.5) } else if Qe.demo == 4 { knockT = -1 }
@@ -76,19 +72,17 @@ final class KnockPlay: ToyModel {
             else if o < 0.1, Qe.demo != 4 {
                 knockT += dt
                 if knockN < pat.count, knockT >= pat[knockN] {
-                    if knockN == 0 { pal.gasp() }
                     knock(Self.pitch[kind], Self.force[kind], CGPoint(x: cx + dw * 0.08, y: floorY - k * 1.5)); knockN += 1
                 }
                 if knockT > pat[pat.count - 1] + 2.8 { knockT = 0; knockN = 0 }
             }
         case 2:
-            if kind == 1, pt >= 0.95, pt - dt < 0.95 { S.boing(PENTA[7], 0.4); S.glass(PENTA[5], 0.4); pal.cheer(); sparks.hearts(cx, floorY - k * 2.9, n: 3) }   // 헤헤, 머쓱
+            if kind == 1, pt >= 0.95, pt - dt < 0.95 { S.boing(PENTA[7], 0.4); S.glass(PENTA[5], 0.4); sparks.hearts(cx, floorY - k * 2.9, n: 3) }   // 헤헤, 머쓱
             if !won, pt > (kind == 1 ? 1.5 : 0.7) { won = true; Cheer.win(&sparks, cx, floorY - dh * 0.6) }
             if o < 0.05, drag == nil { phase = 3; pt = 0 }
         default:
             if pt > 0.7 { phase = 0; pt = 0; at += 1; round += 1; if at % order.count == 0 { let last = order[order.count - 1]; repeat { order.shuffle() } while order[0] == last } }
         }
-        pal.watch(drag != nil ? Double(knob.x) : cx, floorY - k * 1.8, from: palAt.x, palAt.y, k: palK)
     }
 
     // MARK: 그리기
@@ -183,62 +177,12 @@ final class KnockPlay: ToyModel {
         }
     }
 
-    private func drawRoom(_ ctx: GraphicsContext) {
-        let T = clock.T, cx = W / 2, top = floorY - dh, s = u
-        Qb.room(ctx, W, H, wall: 0xf7e3c6, floor: 0xd8b07e, floorY: floorY, pattern: 2)
-        let lx = max(clamp(u * 0.26, 110, 170) / 2 + 44, cx - dw / 2 - (wide || pad ? min(W * 0.24, 250) : 0)), rx = cx + dw / 2 + (W / 2 - dw / 2) * 0.5
-        if wide || pad {                                                  // 넓으면 창과 액자, 화분
-            let ww = clamp(s * 0.26, 110, 170)
-            Qb.window(ctx, CGRect(x: lx - ww / 2, y: top + dh * 0.16, width: ww, height: ww * 1.05), T: T, night: round % 3 == 2, curtain: Qb.coral)
-            Qb.picture(ctx, CGRect(x: rx - 34, y: top + dh * 0.12, width: 68, height: 80), 1, T: T)
-            Qb.plant(ctx, lx - ww * 0.2, floorY + 14, k: clamp(s * 0.1, 44, 60), T: T)
-            if pad { Qb.shelf(ctx, x: rx + 10, y: top + dh * 0.46, w: 150, th: 12); Qb.knick(ctx, 1, rx - 20, top + dh * 0.46, k: 44); Qb.knick(ctx, 4, rx + 46, top + dh * 0.46, k: 40, T: T) }
-        }
-        if !wide || pad { Qb.bunting(ctx, CGPoint(x: pad ? W * 0.06 : -10, y: top - (pad ? 150 : 46)), CGPoint(x: pad ? W * 0.94 : W + 10, y: top - (pad ? 150 : 46)), sag: pad ? 30 : 16, n: pad ? 13 : 7, size: pad ? 28 : 22, T: T) }
-        if pad {                                                          // 넓은 벽: 시계와 액자, 천장 등
-            Qb.picture(ctx, CGRect(x: rx - 60, y: top - 60, width: 84, height: 70), 5, T: T); Qb.picture(ctx, CGRect(x: rx + 44, y: top + dh * 0.1, width: 64, height: 78), 0, T: T)
-            Qb.picture(ctx, CGRect(x: lx - 40, y: top - 56, width: 80, height: 80), 2, T: T)
-            for f in [0.2, 0.8] { let x = W * f; ctx.fill(Path(CGRect(x: x - 1.5, y: -BLEED, width: 3, height: BLEED + H * 0.13)), with: .color(Color(hex: 0x8a6a4a))); Qb.glow(ctx, x, H * 0.16, 90, Color(hex: 0xfff3b8), 0.5)
-                let d = ctx.pen(x, H * 0.13, k: 34); d.dome(0, 0.9, 1.0, 0.9, .coral); d.r(-1.0, 0.82, 2.0, 0.16, 0.08, Color(hex: 0xc94e3a)); d.e(0, 0.98, 0.3, 0.16, Color(hex: 0xfff3b8)) }
-        }
-        // 옷걸이: 가방과 목도리
-        let hx = wide || pad ? rx : (cx - dw / 2) / 2 - 4, hy = top + dh * (wide || pad ? 0.52 : 0.2) + (pad ? 110 : 0), hw = min(84, (cx - dw / 2) - 22)
-        if !(wide && !pad) || rx + 50 < palAt.x - palK {
-            ctx.volume(CGRect(x: hx - hw / 2, y: hy, width: hw, height: 120)) { l in
-                Qe.wood(l, CGRect(x: hx - hw / 2, y: hy, width: hw, height: 11), radius: 5, .beech, grain: false, under: 3)
-                for sg in [-1.0, 1.0] { Qb.ball(l, hx + sg * hw * 0.26, hy + 8, 5, Qb.oak, shine: false) }
-                let d = Pen(g: l, k: hw * 0.3).turned(hx / (hw * 0.3) - 0.87, hy / (hw * 0.3) + 0.3, sin(T * 1.1) * 0.03)
-                d.l([(-0.3, 1.0), (0, 0), (0.3, 1.0)], Color(hex: 0x8a6238), 0.1); Qe.solid(d.g, Path(roundedRect: CGRect(x: -0.62 * d.k, y: 0.9 * d.k, width: 1.24 * d.k, height: 1.1 * d.k), cornerRadius: 0.24 * d.k), .coral, under: 4)
-                d.r(-0.62, 0.9, 1.24, 0.5, 0.2, Color(hex: 0xf0806a)); d.e(0, 1.4, 0.1, 0.1, .mustard)
-                let sc = hx + hw * 0.26, sw = sin(T * 1.2) * 2
-                l.fill(Path(roundedRect: CGRect(x: sc - 9 + sw * 0.3, y: hy + 6, width: 18, height: hw * 0.95), cornerRadius: 7), with: .color(.sky))
-                for j in 0..<3 { l.fill(Path(CGRect(x: sc - 9 + sw * 0.3, y: hy + hw * (0.42 + Double(j) * 0.17), width: 18, height: 5)), with: .color(.white.opacity(0.6))) }
-            }
-        }
-        if !wide || pad {                                                 // 장화 한 켤레
-            let b = ctx.pen(pad ? lx + 70 : max(34, (cx - dw / 2) / 2 - 2), floorY + 26, k: clamp(s * 0.075, 26, 38))
-            Qe.shadow(ctx, b.g.transform.tx, floorY + 27, b.k * 1.0)
-            for (ox, c) in [(-0.42, Qb.mustard), (0.42, Qb.mustard)] {
-                Qe.solid(b.g, b.path([(ox - 0.3, -1.5), (ox + 0.3, -1.5), (ox + 0.3, -0.45), (ox + 0.62, -0.36), (ox + 0.62, 0), (ox - 0.3, 0)]), Qb.c(c), under: 4); b.r(ox - 0.34, -1.56, 0.68, 0.2, 0.08, Qb.lite(c, 0.4))
-            }
-        }
-        Qb.rug(ctx, cx, floorY + (H - floorY) * 0.42, min(dw * 0.78, W * 0.36), (H - floorY) * 0.28, [Qb.coral, Qb.sage, Qb.plum][round % 3])
-    }
-
     private func drawDoor(_ ctx: GraphicsContext) {
         let T = clock.T, cx = W / 2, top = floorY - dh, o = self.o, ft = clamp(dw * 0.07, 10, 18), tod = round % 3
         let way = CGRect(x: x0, y: top, width: dw, height: dh)
-        // 문밖: 하늘, 언덕, 길, 손님
+        // 문밖: 바탕색 하나와 손님이 딛고 선 문턱
         var g = ctx; g.clip(to: Path(way))
-        let sky: [(UInt32, UInt32)] = [(0xbfe3f2, 0xeef7ea), (0xf7c9a4, 0xfdeccb), (0x2c3767, 0x6a78b0)]
-        g.fill(Path(way), with: .linearGradient(Gradient(colors: [Qb.c(sky[tod].0), Qb.c(sky[tod].1)]), startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: floorY - dh * 0.3)))
-        if tod == 2 { for i in 0..<8 { g.fill(ellipsePath(x0 + Qg.rnd(i, 0.618) * dw, top + Qg.rnd(i, 0.37) * dh * 0.45, 2.2, 2.2), with: .color(.white.opacity(0.5 + 0.4 * sin(T * 2 + Double(i))))) }; g.fill(ellipsePath(x0 + dw * 0.76, top + dh * 0.14, dw * 0.08, dw * 0.08), with: .color(Color(hex: 0xfff3c4))) }
-        else { Qe.cloud(g, x0 + (dw * 0.3 + T * 4).truncatingRemainder(dividingBy: dw * 1.6) - dw * 0.2, top + dh * 0.16, dw * 0.1) }
-        g.fill(ellipsePath(cx - dw * 0.3, floorY - dh * 0.1, dw * 0.9, dh * 0.22), with: .color(Qb.c(tod == 2 ? 0x5a8a8c : 0xb4e0b0)))
-        g.fill(ellipsePath(cx + dw * 0.4, floorY - dh * 0.04, dw * 0.8, dh * 0.2), with: .color(Qb.c(tod == 2 ? 0x4a7a80 : 0x9bd9a4)))
-        Qe.tree(g, x0 + dw * 0.16, floorY - dh * 0.16, dw * 0.1, t: T, shadow: false)
-        var path = Path(); path.move(to: CGPoint(x: cx - dw * 0.07, y: floorY - dh * 0.2)); path.addLine(to: CGPoint(x: cx + dw * 0.07, y: floorY - dh * 0.2)); path.addLine(to: CGPoint(x: cx + dw * 0.42, y: floorY)); path.addLine(to: CGPoint(x: cx - dw * 0.42, y: floorY)); path.closeSubpath()
-        g.fill(path, with: .color(Qb.c(tod == 2 ? 0xb9b6c4 : 0xf3e6cc)))
+        g.fill(Path(way), with: .color(Qb.c([0xbfe3f2, 0xf7c9a4, 0x6a78b0][tod])))
         g.fill(Path(CGRect(x: x0, y: floorY - gap * 0.5, width: dw, height: gap * 0.5)), with: .color(Qb.c(tod == 2 ? 0xa9a6b8 : 0xe6d3b0)))
         let p = pose()
         if phase != 3 || pt < 0.7 { guest(g, kind, cx, floorY - gap * 0.12, k, p) }
@@ -293,9 +237,8 @@ final class KnockPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        drawRoom(ctx); drawDoor(ctx)
-        let scared = kind == 1 && phase == 2 && pt < 0.95
-        pal.draw(ctx, palAt.x, palAt.y, k: palK, armL: scared || won && pt < 2.5 ? 2.6 : 0.42, armR: scared || won && pt < 2.5 ? 2.6 : phase == 1 && o < 0.1 ? 1.5 : 0.42, lean: scared ? 0.12 : 0)
+        Backdrops.plain(ctx, W, H, 0xf7e3c6, floor: 0xd8b07e, floorY: 0.8)
+        drawDoor(ctx)
         sparks.draw(ctx)
     }
 
@@ -322,7 +265,6 @@ final class KnockPlay: ToyModel {
                 return
             }
             if hypot(x - (x0 + dw + 20), y - (top + 6)) < 46 { bellT = 0; S.bell(PENTA[9], 0.5); Haptic.buzz(5); return }
-            if hypot(x - palAt.x, y - (palAt.y - palK * 1.4)) < palK * 1.8 { pal.cheer(); S.mew(); Haptic.buzz(5); sparks.hearts(x, y - palK, n: 2); return }
             S.wood(PENTA[Int(x / 39) % 5 + 2], 0.25); Haptic.buzz(3); sparks.burst(x, y, n: 4, kind: 0, speed: 90, colors: [.white, Color(hex: 0xfbe07a)])
         case .moved:
             guard var d = drag, d.id == id else { return }

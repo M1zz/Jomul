@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 따라쟁이 고릴라: 숲속 빈터에 커다란 고릴라가 앉아 있다. 얼굴이 그려진 둥근 단추(기쁨·깜짝·화남·졸림·메롱·엉뚱·슬픔→포근·뽀뽀)를
+/// 따라쟁이 고릴라: 커다란 고릴라가 앉아 있다. 얼굴이 그려진 둥근 단추(기쁨·깜짝·화남·졸림·메롱·엉뚱·슬픔→포근·뽀뽀)를
 /// 누르면 고릴라가 온몸으로 따라 한다(기쁘면 가슴을 둥둥, 졸리면 기지개와 하품, 슬프면 눈물 뒤에 제 몸을 꼭 안는다…).
 /// 고릴라를 직접 만져도 된다: 배는 간질간질, 코는 뿅, 머리는 쓰담쓰담, 팔은 손뼉, 발은 꼼지락. 가만히 두면 숨 쉬고 깜빡이고 머리를 긁는다.
 final class MimicPlay: ToyModel {
@@ -20,7 +20,7 @@ final class MimicPlay: ToyModel {
     private var W = 0.0, H = 0.0
     private var expr = -1, t = 0.0, from = Pose(), blend = 9.0, idle = 0.0, idleNext = 5.0
     private var pressT = [Double](repeating: 9, count: 8), held: [Int: Int] = [:]
-    private var gaze = QbGaze(), rustle = [Double](repeating: 9, count: 3)
+    private var gaze = QbGaze()
     private let demo = Int(ProcessInfo.processInfo.environment["JOMUL_DEMO"] ?? "") ?? 0
     private var demoDone = false
 
@@ -161,7 +161,6 @@ final class MimicPlay: ToyModel {
         guard W > 0 else { return }
         let dt = clock.step(date); sparks.tick(dt); gaze.tick(dt); blend += dt
         for i in 0..<8 { pressT[i] += dt }
-        for i in 0..<3 { rustle[i] += dt }
         if demo > 0, !demoDone, clock.T > 0.3 {                              // (확인용) 1…8 표정, 11…18 그 표정의 뒷부분, 21…27 만졌을 때·긁적, 9·10 한눈에 보는 표
             demoDone = true
             if demo <= 8 { start(demo - 1); pressT[demo - 1] = 0 } else if demo > 10, demo <= 18 { start(demo - 11) } else if demo > 20, demo < 28 { start(demo - 13) }
@@ -256,8 +255,7 @@ final class MimicPlay: ToyModel {
         if hypot(ux / 1.35, (uy + 3.6) / 1.3) < 1 { start(10); Haptic.buzz(5); return }                      // 머리
         if hypot(abs(ux) - 0.98, uy + 0.34) < 0.62 { start(13); Haptic.buzz(5); return }                     // 발
         if hypot(ux / 1.5, (uy + 1.6) / 1.5) < 1 { start(8); Haptic.buzz(7); return }                        // 배
-        // 숲: 잎이 바스락
-        rustle[p.y < top + R ? 2 : p.x < cx ? 0 : 1] = 0
+        // 빈 곳
         S.crunch(0.14); S.tick(Int.random(in: 0...4)); Haptic.buzz(3)
         for j in 0..<3 { sparks.add(4, p.x, p.y, vx: Double(j - 1) * 60, vy: -110, life: 0.8, c: Qb.c([0x8cc884, 0xb7dc94, 0x6fb07a][j]), size: 0.9) }
     }
@@ -368,74 +366,7 @@ final class MimicPlay: ToyModel {
         }
     }
 
-    // MARK: 숲과 단추
-
-    private func hash(_ i: Int) -> Double { let v = sin(Double(i) * 12.9898 + 1.7) * 43758.5453; return v - floor(v) }
-    /// 잎 한 장: (x, y)에서 ang 쪽으로 뻗는다
-    private func leaf(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ len: Double, _ ang: Double, _ hex: UInt32, fat: Double = 0.3) {
-        var g = ctx; g.translateBy(x: x, y: y); g.rotate(by: .radians(ang))
-        var p = Path(); p.move(to: .zero); p.addQuadCurve(to: CGPoint(x: len, y: 0), control: CGPoint(x: len * 0.45, y: -len * fat)); p.addQuadCurve(to: .zero, control: CGPoint(x: len * 0.45, y: len * fat))
-        g.fill(p, with: .color(Qb.c(hex)))
-        var lo = Path(); lo.move(to: .zero); lo.addQuadCurve(to: CGPoint(x: len, y: 0), control: CGPoint(x: len * 0.45, y: len * fat)); lo.closeSubpath()
-        g.fill(lo, with: .color(Qb.dark(hex, 0.1)))
-        g.stroke(Path { $0.move(to: CGPoint(x: len * 0.06, y: 0)); $0.addLine(to: CGPoint(x: len * 0.9, y: 0)) }, with: .color(Qb.lite(hex, 0.28)), style: StrokeStyle(lineWidth: max(2, len * 0.025), lineCap: .round))
-    }
-    /// 부채처럼 펼친 잎 더미
-    private func fan(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ k: Double, from a0: Double, to a1: Double, n: Int, _ hex: UInt32, _ T: Double, wob: Double = 0, seed: Double = 0) {
-        for j in 0..<n {
-            let q = n > 1 ? Double(j) / Double(n - 1) : 0.5, a = a0 + (a1 - a0) * q + sin(T * 0.9 + Double(j) * 1.3 + seed) * 0.035 + wob * 0.12 * (j % 2 == 0 ? 1 : -1)
-            leaf(ctx, x, y, k * (0.8 + 0.25 * sin(q * .pi)), a, j % 2 == 0 ? hex : Qb.liteHex(hex, 0.12))
-        }
-    }
-    private func vine(_ ctx: GraphicsContext, _ x: Double, _ len: Double, _ k: Double, _ T: Double, seed: Double, wob: Double) {
-        let sway = sin(T * 0.8 + seed) * k * 0.25 + wob * k * 0.5, end = CGPoint(x: x + sway, y: len)
-        var p = Path(); p.move(to: CGPoint(x: x, y: -BLEED)); p.addQuadCurve(to: end, control: CGPoint(x: x - sway * 0.5, y: len * 0.5))
-        ctx.stroke(p, with: .color(Qb.c(0x7fb47a)), style: StrokeStyle(lineWidth: max(3, k * 0.09), lineCap: .round))
-        let n = max(2, Int(len / (k * 0.75)))
-        for j in 0..<n { let q = (Double(j) + 0.6) / Double(n), s = j % 2 == 0 ? 1.0 : -1.0; leaf(ctx, x + sway * q * q, len * q, k * 0.55, s > 0 ? 0.5 : .pi - 0.5, j % 3 == 0 ? 0x8cc884 : 0x74b874, fat: 0.36) }
-        leaf(ctx, end.x, end.y, k * 0.6, .pi / 2, 0x8cc884, fat: 0.36)
-    }
-    private func butterfly(_ ctx: GraphicsContext, _ i: Int, _ T: Double) {
-        let a = T * 0.4 + Double(i) * 2.2, R = R
-        let x = cx + cos(a) * W * 0.36 + cos(a * 2.3) * 20, y = top + R * (0.6 + Double(i) * 0.9) + sin(a * 1.7) * R * 0.5, k = clamp(R * 0.16, 9, 14), flap = abs(sin(T * 9 + Double(i)))
-        var g = ctx; g.translateBy(x: x, y: y); g.rotate(by: .radians(sin(a * 1.7) * 0.3))
-        for s in [-1.0, 1.0] { var w = g; w.scaleBy(x: s * (0.25 + 0.75 * flap), y: 1)
-            w.fill(ellipsePath(k * 0.75, -k * 0.35, k * 0.75, k * 0.6, 0.4), with: .color(Qb.c(i == 0 ? 0xf5c93a : 0xef9fb8))); w.fill(ellipsePath(k * 0.6, k * 0.45, k * 0.5, k * 0.4, -0.4), with: .color(Qb.c(i == 0 ? 0xf28a3a : 0x9a7fd0))) }
-        g.fill(Path(roundedRect: CGRect(x: -k * 0.12, y: -k * 0.7, width: k * 0.24, height: k * 1.4), cornerRadius: k * 0.12), with: .color(.ink))
-    }
-    private func toucan(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ k: Double, _ T: Double, flip: Bool) {
-        var g = ctx; g.translateBy(x: x, y: y); g.scaleBy(x: flip ? -1 : 1, y: 1)
-        g.stroke(Path { $0.move(to: CGPoint(x: -k * 3, y: k * 0.2)); $0.addQuadCurve(to: CGPoint(x: k * 1.6, y: -k * 0.1), control: CGPoint(x: -k * 0.5, y: k * 0.5)) }, with: .color(Qb.c(0xa8825e)), style: StrokeStyle(lineWidth: k * 0.32, lineCap: .round))
-        leaf(g, k * 1.5, -k * 0.1, k * 0.9, -0.5, 0x8cc884, fat: 0.36)
-        g.volume(CGRect(x: -k * 1.5, y: -k * 2.6, width: k * 3.2, height: k * 3)) { l in
-            let d = Pen(g: l, k: k), bob = sin(T * 1.6) * 0.04
-            d.p([(-0.5, -0.5), (-1.3, 0.75), (-0.75, 0.8), (-0.1, -0.2)], Qb.c(0x39405a))
-            d.e(0, -0.85, 0.72, 0.95, Qb.c(0x39405a)); d.e(0.22, -0.95, 0.46, 0.62, Qb.c(0xfffaf0))
-            d.e(0.15, -1.75 + bob, 0.52, 0.5, Qb.c(0x39405a)); d.e(0.3, -1.68 + bob, 0.3, 0.3, Qb.c(0xfffaf0))
-            let bk = d.turned(0.5, -1.7 + bob, 0.12)
-            bk.p([(0, -0.26), (1.0, -0.2), (1.32, 0.12), (0.9, 0.3), (0, 0.24)], Qb.c(0xf5a23a)); bk.p([(0, 0.02), (1.25, 0.1), (0.9, 0.3), (0, 0.24)], Qb.c(0xe8604a)); bk.e(1.1, -0.02, 0.12, 0.1, Qb.c(0x39405a))
-            d.e(0.34, -1.8 + bob, 0.1, 0.11, .ink); d.e(0.31, -1.83 + bob, 0.035, 0.035, .white)
-            for s in [-0.15, 0.2] { d.l([(s, 0.0), (s, 0.22)], Qb.c(0xf5a23a), 0.1) }
-        }
-    }
-    private func bananas(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ k: Double) {
-        Qb.shadow(ctx, x, y, k * 1.1, o: 0.14)
-        ctx.volume(CGRect(x: x - k * 1.2, y: y - k * 1.3, width: k * 2.4, height: k * 1.4)) { l in
-            for (j, a) in [-0.5, 0.0, 0.5].enumerated() {
-                var g = l; g.translateBy(x: x + Double(j - 1) * k * 0.14, y: y - k * 0.95); g.rotate(by: .radians(a))
-                var p = Path(); p.move(to: CGPoint(x: -k * 0.12, y: 0)); p.addQuadCurve(to: CGPoint(x: 0, y: k * 0.95), control: CGPoint(x: -k * 0.52, y: k * 0.55)); p.addQuadCurve(to: CGPoint(x: k * 0.12, y: 0), control: CGPoint(x: k * 0.3, y: k * 0.5)); p.closeSubpath()
-                g.fill(p, with: .color(Qb.c(j == 1 ? 0xf7d24a : 0xf0c232))); g.fill(ellipsePath(0, k * 0.95, k * 0.06, k * 0.05), with: .color(Qb.c(0x8a6a4a)))
-            }
-            l.fill(Path(roundedRect: CGRect(x: x - k * 0.14, y: y - k * 1.1, width: k * 0.28, height: k * 0.22), cornerRadius: k * 0.06), with: .color(Qb.c(0x8a6a4a)))
-        }
-    }
-    private func bloom(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ k: Double, _ hex: UInt32, _ T: Double) {
-        let sw = sin(T * 1.2 + x) * k * 0.06
-        ctx.stroke(Path { $0.move(to: CGPoint(x: x, y: y)); $0.addQuadCurve(to: CGPoint(x: x + sw, y: y - k), control: CGPoint(x: x, y: y - k * 0.5)) }, with: .color(Qb.c(0x6fae6a)), style: StrokeStyle(lineWidth: max(2.5, k * 0.1), lineCap: .round))
-        leaf(ctx, x, y - k * 0.2, k * 0.5, -0.5, 0x7cbc74, fat: 0.36)
-        for j in 0..<5 { let a = Double(j) * TAU / 5 - .pi / 2; ctx.fill(ellipsePath(x + sw + cos(a) * k * 0.22, y - k + sin(a) * k * 0.22, k * 0.18, k * 0.18), with: .color(Qb.c(hex))) }
-        ctx.fill(ellipsePath(x + sw, y - k, k * 0.13, k * 0.13), with: .color(Qb.c(0xfbe08a)))
-    }
+    // MARK: 단추
 
     /// 단추 속 작은 얼굴(붓의 단위는 얼굴 반지름)
     private func miniFace(_ d: Pen, _ i: Int) {
@@ -480,56 +411,8 @@ final class MimicPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        let T = clock.T, R = R, gy = groundY, hz = gy - R * 1.35, u = Qb.unit(W, H, cap: 560)
-        let full = CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)
-        // 숲속 빛, 먼 줄기와 덤불
-        ctx.fill(Path(full), with: .linearGradient(Gradient(colors: [Qb.c(0xd6ecc6), Qb.c(0xf6f6d8)]), startPoint: CGPoint(x: 0, y: -BLEED * 0.3), endPoint: CGPoint(x: 0, y: hz)))
-        Qb.glow(ctx, cx, gy - R * 3.2, R * 5.2, Qb.c(0xfffde8), 0.8)
-        var x = -BLEED + 30.0, j = 0
-        while x < W + BLEED {
-            let h = hash(j), w = u * (0.05 + h * 0.07)
-            ctx.fill(Path(roundedRect: CGRect(x: x, y: -BLEED, width: w, height: hz + BLEED + 6), cornerRadius: 4), with: .color(Qb.c(j % 2 == 0 ? 0xcfe3ba : 0xc6ddb2)))
-            ctx.fill(ellipsePath(x + w / 2, hz - u * 0.02, u * (0.16 + h * 0.1), u * (0.1 + h * 0.06)), with: .color(Qb.c(j % 2 == 0 ? 0xbddaa8 : 0xb3d4a2)))
-            x += u * (0.24 + hash(j + 50) * 0.22); j += 1
-        }
-        x = -BLEED; j = 0
-        while x < W + BLEED { let h = hash(j + 9), rr = u * (0.1 + h * 0.08); ctx.fill(ellipsePath(x, hz + rr * 0.2, rr * 1.3, rr), with: .color(Qb.c(j % 2 == 0 ? 0xa3d09a : 0x97c890))); x += rr * 1.7; j += 1 }
-        // 땅과 빈터
-        ctx.fill(Path(CGRect(x: -BLEED, y: hz, width: W + BLEED * 2, height: H - hz + BLEED)), with: .linearGradient(Gradient(colors: [Qb.c(0xb9dd96), Qb.c(0x98cb80)]), startPoint: CGPoint(x: 0, y: hz), endPoint: CGPoint(x: 0, y: H)))
-        ctx.fill(Path(CGRect(x: -BLEED, y: hz, width: W + BLEED * 2, height: 5)), with: .color(.white.opacity(0.25)))
-        ctx.fill(ellipsePath(cx, gy + R * 0.2, R * 3.5, R * 0.95), with: .color(Qb.c(0xe3cf9c)))
-        ctx.fill(ellipsePath(cx, gy + R * 0.14, R * 3.4, R * 0.88), with: .color(Qb.c(0xf1e0b2)))
-        for i in 0..<(big ? 30 : 14) {
-            let tx = W * hash(i * 5 + 1), ty = hz + 14 + (H - hz - 14) * hash(i * 5 + 2)
-            if hypot((tx - cx) / (R * 3.6), (ty - gy - R * 0.2) / (R * 1.05)) < 1 { continue }
-            for q in -1...1 { ctx.stroke(Path { $0.move(to: CGPoint(x: tx + Double(q) * 4, y: ty)); $0.addLine(to: CGPoint(x: tx + Double(q) * 9, y: ty - 11 + Double(abs(q)) * 3)) }, with: .color(Qb.c(0x7fbb74)), style: StrokeStyle(lineWidth: 3, lineCap: .round)) }
-        }
-        // 양옆의 큰 잎과 꽃, 위에서 드리운 잎과 덩굴
-        let wl = N2.wob(rustle[0], 0.7, 15), wr = N2.wob(rustle[1], 0.7, 15), wt = N2.wob(rustle[2], 0.7, 15), fk = clamp(u * 0.36, 120, 230)
-        let sideY = wide && !big ? gy - R * 0.2 : gy - R * 0.5
-        let lx = wide && !big ? board[0].maxX + fk * 0.1 : -fk * 0.12, rx2 = W - lx
-        fan(ctx, lx, sideY, fk, from: -2.0, to: -0.35, n: 5, 0x6fb07a, T, wob: wl)
-        fan(ctx, rx2, sideY, fk, from: -.pi + 0.35, to: -.pi + 2.0, n: 5, 0x66aa78, T, wob: wr, seed: 3)
-        if big || wide {
-            let side = cx - R * 2.8 - (wide && !big ? board[0].maxX : 0)
-            if side > R * 1.2 {
-                let low = big ? 0.5 : 0.08
-                bananas(ctx, cx + R * 3.25, gy + R * low, clamp(R * 0.75, 44, 70))
-                bloom(ctx, cx - R * 3.3, gy + R * (low + 0.05), R * 0.62, 0xf6a6b8, T); bloom(ctx, cx - R * 3.75, gy + R * (low - 0.25), R * 0.5, 0xfffaf0, T)
-            }
-            if big {
-                fan(ctx, W * 0.16, gy - R * 0.9, fk * 0.8, from: -2.3, to: -0.8, n: 4, 0x86c486, T, wob: wl, seed: 5); fan(ctx, W * 0.86, gy - R * 0.9, fk * 0.8, from: -2.3, to: -0.8, n: 4, 0x86c486, T, wob: wr, seed: 7)
-                for (i, q) in [(0.08, 0.5), (0.2, 0.8), (0.9, 0.55), (0.78, 0.85), (0.36, 0.9), (0.62, 0.86)].enumerated() { bloom(ctx, W * q.0, gy + (board[0].minY - gy) * q.1, R * 0.55, [0xf6a6b8, 0xfffaf0, 0xfbe08a, 0xc9b8f0][i % 4], T) }
-                toucan(ctx, W * 0.2, top + (gy - R * 5 - top) * 0.75 + R * 0.6, clamp(R * 0.42, 34, 46), T, flip: false)
-            }
-        }
-        let canopy = wide && !big ? fk * 0.7 : fk * 0.85
-        fan(ctx, -10, -8, canopy, from: 0.15, to: 1.35, n: 4, 0x5fa878, T, wob: wt, seed: 11)
-        fan(ctx, W + 10, -8, canopy, from: .pi - 1.35, to: .pi - 0.15, n: 4, 0x5fa878, T, wob: wt, seed: 13)
-        let room = gy - R * 5 - top
-        let vines: [(Double, Double)] = big ? [(0.1, 0.9), (0.34, 0.5), (0.63, 0.62), (0.9, 1.0), (0.78, 0.4)] : wide ? [(0.2, 0.42), (0.8, 0.5)] : [(0.1, 1.1), (0.9, 0.85), (0.72, 0.3)]
-        for (i, v) in vines.enumerated() { vine(ctx, W * v.0, top + max(R * 0.7, room * v.1 + R * (wide && !big ? 1.2 : 0.6)), clamp(u * 0.11, 40, 62), T, seed: Double(i) * 2.1, wob: wt) }
-        for i in 0..<(big ? 2 : 1) { butterfly(ctx, i, T) }
+        let T = clock.T, R = R, gy = groundY
+        Backdrops.plain(ctx, W, H, 0xd6ecc6, floor: 0xb9dd96, floorY: (gy - R * 1.35) / H)
         // 고릴라
         var (p, f) = current()
         if expr < 0 || expr == 14 { p.sy += sin(T * 1.8) * 0.012 }

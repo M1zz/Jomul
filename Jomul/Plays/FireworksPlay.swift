@@ -1,40 +1,33 @@
 import SwiftUI
 
-/// 불꽃놀이: 밤 언덕 마을. 아래에서 위로 휙 튕기면 그 빠르기와 방향대로 폭죽이 휘파람을 불며 올라가, 힘이 다한 곳에서 터진다.
+/// 불꽃놀이: 어두운 밤하늘. 아래에서 위로 휙 튕기면 그 빠르기와 방향대로 폭죽이 휘파람을 불며 올라가, 힘이 다한 곳에서 터진다.
 /// 살살 튕기면 동그라미, 조금 세게는 버들, 더 세게는 별, 아주 세게는 하트. 하늘을 톡 치면 작은 불꽃이 핀다.
-/// 여럿을 잇달아 터뜨리면 마을 집에 불이 켜지고 창문에서 웃는 얼굴이 내다본다. 언덕의 구경꾼들은 터질 때마다 폴짝 뛴다.
+/// 여럿을 잇달아 터뜨리면 환호가 터진다.
 final class FireworksPlay: ToyModel {
     private struct Rocket { var x: Double, y: Double, vx: Double, vy: Double; var power: Double; var t = 0.0, peep = 0.0; var hue: Int }
     private struct Dot { var x: Double, y: Double, vx: Double, vy: Double; var px = 0.0, py = 0.0; var tx = -1e9, ty = 0.0; var t = 0.0; var life: Double; var c: Color; var grav: Double; var drag: Double; var r: Double }
     private struct Flick { var last: CGPoint; var at: Double; var vx = 0.0, vy = 0.0 }
     private struct Blast { var x: Double, y: Double; var t = 0.0; var c: Color; var size: Double }
     private static let hues: [[Color]] = [[.coral, .mustard], [.sky, .white], [.sage, .mustard], [.plum, Color(hex: 0xe9a6b0)], [.mustard, .white]]
-    private static let crowd: [K] = [.bear, .chick, .penguin, .frog, .sheep, .squirrel]
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
-    private var u: Double { min(W, H, 640) }                              // 아이패드에서도 불꽃·집·폭죽은 손 크기 그대로
+    private var u: Double { min(W, H, 640) }                              // 아이패드에서도 불꽃·폭죽은 손 크기 그대로
     private var big: Bool { Qd.big(W, H) }
     private var rockets: [Rocket] = [], dots: [Dot] = [], blasts: [Blast] = []
     private var flicks: [Int: Flick] = [:]
-    private var glow = 0.0, flash = 0.0, flashC = Color.white, cheered = false, shots = 0, cheerT = 9.0, idle = 0.0, demoT = 0.0
+    private var glow = 0.0, flash = 0.0, flashC = Color.white, cheered = false, shots = 0, idle = 0.0, demoT = 0.0
     private var away = [Double](repeating: 9, count: 8)                  // 땅의 폭죽이 떠난 뒤 지난 시간(다시 돋아난다)
-    private static let needs = [0.9, 0.35, 1.2, 0.6, 1.5, 0.75, 1.05]
-    private var nHouse: Int { clamp(Int(W / 180), 3, 7) }
-    private var hk: Double { min(W / Double(nHouse) * 0.44, 62) }
     private var nPad: Int { big ? 5 : 3 }
     private var pk: Double { clamp(u * 0.075, 26, 42) }
     private func pad(_ i: Int) -> CGPoint { CGPoint(x: W * (0.5 + (Double(i) - Double(nPad - 1) / 2) * (big ? 0.135 : 0.26)), y: H * 0.965) }
 
     func tick(_ date: Date, _ size: CGSize) {
         W = Double(size.width); H = Double(size.height)
-        let dt = clock.step(date); sparks.tick(dt); cheerT += dt; idle += dt
+        let dt = clock.step(date); sparks.tick(dt); idle += dt
         for i in away.indices { away[i] += dt }
         glow = max(0, glow - dt * 0.22); flash = max(0, flash - dt * 2.5)
         if glow < 0.3 { cheered = false }
-        if glow > 1.55, !cheered {   // 온 마을이 깼다
-            cheered = true; Cheer.win(&sparks, W / 2, H * 0.6)
-            for i in 0..<nHouse { sparks.hearts(houseAt(i).x, houseAt(i).y - hk * 2, n: 1) }
-        }
+        if glow > 1.55, !cheered { cheered = true; Cheer.win(&sparks, W / 2, H * 0.6) }   // 잇달아 많이 터뜨렸다
         if Qd.demo > 0 { demoT += dt; if demoT > 0.7 { demoT = 0; launch(CGPoint(x: W * Double.random(in: 0.2...0.8), y: H * 0.9), vx: Double.random(in: -0.3...0.3), vy: -1, power: [0.3, 0.55, 0.75, 0.95][shots % 4]) } }   // (확인용)
         let g = H * 1.6
         var live: [Rocket] = []
@@ -97,7 +90,7 @@ final class FireworksPlay: ToyModel {
         S.drum(70 + Double(3 - shape) * 14, 0.9); S.cymbal(0.25 + r.power * 0.3); S.crunch(0.3)
         for j in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 + Double(j) * 0.12) { S.tick(j * 3) } }
         Haptic.buzz(6 + r.power * 6)
-        glow = min(1.9, glow + 0.3 + r.power * 0.25); flash = 0.6 + r.power * 0.4; flashC = cs[0]; cheerT = 0
+        glow = min(1.9, glow + 0.3 + r.power * 0.25); flash = 0.6 + r.power * 0.4; flashC = cs[0]
     }
 
     private func launch(_ p: CGPoint, vx: Double, vy: Double, power: Double) {
@@ -139,61 +132,17 @@ final class FireworksPlay: ToyModel {
         }
     }
 
-    private func houseAt(_ i: Int) -> CGPoint { CGPoint(x: W * (Double(i) + 0.5) / Double(nHouse), y: H * (0.8 + Double(i % 2) * 0.025)) }
-
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, u = u
-        // 밤하늘, 달, 먼 산과 언덕 겹겹
-        Qd.night(ctx, W, H, top: 0x10153a, bottom: 0x4a3f86, hz: 0.72, t: T, stars: big ? 130 : 70)
-        Qd.moon(ctx, W * 0.84, H * 0.2, r: clamp(u * 0.075, 30, 48), t: T, sleepy: false)
+        Backdrops.plain(ctx, W, H, 0x10153a)                               // 어두운 밤 바탕
         if flash > 0 { ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .color(flashC.opacity(flash * 0.07))) }
-        // 지나가는 밤구름과 별똥별(가만히 있을 때도 하늘이 살아 있다)
-        Fx.clouds(ctx, W, top: H * 0.12, bottom: H * 0.5, k: clamp(u * 0.1, 36, 60), t: T, n: big ? 6 : 4, seed: 7, o: 0.16, c: Qd.C(0x9aa0e8))
-        let sq = (T / 7).truncatingRemainder(dividingBy: 1), sn = Int(T / 7)
-        if sq < 0.16 {
-            let f = sq / 0.16, x0 = W * (0.15 + Qg.rnd(sn, 0.618) * 0.5), y0 = H * (0.1 + Qg.rnd(sn, 0.377) * 0.2), len = u * 0.55
-            let hx = x0 + len * f, hy = y0 + len * 0.45 * f, tl = u * 0.16 * sin(f * .pi)
-            var st = Path(); st.move(to: CGPoint(x: hx - tl, y: hy - tl * 0.45)); st.addLine(to: CGPoint(x: hx, y: hy))
-            ctx.stroke(st, with: .linearGradient(Gradient(colors: [.white.opacity(0), .white.opacity(0.9 * sin(f * .pi))]), startPoint: CGPoint(x: hx - tl, y: hy - tl * 0.45), endPoint: CGPoint(x: hx, y: hy)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-            Qd.glow(ctx, hx, hy, 9, .white, 0.7 * sin(f * .pi))
-        }
-        for j in 0..<(big ? 5 : 3) { Qg.twinkle(ctx, W * Qg.rnd(j + 2, 0.713), H * (0.1 + Qg.rnd(j + 5, 0.291) * 0.4), 5 + 3 * abs(sin(T * 0.9 + Double(j) * 2)), .white.opacity(0.5 + 0.4 * sin(T * 0.9 + Double(j) * 2)), t: T) }
         // 터진 자리: 번지는 빛, 속이 찬 빛 덩이, 퍼져 나가는 고리 두 겹
         for b in blasts {
             let a = b.t / 1.0, e = Qd.ease(min(1, a * 1.6))
             Qd.glow(ctx, b.x, b.y, b.size * (0.5 + a * 0.9), b.c, 0.55 * (1 - a))
             ctx.fill(ellipsePath(b.x, b.y, b.size * 0.75 * e, b.size * 0.75 * e), with: .radialGradient(Gradient(colors: [Color.white.opacity(0.5 * (1 - a) * (1 - a)), b.c.opacity(0.3 * (1 - a)), b.c.opacity(0)]), center: CGPoint(x: b.x, y: b.y), startRadius: 0, endRadius: b.size * 0.75 * e + 1))
             for (q, w) in [(0.95, 5.0), (0.6, 3.5)] { ctx.stroke(ellipsePath(b.x, b.y, b.size * q * e, b.size * q * e), with: .color(b.c.opacity(0.35 * (1 - a) * (1 - a))), lineWidth: w * (1 - a) + 0.5) }
-        }
-        Qd.hill(ctx, W, H, y: H * 0.66, amp: u * 0.09, phase: 0.4, waves: 2.6, Qd.C(0x2c2f66))
-        Qd.hill(ctx, W, H, y: H * 0.71, amp: u * 0.05, phase: 2.6, waves: 1.7, Qd.C(0x263a5e))
-        for j in 0..<(big ? 9 : 5) {                                       // 먼 숲
-            let x = W * (Double(j) + 0.3) / Double(big ? 9 : 5)
-            ctx.thing(.pine, x, Qd.hillY(W, x: x, y: H * 0.71, amp: u * 0.05, phase: 2.6, waves: 1.7) + 6, k: clamp(u * 0.05, 20, 30), t: T, shadow: false)
-        }
-        ctx.fill(Path(CGRect(x: -BLEED, y: H * 0.62, width: W + BLEED * 2, height: H * 0.2)), with: .color(Qd.C(0x1a2248, 0.35)))   // 먼 것은 밤안개에 잠긴다
-        Qd.hill(ctx, W, H, y: H * 0.785, amp: u * 0.03, phase: 1.0, waves: 1.4, Qd.C(0x2c5a58))
-        // 마을: 불꽃이 쌓이면 집마다 불이 켜지고 얼굴이 내다본다
-        let k = hk
-        for i in 0..<nHouse {
-            let p = houseAt(i), lit = glow > Self.needs[i % Self.needs.count], x = p.x, y = p.y
-            ctx.thing(.house, x, y, k: k, t: T, on: lit)
-            let d = ctx.pen(x, y, k: k)
-            for j in 0..<2 { let a = (T * 0.25 + Double(i) * 0.3 + Double(j) * 0.5).truncatingRemainder(dividingBy: 1); d.e(0.45 + sin(T * 0.8 + Double(i + j)) * 0.06, -1.9 - a * 0.6, 0.08 + a * 0.08, 0.08 + a * 0.08, .white.opacity(0.3 * (1 - a))) }
-            if lit {
-                let bob = sin(T * 5 + Double(i)) * 0.02
-                Qd.glow(ctx, x - 0.39 * k, y - 0.58 * k, k * 0.9, .mustard, 0.3)
-                d.e(-0.39, -0.5 + bob, 0.16, 0.16, Qd.C(0xf6d7b0)); d.eyes(-0.39, -0.54 + bob, 0.065, 0.03); d.smile(-0.39, -0.47 + bob, 0.06)
-            }
-        }
-        Qd.hill(ctx, W, H, y: H * 0.9, amp: u * 0.025, phase: 2.2, waves: 1.2, Qd.C(0x234a4c))
-        // 언덕의 구경꾼: 터질 때마다 폴짝
-        let ck = clamp(u * 0.085, 30, 46), jh = Qd.hop(min(1, cheerT / 0.5))
-        let seats: [Double] = big ? [0.035, 0.095, 0.155, 0.845, 0.905, 0.965] : [0.07, 0.93]
-        for (j, sx) in seats.enumerated() {
-            let x = W * sx, y = H * 0.93 + Double(j % 2) * 8
-            ctx.thing(Self.crowd[j % Self.crowd.count], x, y - jh.up * ck * (0.35 + Double(j % 3) * 0.1), k: ck, t: T + Double(j), flip: sx < 0.5, sx: jh.sx, sy: jh.sy)
         }
         // 땅에서 기다리는 폭죽(여기서 위로 튕기라는 눈짓): 떠나면 잠시 뒤 다시 돋아난다
         for i in 0..<nPad {

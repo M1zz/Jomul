@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 블록 쌓기: 벽 선반에서 나무 블록을 끌어다 놓으면 떨어져 쌓인다. 무게중심이 받침 밖으로 나가면 미끄러져 떨어지고,
 /// 세모 위에는 아무것도 못 얹는다. 바닥의 큰 공을 누르면 공이 굴러 와 탑을 와르르 무너뜨린다. 키 재기 판의 별 높이까지 쌓으면 환호.
-/// 높이 쌓을수록 놓이는 소리가 높아지고, 곁의 친구가 블록을 눈으로 쫓으며 놀라고 좋아한다.
+/// 높이 쌓을수록 놓이는 소리가 높아진다.
 final class BlocksPlay: ToyModel {
     /// state: 0 손에 들림, 1 떨어짐, 2 놓임, 3 미끄러짐, 4 맞아서 날아감
     private struct Block { var id: Int; var kind: Int; var hex: UInt32; var x: Double, y: Double; var vx = 0.0, vy = 0.0, a = 0.0, spin = 0.0; var state = 0; var dir = 1.0, t = 0.0; var bounces = 0; var sq = QbSpring(1); var lift = 0.0 }
@@ -10,7 +10,6 @@ final class BlocksPlay: ToyModel {
 
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
-    private var u: Double { Qb.unit(W, H) }
     private var big: Bool { Qb.big(W, H) }
     private var b: Double { min(W * 0.148, H * 0.15, 96) }   // 블록 한 칸(아이패드에서도 손에 쥘 만한 크기)
     private var floorY: Double { H * 0.8 }
@@ -21,14 +20,11 @@ final class BlocksPlay: ToyModel {
     private var ballX: Double?, lastKnock = 0.0
     private var ballT = 9.0, ballIn = 9.0                    // 공: 누른 뒤 지난 시간(움찔 → 뒤로 빠짐), 새 공이 굴러 들어온 뒤 지난 시간
     private var round = 0, cheered = false, cheerT = 9.0
-    private var gaze = QbGaze(), gasp = 9.0, nod = 9.0, poke = 9.0
     private let demo = Int(ProcessInfo.processInfo.environment["JOMUL_DEMO"] ?? "") ?? 0
     private var demoStep = 0
 
     private var ballR: Double { min(b * 0.62, (H - floorY) * 0.42) }
     private var ballHome: CGPoint { CGPoint(x: max(ballR + 14, W * (big ? 0.1 : 0.13)), y: H - max(ballR + 8, (H - floorY) * 0.5)) }
-    private var palR: Double { min(u * 0.085, (H - floorY) * 0.4, b * 0.75) }
-    private var pal: CGPoint { CGPoint(x: W - max(palR * 1.5, W * (big ? 0.09 : 0.1)), y: H - max(8, (H - floorY) * 0.14)) }
     private var markY: Double { floorY - min((3.4 + Double(round % 3) * 0.7) * b, (floorY - shelfY) * 0.8) }
 
     private func dims(_ kind: Int) -> (Double, Double) {
@@ -66,7 +62,7 @@ final class BlocksPlay: ToyModel {
     private func knock(_ i: Int, _ power: Double) {
         guard (1...3).contains(blocks[i].state) else { return }
         let above = blocks.indices.filter { blocks[$0].state == 2 && supports($0, margin: 3).contains(i) }
-        fling(i, power); clatter(0.9, at: blocks[i].y); gasp = 0
+        fling(i, power); clatter(0.9, at: blocks[i].y)
         for j in above { knock(j, power * 0.92) }
     }
     /// (x)에 w 너비의 블록을 놓으면 닿을 높이(밑면 y)
@@ -82,8 +78,7 @@ final class BlocksPlay: ToyModel {
     func tick(_ date: Date, _ size: CGSize) {
         if W != size.width || H != size.height { blocks = []; held = [:]; ballX = nil; cheered = false }
         W = size.width; H = size.height
-        let dt = clock.step(date); sparks.tick(dt); cheerT += dt; gasp += dt; nod += dt; poke += dt; ballT += dt; ballIn += dt
-        gaze.tick(dt)
+        let dt = clock.step(date); sparks.tick(dt); cheerT += dt; ballT += dt; ballIn += dt
         for k in 0..<4 { shelfPop[k].step(1, dt, k: 240, c: 12) }
         if demo > 0 { runDemo() }
         let grav = H * 2.6
@@ -104,7 +99,7 @@ final class BlocksPlay: ToyModel {
                 if k.y + h / 2 >= top {
                     let v = clamp(k.vy / (H * 1.2), 0.2, 1)
                     clatter(v, at: top - h / 2)
-                    k.sq.v = -2.2 * v; nod = 0                                // 쿵 내려앉으며 납작
+                    k.sq.v = -2.2 * v                                // 쿵 내려앉으며 납작
                     if v > 0.35 { for s in [-1.0, 1.0] { sparks.add(6, k.x + s * w * 0.45, top - 3, vx: s * 40, vy: -12, life: 0.45, size: 0.5) } }
                     k.y = top - h / 2; k.vy = 0; k.state = 2; k.t = 0
                     blocks[i] = k
@@ -115,7 +110,7 @@ final class BlocksPlay: ToyModel {
                             let o = blocks[j], half = o.kind == 2 ? b * 0.1 : dims(o.kind).0 / 2
                             lo = min(lo, o.x - half); hi = max(hi, o.x + half)
                         }
-                        if k.x < lo || k.x > hi { k.state = 3; k.dir = k.x < lo ? -1 : 1; gasp = 0; S.boing(PENTA[1], 0.25) }
+                        if k.x < lo || k.x > hi { k.state = 3; k.dir = k.x < lo ? -1 : 1; S.boing(PENTA[1], 0.25) }
                     }
                 }
             case 2:
@@ -147,11 +142,8 @@ final class BlocksPlay: ToyModel {
                 let qx = clamp(nx, k.x - w / 2, k.x + w / 2), qy = clamp(cy, k.y - h / 2, k.y + h / 2)
                 if hypot(nx - qx, cy - qy) < r { knock(i, 1); sparks.burst(qx, qy, n: 5, speed: 150) }
             }
-            gaze.at(CGPoint(x: nx, y: cy), from: CGPoint(x: pal.x, y: pal.y - palR * 2), reach: u * 0.4, hold: 0.3)
             if nx > W + r + 60 { ballX = nil; ballIn = 0; ballT = 9; S.drop(PENTA[2], 0.3) } else { ballX = nx }
         }
-        // 손에 든 블록을 친구가 눈으로 쫓는다
-        if let bid = held.values.first, let k = blocks.first(where: { $0.id == bid }) { gaze.at(CGPoint(x: k.x, y: k.y), from: CGPoint(x: pal.x, y: pal.y - palR * 2), reach: u * 0.5, hold: 0.4) }
         // 별 높이
         let tall = blocks.contains { $0.state == 2 && $0.t > 0.35 && $0.y - dims($0.kind).1 / 2 <= markY + 1 }
         if tall, !cheered { cheered = true; cheerT = 0; Cheer.win(&sparks, W / 2, markY) }
@@ -178,42 +170,9 @@ final class BlocksPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        let T = clock.T, u = u, b = b, land = W > H
-        Qb.room(ctx, W, H, wall: 0xdfeaf4, floor: 0xe8cfa6, floorY: floorY, pattern: 5)
-        // 벽
+        let T = clock.T, b = b
+        Backdrops.plain(ctx, W, H, 0xdfeaf4, floor: 0xe8cfa6, floorY: floorY / H)
         let first = shelfSpot(0), lastSpot = shelfSpot(3), sw = lastSpot.x - first.x + b * 2.3, sx = (first.x - b * 0.5 + lastSpot.x + b * 0.75) / 2
-        if big {
-            let ww = u * 0.36, wy = max(H * 0.07, shelfY - b * 1.3 - ww * 1.05)
-            Qb.bunting(ctx, CGPoint(x: -20, y: H * 0.06), CGPoint(x: W + 20, y: H * 0.06), sag: u * 0.04, n: land ? 17 : 13, size: u * 0.07, T: T)
-            Qb.window(ctx, CGRect(x: W * 0.8 - ww / 2, y: max(H * 0.1, wy), width: ww, height: ww * 0.9), T: T, curtain: 0xf6d27a)
-            Qb.picture(ctx, CGRect(x: W * 0.2 - u * 0.1, y: max(H * 0.11, wy + u * 0.04), width: u * 0.2, height: u * 0.24), 5, T: T)
-            Qb.picture(ctx, CGRect(x: W * 0.5 - u * 0.09, y: max(H * 0.1, wy), width: u * 0.18, height: u * 0.18), 0, frame: 0xfffaf0, T: T)
-        } else if land {
-            Qb.picture(ctx, CGRect(x: W * 0.9 - u * 0.11, y: H * 0.3, width: u * 0.22, height: u * 0.26), 0, T: T)
-        } else {
-            Qb.picture(ctx, CGRect(x: W * 0.82 - u * 0.09, y: shelfY + b * 0.9, width: u * 0.18, height: u * 0.2), 0, T: T)
-        }
-        if big {   // 큰 화면: 빈 벽에 허리 판벽과 구름 무늬, 벽 앞에 낮은 장난감장과 화분
-            let wy0 = floorY - b * 2.3
-            ctx.fill(Path(CGRect(x: -BLEED, y: wy0, width: W + BLEED * 2, height: floorY - wy0)), with: .color(.white.opacity(0.32)))
-            var gx = -BLEED + 20.0
-            while gx < W + BLEED { ctx.fill(Path(CGRect(x: gx, y: wy0 + 12, width: 3, height: floorY - wy0 - 12)), with: .color(Qb.c(0x8fa3b8, 0.16))); gx += 74 }
-            ctx.fill(Path(CGRect(x: -BLEED, y: wy0 + 5, width: W + BLEED * 2, height: 4)), with: .color(Qb.c(0x8fa3b8, 0.16)))
-            ctx.fill(Path(roundedRect: CGRect(x: -BLEED, y: wy0 - 6, width: W + BLEED * 2, height: 12), cornerRadius: 6), with: .color(Qb.c(0xfffaf0)))
-            for (fx, fy, fk) in [(0.4, 0.38, 1.0), (0.64, 0.62, 0.75), (0.9, 0.5, 0.9), (0.08, 0.66, 0.7)] { Qe.cloud(ctx, W * fx + sin(T * 0.2 + fx * 9) * 4, shelfY + (wy0 - shelfY) * fy, u * 0.075 * fk, o: 0.55) }
-            let cw = b * 2.7, chh = b * 1.75, cab = CGRect(x: W * (land ? 0.9 : 0.84) - cw / 2, y: floorY - chh, width: cw, height: chh)
-            ctx.fill(ellipsePath(Double(cab.midX), floorY + 3, cw * 0.56, 7), with: .color(.black.opacity(0.08)))
-            Qe.wood(ctx, cab, radius: 12, .beech, under: 0)
-            for j in 0..<2 {
-                let cub = CGRect(x: Double(cab.minX) + 12 + Double(j) * (cw - 12) / 2, y: Double(cab.minY) + 14, width: (cw - 36) / 2, height: chh - 28)
-                ctx.fill(Path(roundedRect: cub, cornerRadius: 8), with: .color(Qb.c(0xb98d5a))); ctx.fill(Path(roundedRect: cub.insetBy(dx: 0, dy: 0).offsetBy(dx: 0, dy: 5), cornerRadius: 8), with: .color(Qb.c(0xc79f6a)))
-                Qb.knick(ctx, j == 0 ? 1 : 3, Double(cub.midX), Double(cub.maxY) - 2, k: (chh - 28) * (j == 0 ? 0.62 : 0.6), T: T)
-            }
-            Qb.knick(ctx, 0, Double(cab.minX) + cw * 0.28, Double(cab.minY), k: b * 0.95, T: T); Qb.knick(ctx, 4, Double(cab.minX) + cw * 0.72, Double(cab.minY), k: b * 0.6, T: T)
-            Qb.plant(ctx, W * (land ? 0.04 : 0.055), floorY, k: b * 1.15, T: T)
-        }
-        // 깔개
-        Qb.rug(ctx, W / 2, floorY + (H - floorY) * 0.42, min(W * 0.62, b * 5.2), (H - floorY) * 0.36, 0xbfe0d6)
         drawChart(ctx, T)
         // 선반과 블록
         Qb.shelf(ctx, x: sx, y: shelfY, w: sw, th: max(8, b * 0.17))
@@ -221,14 +180,6 @@ final class BlocksPlay: ToyModel {
             let s = shelfSpot(k), (w, h) = dims(k)
             drawBlock(ctx, k, Self.paints[shelfC[k] % 6], s.x, s.y, sin(T * 1.6 + Double(k) * 1.7) * 0.02, sq: shelfPop[k].x, w: w, h: h)
         }
-        // 친구
-        let R = palR, cheer = cheerT < 2.2, shock = gasp < 0.9
-        let hop = cheer ? abs(sin(cheerT * 8)) * R * 0.5 : poke < 0.4 ? sin(poke / 0.4 * .pi) * R * 0.3 : nod < 0.25 ? -sin(nod / 0.25 * .pi) * R * 0.04 : 0
-        let arms = cheer ? 2.0 + sin(cheerT * 16) * 0.4 : shock ? 1.7 * (1 - gasp / 0.9) + 0.3 : 0.1
-        Qb.friend(ctx, 6, x: pal.x, ground: pal.y, R: R, T: T, mood: cheer || poke < 0.8 ? .happy : shock ? .wow : .calm, look: gaze.p, hop: max(0, hop),
-                  armL: arms, armR: arms, tilt: cheer ? sin(cheerT * 8) * 0.1 : 0, sy: 1 + min(0, hop) / R, seed: 6)
-        if big { Qb.friend(ctx, 0, x: pal.x - R * 3.6, ground: pal.y - R * 0.3, R: R * 1.08, T: T, mood: cheer ? .happy : shock ? .wow : .calm, look: gaze.p,
-                           hop: cheer ? abs(sin(cheerT * 8 + 1)) * R * 0.45 : 0, armL: arms * 0.9, armR: arms * 0.9, seed: 9) }
         // 놓인 블록, 구르는 공, 손에 든 블록
         for k in blocks where k.state != 0 { drawBlock(ctx, k) }
         if let x = ballX { let br = b * 0.5; Qb.shadow(ctx, x, floorY, br * 0.9); drawBall(ctx, x, floorY - br, br, x / br, 1, 1) }
@@ -343,11 +294,6 @@ final class BlocksPlay: ToyModel {
                 if ballX == nil, ballT > 9, ballIn > 0.7 { ballT = 0; S.boing(PENTA[2], 0.5); S.thock(); Haptic.buzz(8) } else { S.tick(2) }
                 return
             }
-            if hypot(p.x - pal.x, p.y - (pal.y - palR * 1.5)) < max(44, palR * 1.8) {
-                poke = 0; S.glass(1568, 0.4); DispatchQueue.main.asyncAfter(deadline: .now() + 0.13) { S.glass(1760, 0.4) }       // 삐약
-                Haptic.buzz(5); sparks.hearts(pal.x, pal.y - palR * 3.2, n: 2)
-                return
-            }
             for k in 0..<4 {
                 let s = shelfSpot(k), (w, h) = dims(k)
                 if abs(p.x - s.x) < max(30, w / 2 + b * 0.14), abs(p.y - s.y) < max(34, h / 2 + b * 0.3) {
@@ -361,7 +307,7 @@ final class BlocksPlay: ToyModel {
             if let i = blocks.lastIndex(where: { k in let (w, h) = dims(k.kind); return (1...3).contains(k.state) && abs(p.x - k.x) < w / 2 + 10 && abs(p.y - k.y) < h / 2 + 10 }) {
                 blocks[i].state = 0; held[id] = blocks[i].id
                 S.tick(3); Haptic.buzz(4); move(id, p)
-            } else { S.tick(1); Haptic.buzz(3); sparks.add(0, p.x, p.y, vy: -120, life: 0.6, size: 0.7); gaze.at(p, from: CGPoint(x: pal.x, y: pal.y - palR * 2), reach: u * 0.5) }
+            } else { S.tick(1); Haptic.buzz(3); sparks.add(0, p.x, p.y, vy: -120, life: 0.6, size: 0.7) }
         case .moved: move(id, p)
         case .ended:
             guard let bid = held.removeValue(forKey: id), let i = blocks.firstIndex(where: { $0.id == bid }) else { return }

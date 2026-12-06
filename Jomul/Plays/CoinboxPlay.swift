@@ -142,26 +142,7 @@ final class CoinboxPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, fy = floorY
-        // 놀이방 한구석: 마름모 무늬 벽, 선반과 액자, 마루와 깔개
-        Qa.wall(ctx, W, H, floorY: fy, hex: 0xf7ecca, pattern: 4, tint: 0xf0d79a, strength: 0.6)
-        Qa.wainscot(ctx, W, floorY: fy, height: min(104, H * 0.1), hex: 0xfbf6ea)
-        Qa.planks(ctx, W, H, floorY: fy, hex: 0xe1c292)
-        if pad {
-            Qa.window(ctx, CGRect(x: W * 0.72, y: H * 0.11, width: 230, height: 270), t: T, curtain: 0x9fd0c0)
-            Qa.shelf(ctx, W * 0.24, H * 0.22, 320, items: [(.robot, -0.6, 36), (.clock, -0.05, 30), (.chick, 0.55, 28)], t: T)
-            Qa.picture(ctx, CGRect(x: W * 0.14, y: H * 0.28, width: 120, height: 100), kind: 0, tilt: -0.03); Qa.picture(ctx, CGRect(x: W * 0.14 + 140, y: H * 0.29, width: 84, height: 100), kind: 2, tilt: 0.04)
-            Qa.basket(ctx, W * 0.08, fy + 30, 66, t: T, toys: [.bear, .ball]); Qa.plant(ctx, W * 0.94, fy + 30, 72, t: T)
-            Qa.blocks(ctx, W * 0.22, fy + 34, 40)
-        } else if wide {
-            Qa.shelf(ctx, W * 0.17, H * 0.3, W * 0.22, items: [(.robot, -0.5, H * 0.07), (.chick, 0.5, H * 0.055)], t: T)
-            Qa.picture(ctx, CGRect(x: W * 0.74, y: H * 0.12, width: W * 0.1, height: H * 0.22), kind: 0, tilt: -0.03); Qa.picture(ctx, CGRect(x: W * 0.86, y: H * 0.16, width: W * 0.07, height: H * 0.2), kind: 2, tilt: 0.04)
-            Qa.plant(ctx, W * 0.96, fy + 10, H * 0.14, t: T)
-        } else {
-            Qa.shelf(ctx, W * 0.26, H * 0.2, W * 0.38, items: [(.robot, -0.5, W * 0.085), (.chick, 0.5, W * 0.065)], t: T)
-            Qa.picture(ctx, CGRect(x: W * 0.62, y: H * 0.13, width: W * 0.26, height: H * 0.105), kind: 0, tilt: -0.03)
-            Qa.plant(ctx, W * 0.91, fy + 10, W * 0.13, t: T); Qa.basket(ctx, W * 0.1, fy + 10, W * 0.1, t: T, toys: [.bear])
-        }
-        Qa.rug(ctx, pad ? bx : W / 2, pad ? bottom + 55 : wide ? bottom + H * 0.02 : (bottom + H) / 2 - H * 0.01, pad ? 560 : W * (wide ? 0.56 : 0.6), pad ? 150 : wide ? H * 0.15 : (H - fy) * 0.4, [0xa6d8cc, 0xf8ecd6, 0xcdeae2, 0xf8ecd6])
+        Backdrops.plain(ctx, W, H, 0xf7ecca, floor: 0xe1c292, floorY: fy / H)
         Qa.contact(ctx, bx, bottom + 3, bw * 0.62, 0.26, flat: 0.1)
         var g = ctx
         let tip = wob < 0.5 ? sin(wob * 32) * 0.035 * (1 - wob / 0.5) : 0

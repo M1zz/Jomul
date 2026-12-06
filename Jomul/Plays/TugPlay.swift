@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// 줄다리기(혼자서도, 둘이서도): 운동회 날 잔디밭. 줄 가운데 깃발이 달렸고 양쪽에 동물 편이 있다. 화면 왼쪽 반·오른쪽 반이 통째로 당기는 판이라
+/// 줄다리기(혼자서도, 둘이서도): 빈 바탕의 잔디 바닥. 줄 가운데 깃발이 달렸고 양쪽에 동물 편이 있다. 화면 왼쪽 반·오른쪽 반이 통째로 당기는 판이라
 /// (아래의 큰 북 단추가 그 표시다), 톡 칠 때마다 그쪽으로 줄이 조금 끌려온다(여러 손가락, 두 아이가 양쪽에서 마구 두드려도 된다).
-/// 깃발이 금을 넘으면 끌려간 편이 앞으로 데굴 넘어지며 웃고, 모두 일어나 함께 폴짝거린다. 혼자 하면 맞은편이 살살 버틴다. 심판 토끼가 가운데서 지켜본다.
+/// 깃발이 금을 넘으면 끌려간 편이 앞으로 데굴 넘어지며 웃고, 모두 일어나 함께 폴짝거린다. 혼자 하면 맞은편이 살살 버틴다.
 final class TugPlay: ToyModel {
     private static let pool: [K] = [.bear, .penguin, .frog, .dino, .sheep, .duck, .chick, .robot, .turtle, .owl]
-    private var clock = Clock(), sparks = Sparks(), ref = QeFriend(.bunny, hat: 4, tint: .mustard)
+    private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
     private var wide: Bool { Qg.wide(W, H) }
@@ -43,15 +43,14 @@ final class TugPlay: ToyModel {
 
     func tick(_ date: Date, _ size: CGSize) {
         W = Double(size.width); H = Double(size.height)
-        let dt = clock.step(date); sparks.tick(dt); ref.tick(dt)
+        let dt = clock.step(date); sparks.tick(dt)
         if !demoed {
             demoed = true
             if Qe.demo == 1 { pos = 0.62; vel = 0.5; kick[1] = 0.1; flash[1] = 1; idle = [0, 0] }      // (확인용) 오른쪽이 당기는 중
-            if Qe.demo == 2 { pos = 1; winner = 1; doneT = 0.3; ref.cheer() }                           // (확인용) 오른쪽이 이겼다
+            if Qe.demo == 2 { pos = 1; winner = 1; doneT = 0.3 }                           // (확인용) 오른쪽이 이겼다
         }
         if Qe.demo == 1 { pos = 0.62; kick[1] = min(kick[1], 0.15); flash[1] = 0.8; idle = [0, 0] } else if Qe.demo == 2 { doneT = min(doneT, 1.2) }
         for i in 0..<2 { kick[i] += dt; idle[i] += dt; flash[i] = max(0, flash[i] - dt * 4); press[i].step(0, dt, k: 260, c: 14) }
-        ref.watch(W / 2 + pos * range * 3, feet - k, from: W / 2, hz + k * 0.45, k: k * 0.7)
         if doneT >= 0 {
             doneT += dt; confT += dt
             if confT > 0.1, doneT < 2 { confT = 0; sparks.add(4, Double.random(in: 0...W), -10, vx: Double.random(in: -40...40), vy: 70, life: 2.4, c: [.coral, .mustard, .sky, .sage][Int.random(in: 0...3)]) }
@@ -68,7 +67,7 @@ final class TugPlay: ToyModel {
             if auto[side] > 0.6 { auto[side] = 0; pull(side, 0.3, by: false) }
         }
         if abs(pos) >= 1 {   // 깃발이 금을 넘었다
-            winner = pos < 0 ? 0 : 1; doneT = 0; vel = 0; ref.cheer()
+            winner = pos < 0 ? 0 : 1; doneT = 0; vel = 0
             Cheer.win(&sparks, W / 2 + (winner == 0 ? -1 : 1) * (gap + step), feet - k * 2)
             for j in 0..<4 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2 + Double(j) * 0.16) { S.boing(PENTA[5 + j % 2 * 2], 0.4) } }   // 깔깔
             S.thock()
@@ -88,23 +87,13 @@ final class TugPlay: ToyModel {
 
     // MARK: 그리기
 
+    /// 빈 바탕과 잔디 바닥, 넘으면 이기는 금
     private func drawField(_ ctx: GraphicsContext) {
-        let T = clock.T, s = u
-        Qg.skyHills(ctx, W, H, hz: hz, t: T)
-        Qe.sun(ctx, W * (wide ? 0.21 : 0.18), H * (wide ? 0.24 : 0.22), clamp(s * 0.06, 22, 40), t: T)
-        Qb.bunting(ctx, CGPoint(x: -20, y: H * (wide ? 0.12 : 0.13)), CGPoint(x: W + 20, y: H * (wide ? 0.12 : 0.13)), sag: clamp(s * 0.035, 12, 24), n: max(7, Int(W / 60)), size: clamp(s * 0.06, 20, 32), T: T)
-        for (f, kk, leaf) in [(0.06, 0.2, UInt32(0x5fbf7a)), (0.3, 0.15, 0x7ccf9f), (0.72, 0.16, 0x5fbf7a), (0.95, 0.21, 0x7ccf9f)] { Qe.tree(ctx, W * f, hz + s * 0.015, clamp(s * kk * 0.7, 30, 84), t: T, leaf: leaf, shadow: false) }
-        // 잔디(깎은 줄무늬)와 금
-        ctx.fill(Path(CGRect(x: -BLEED, y: hz, width: W + BLEED * 2, height: H - hz + BLEED)), with: .linearGradient(Gradient(colors: [Color(hex: 0xa9dfa8), Color(hex: 0x86cf98)]), startPoint: CGPoint(x: 0, y: hz), endPoint: CGPoint(x: 0, y: H)))
-        let sw = clamp(s * 0.2, 70, 120)
-        var x = W / 2 - sw * 12; var j = 0
-        while x < W + BLEED { if j % 2 == 0 { ctx.fill(Path(CGRect(x: x, y: hz, width: sw, height: H - hz + BLEED)), with: .color(.white.opacity(0.07))) }; x += sw; j += 1 }
-        ctx.fill(Path(CGRect(x: -BLEED, y: hz, width: W + BLEED * 2, height: 5)), with: .color(.white.opacity(0.25)))
+        Backdrops.plain(ctx, W, H, 0xeaf6f6, floor: 0xa9dfa8, floorY: hz / H)
         for (dx, c) in [(-1.0, Color.coral), (0.0, Color.white), (1.0, Color.sky)] {
             let lx = W / 2 + dx * range, top = feet + k * 0.2, len = k * 0.8
             ctx.fill(Path(roundedRect: CGRect(x: lx - 5, y: top, width: 10, height: len), cornerRadius: 5), with: .color(c.opacity(dx == 0 ? 0.75 : 0.9)))
         }
-        for i in 0..<(pad ? 12 : 6) { let fx = Qg.rnd(i, 0.618) * W, fy = feet + k * 1.4 + Qg.rnd(i, 0.371) * (H - feet - k * 1.4); Qe.tuft(ctx, fx, fy, clamp(s * 0.03, 11, 18), c: Color(hex: 0x6fc98a, opacity: 0.8), t: T) }
     }
 
     /// 북 단추: 누르면 푹 들어갔다 튀어 오르고 둘레에 빛이 번진다
@@ -129,9 +118,6 @@ final class TugPlay: ToyModel {
         guard W > 0 else { return }
         let T = clock.T
         drawField(ctx)
-        // 심판 토끼(이긴 쪽으로 손을 든다)
-        let won = doneT >= 0
-        ref.draw(ctx, W / 2, hz + k * 0.45, k: k * 0.7, armL: won && winner == 0 ? 2.6 : (kick[0] < 0.3 ? 1.6 : 0.42), armR: won && winner == 1 ? 2.6 : (kick[1] < 0.3 ? 1.6 : 0.42))
         let cx = W / 2 + pos * range, ry = feet - k * 0.5
         let strain = min(1, abs(vel) * 2 + (kick[0] < 0.3 || kick[1] < 0.3 ? 0.6 : 0))
         for side in 0..<2 {

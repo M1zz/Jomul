@@ -225,12 +225,15 @@ struct RootView: View {
         .defersSystemGestures(on: isOpen ? [.top, .bottom, .trailing] : [])
     }
 
+    /// 악기를 연주하거나 노래·목소리를 듣는 놀이: 배경음악이 쉰다
+    private static let listening: Set<String> = ["piano", "harp", "musicbox", "glasses", "hammer", "choir", "violin", "shakers", "accordion", "ocarina",
+                                                 "mobile", "jack", "rattle", "freeze", "goodnight", "birthday", "phone", "whosound", "words", "count"]
     /// 지금 있는 곳의 배경음악으로 바꾼다(악기를 연주하는 곳에서는 쉰다)
     private func tuneIn() {
         var key: String? = page == 0 ? "village" : "trip-\(page - 1)"
         if isOpen, let t = playing {
             if Band.parts.contains(t) { key = nil }
-            else if t == .trip { key = "trip-\(max(0, page - 1))" }
+            else if t == .trip { key = box.play.map { Self.listening.contains($0.id) } == true ? nil : "trip-\(max(0, page - 1))" }
             else { key = t.rawValue }
         } else if placeOpen, let p = place {
             switch p {

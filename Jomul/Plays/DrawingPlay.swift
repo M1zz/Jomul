@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 자석 그림판: 책상 위에 놓인 빨간 그림판. 회색 판을 손가락으로 그으면 벌집 점이 박힌 굵고 검은 선이 생긴다.
+/// 자석 그림판: 빨간 그림판. 회색 판을 손가락으로 그으면 벌집 점이 박힌 굵고 검은 선이 생긴다.
 /// 옆의 도장(동그라미·별·하트·네모)을 고르면 누른 자리에 찍힌다. 아래 지우개 손잡이(얼굴이 있다)를 옆으로 밀면 "쓱" 소리와 함께 지나간 자리만 지워진다.
 /// 선은 점 목록으로 두고 프레임마다 다시 그린다. 처음에는 작은 낙서가 하나 그려져 있다.
 final class DrawingPlay: ToyModel {
@@ -15,7 +15,7 @@ final class DrawingPlay: ToyModel {
     private var stamps: [(p: CGPoint, t: Double)] = []                            // 방금 찍은 자리(번쩍)
     private var fingers: [Int: Finger] = [:]
     private var dots = Path(), dotsFor = CGRect.zero
-    // 자리: 틀, 판, 도구 줄, 막대 길. 아이패드에서는 그림판이 손 크기 그대로 책상 가운데 놓인다.
+    // 자리: 틀, 판, 도구 줄, 막대 길. 아이패드에서는 그림판이 손 크기 그대로 가운데 놓인다.
     private var F: CGRect {
         if big { return Qd.stage(W, H, maxW: 780, maxH: 660, at: 0.56) }
         return CGRect(x: W * 0.025, y: H * 0.115, width: W * 0.95, height: H * 0.835)
@@ -153,7 +153,7 @@ final class DrawingPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, f = F, b = B
-        drawDesk(ctx, T)
+        Backdrops.plain(ctx, W, H, 0xe9d3ad)
         // 틀: 빨간 플라스틱(위는 밝고 아래는 짙다), 네 귀의 나사
         ctx.fill(Path(roundedRect: f.offsetBy(dx: 0, dy: 12), cornerRadius: 30), with: .color(.black.opacity(0.14)))
         ctx.volume(f) { l in
@@ -210,51 +210,6 @@ final class DrawingPlay: ToyModel {
         else { kd.eyes(lookX, -0.07, 0.24, 0.085) }
         kd.smile(lookX, 0.1, 0.11); kd.blush(lookX, 0.1, 0.42)
         sparks.draw(ctx)
-    }
-
-    /// 책상: 나뭇결, 종이, 크레파스. 아이패드에서는 블록과 구경하는 곰까지
-    private func drawDesk(_ ctx: GraphicsContext, _ T: Double) {
-        let f = F
-        Qd.room(ctx, W, H, wall: 0xe9d3ad, tint: 0xe9d3ad, floor: 0xe6cba0, floorY: -2, pattern: 0)
-        func paper(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ rot: Double, _ kind: Int) {
-            var g = ctx; g.translateBy(x: x, y: y); g.rotate(by: .radians(rot))
-            g.fill(Path(roundedRect: CGRect(x: -w / 2 + 3, y: -h / 2 + 5, width: w, height: h), cornerRadius: 6), with: .color(.black.opacity(0.1)))
-            g.fill(Path(roundedRect: CGRect(x: -w / 2, y: -h / 2, width: w, height: h), cornerRadius: 6), with: .color(Qd.C(0xfdf9ef)))
-            let d = Pen(g: g, k: min(w, h))
-            switch kind {
-            case 0: d.e(0, -0.05, 0.22, 0.22, Qd.C(0xf5c93a)); for j in 0..<8 { let a = Double(j) / 8 * TAU; d.l([(cos(a) * 0.29, -0.05 + sin(a) * 0.29), (cos(a) * 0.38, -0.05 + sin(a) * 0.38)], Qd.C(0xf5c93a), 0.04) }
-            case 1: d.l([(-0.3, 0.15), (-0.15, -0.15), (0, 0.1), (0.15, -0.2), (0.3, 0.12)], Qd.C(0x4fa3dc), 0.05)
-            default: for s in [-1.0, 1.0] { d.e(s * 0.11, -0.08, 0.13, 0.13, Qd.C(0xe9a6b0)) }; d.p([(-0.23, -0.03), (0.23, -0.03), (0, 0.24)], Qd.C(0xe9a6b0))
-            }
-        }
-        func crayon(_ x: Double, _ y: Double, _ len: Double, _ rot: Double, _ c: UInt32) {
-            var g = ctx; g.translateBy(x: x, y: y); g.rotate(by: .radians(rot))
-            let th = len * 0.17
-            g.fill(Path(roundedRect: CGRect(x: -len / 2 + 2, y: -th / 2 + 4, width: len, height: th), cornerRadius: th * 0.3), with: .color(.black.opacity(0.12)))
-            g.fill(Path(roundedRect: CGRect(x: -len / 2, y: -th / 2, width: len * 0.8, height: th), cornerRadius: th * 0.25), with: .color(Qd.C(c)))
-            g.fill(Pen(g: g, k: 1).path([(len * 0.3, -th / 2), (len * 0.5, 0), (len * 0.3, th / 2)]), with: .color(Qd.C(c)))
-            g.fill(Path(CGRect(x: -len * 0.28, y: -th / 2, width: len * 0.34, height: th)), with: .color(.white.opacity(0.4)))
-            g.fill(Path(roundedRect: CGRect(x: -len / 2, y: -th / 2, width: len * 0.8, height: th * 0.3), cornerRadius: th * 0.15), with: .color(.white.opacity(0.22)))
-        }
-        if big {
-            paper(f.minX - 40, f.minY + 60, 230, 290, -0.14, 0); paper(f.maxX + 50, f.maxY - 80, 240, 300, 0.1, 2); paper(f.minX + 180, f.maxY + 110, 260, 200, 0.05, 1)
-            let cs: [UInt32] = [0xe8604a, 0xf5c93a, 0x4fb8a0, 0x4fa3dc, 0x9a7fd0]
-            for (j, c) in cs.enumerated() { crayon(f.midX + 120 + Double(j) * 34, f.minY - 80 + Double(j % 2) * 14, 120, -1.35 + Double(j) * 0.07, c) }
-            crayon(f.minX + 60, f.maxY + 70, 120, 0.3, 0xf28a3a); crayon(f.maxX - 100, f.maxY + 90, 120, -0.2, 0x4fb8a0)
-            // 구경하는 곰과 블록
-            let bx = f.minX > 150 ? f.minX * 0.45 : f.minX + 110, byy = f.minX > 150 ? f.midY + 120 : f.minY - 30
-            ctx.thing(.bear, bx, byy, k: 62, t: T, sy: 1 + sin(T * 1.8) * 0.015)
-            let gx = f.minX > 150 ? W - f.minX * 0.45 : f.maxX - 120, gy = f.minX > 150 ? f.minY + 150 : f.maxY + 190
-            for (j, c) in [0x4fa3dc, 0xf5c93a, 0xe8604a].enumerated() {
-                let r = CGRect(x: gx - 40 + Double(j % 2) * 56 - Double(j / 2) * 26, y: gy - Double(j / 2) * 58, width: 60, height: 60)
-                ctx.fill(Path(roundedRect: r.offsetBy(dx: 0, dy: 6), cornerRadius: 10), with: .color(.black.opacity(0.12)))
-                ctx.fill(Path(roundedRect: r, cornerRadius: 10), with: .color(Qd.C(UInt32(c)))); ctx.fill(Path(roundedRect: CGRect(x: r.minX, y: r.minY, width: 60, height: 12), cornerRadius: 6), with: .color(.white.opacity(0.3)))
-            }
-        } else {
-            // 좁은 화면: 틀 밖으로 살짝 내민 종이와 크레파스
-            paper(f.minX + f.width * 0.2, f.minY + 20, f.width * 0.42, 150, -0.08, 0); paper(f.maxX - f.width * 0.18, f.maxY - 30, f.width * 0.4, 160, 0.07, 2)
-            crayon(f.minX + f.width * 0.72, f.minY - 4, 96, 0.06, 0x4fa3dc); crayon(f.minX + f.width * 0.3, f.maxY + 12, 96, -0.05, 0x4fb8a0); crayon(f.minX + f.width * 0.56, f.maxY + 16, 90, 0.04, 0xf5c93a)
-        }
     }
 }
 

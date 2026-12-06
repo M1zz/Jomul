@@ -4,7 +4,7 @@ import SwiftUI
 /// 청진기를 가슴에 대고 있으면 심장이 쿵쿵(심장에 가까울수록 빠르게), 체온계는 대고 있으면 빨간 기둥이 오르고 딩,
 /// 반창고는 아야 한 곳마다 톡, 다 하면 막대사탕을 건넨다. 시무룩하던 얼굴이 조금씩 웃고, 손가락을 눈으로 좇는다.
 final class DoctorPlay: ToyModel {
-    private var clock = Clock(), sparks = Sparks(), nurse = QeFriend(.bunny), gaze = QbGaze()
+    private var clock = Clock(), sparks = Sparks(), gaze = QbGaze()
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
     private var kind = 0, fur: UInt32 = 0xd9a066, started = false
@@ -43,7 +43,7 @@ final class DoctorPlay: ToyModel {
     }
 
     private func finish(_ i: Int) {
-        done[i] = true; Cheer.good(i); joy = 0; nurse.cheer()
+        done[i] = true; Cheer.good(i); joy = 0
         sparks.burst(px, py - k * 1.9, n: 8, speed: 170)
         if ready { pick = 0; pickI = 3; S.glass(PENTA[7], 0.5) }       // 사탕이 반짝: 이제 줄 수 있어요
     }
@@ -55,7 +55,7 @@ final class DoctorPlay: ToyModel {
             if Qe.demo == 1 { done[0] = true; tool = 1; temp = 0.55; finger = (-9, px + 0.2 * k, py - 0.65 * k); ouch[0].fixed = true }   // (확인용) 체온 재는 중
             if Qe.demo == 2 { done = [true, true, true, true]; for i in ouch.indices { ouch[i].fixed = true }; winT = 0.2; joy = 0 }  // (확인용) 다 나았다
         }
-        let dt = clock.step(date); sparks.tick(dt); nurse.tick(dt); gaze.tick(dt)
+        let dt = clock.step(date); sparks.tick(dt); gaze.tick(dt)
         pulse += dt; wobble += dt; pick += dt; roundT += dt; joy += dt
         for i in ouch.indices { ouch[i].t += dt }
         if let f = finger { gaze.at(CGPoint(x: f.x, y: f.y - ts), from: CGPoint(x: px, y: py - k * 2), reach: k * 3) }
@@ -181,30 +181,6 @@ final class DoctorPlay: ToyModel {
         }
     }
 
-    private func drawRoom(_ ctx: GraphicsContext) {
-        let T = clock.T, fy = floorY
-        Qe.room(ctx, W, H, floorY: fy, wall: 0xdcefe8, floor: 0xead9bb, plank: clamp(u * 0.16, 52, 80))
-        Qe.wallpaper(ctx, W, -BLEED, fy - 14, kind: 0, c: .white, o: 0.4, step: clamp(u * 0.15, 50, 70))
-        let wh = side ? H * 0.34 : min(H * 0.17, 250), ww = side ? W * 0.15 : min(W * 0.34, 300)
-        let wx = side ? W * 0.045 : (pad ? W * 0.1 : W * 0.07), wy = side ? H * 0.16 : H * (pad ? 0.13 : 0.125)
-        Qe.window(ctx, CGRect(x: wx, y: wy, width: ww, height: wh), t: T, curtain: Color(hex: 0x9ed3c6))
-        // 벽의 초록 십자 간판
-        let cx = side ? W * 0.79 : W * (pad ? 0.8 : 0.79), cy = side ? H * 0.17 : H * (pad ? 0.2 : 0.2), cr = clamp(u * 0.075, 26, 44)
-        ctx.volume(Qe.box(cx, cy, cr * 2.4, cr * 2.4)) { l in
-            Qe.solid(l, ellipsePath(cx, cy, cr, cr), Color(hex: 0xfdfdfb), under: 4, shade: 0.1)
-            let c = l.pen(cx, cy, k: cr); c.r(-0.2, -0.58, 0.4, 1.16, 0.1, .sage); c.r(-0.58, -0.2, 1.16, 0.4, 0.1, .sage)
-            c.e(0, -0.4, 0.08, 0.04, .white.opacity(0.4))
-        }
-        if pad {
-            let sy = H * 0.3
-            Qe.shelf(ctx, W * 0.8, sy, 220)
-            Qb.knick(ctx, 1, W * 0.8 - 58, sy, k: 48, T: T); Qb.knick(ctx, 5, W * 0.8 + 52, sy, k: 62, T: T)
-            Qe.picture(ctx, CGRect(x: W * 0.46 - 60, y: H * 0.13, width: 120, height: 120), .rainbow, t: T)
-            Qe.plant(ctx, W * 0.1, fy + 70, 46, t: T, pot: Color(hex: 0x9ed3c6))
-        }
-        Qe.rug(ctx, px, fy + (trayY - fy) * (side ? 0.6 : 0.5), min(k * 2.7, W * 0.42), clamp((trayY - fy) * 0.16, 16, 54), Color(hex: 0xa9dccf))
-    }
-
     private func drawBed(_ ctx: GraphicsContext) {
         ctx.fill(ellipsePath(px, py + k * 0.78, k * 2.35, k * 0.13), with: .color(.black.opacity(0.1)))
         ctx.volume(CGRect(x: px - k * 2.4, y: py - k * 1.6, width: k * 4.8, height: k * 2.4)) { l in
@@ -224,8 +200,7 @@ final class DoctorPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T
-        drawRoom(ctx)
-        if pad { nurse.draw(ctx, px + k * 3.3, floorY + k * 0.7, k: k * 0.62, armL: winT >= 0 ? 2.6 : 0.42, armR: winT >= 0 ? 2.6 : 0.42) }
+        Backdrops.plain(ctx, W, H, 0xdcefe8, floor: 0xead9bb, floorY: floorY / H)
         drawBed(ctx)
         // 여기야 하고 알려 주는 빛: 고른 도구가 갈 자리
         if let tl = tool, finger == nil, winT < 0 {
@@ -294,7 +269,7 @@ final class DoctorPlay: ToyModel {
                 if ouch.allSatisfy({ $0.fixed }) { finish(2) } else { Cheer.good(j); joy = 0 }
             } else if tap { wobble = 0; S.squish(0.5); Haptic.buzz(3) }
         case 3:
-            done[3] = true; tool = nil; winT = 0; joy = 0; nurse.cheer()
+            done[3] = true; tool = nil; winT = 0; joy = 0
             Cheer.win(&sparks, px, py - k * 1.6); sparks.hearts(px, py - k * 2.6)
         default: if tap { wobble = 0; S.squish(0.6); Haptic.buzz(4); sparks.add(1, x, y - 20, vy: -60, life: 0.8, c: .coral, size: 0.7) }       // 맨손: 간질간질
         }

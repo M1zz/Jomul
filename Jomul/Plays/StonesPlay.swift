@@ -2,11 +2,10 @@ import SwiftUI
 
 /// 징검다리: 개구리가 시냇가에 있고 돌 네댓 개가 지그재그로 놓였다. 돌이 차례로 반짝이며 짧은 가락을 들려주면,
 /// 그 차례대로 돌을 톡톡 쳐서 개구리를 건네준다. 다른 돌을 치면 물결만 퐁 일고, 맞는 돌이 다시 반짝여 알려 준다.
-/// 건너편에는 친구가 기다리고, 다음 판에는 돌이 하나 늘어 반대쪽으로 건넌다.
+/// 다 건너면 다음 판에는 돌이 하나 늘어 반대쪽으로 건넌다.
 final class StonesPlay: ToyModel {
     private struct Ripple { var x: Double, y: Double; var t = 0.0; var big = 1.0 }
     private static let tunes = [[0, 2, 4, 5, 7, 9], [4, 2, 0, 2, 4, 5], [0, 4, 2, 5, 4, 7], [7, 5, 4, 2, 4, 5]]
-    private static let friends: [K] = [.duck, .turtle, .chick, .snail]
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
@@ -117,19 +116,12 @@ final class StonesPlay: ToyModel {
 
     private func drawBrook(_ ctx: GraphicsContext) {
         let T = clock.T
-        Qg.meadow(ctx, W, H, top: -BLEED, t: T, tufts: pad ? 30 : 16, flowers: [.white, Color(hex: 0xf7a1b6)])
+        Backdrops.plain(ctx, W, H, 0xb5e4b2)
         ctx.fill(stream(inset: -r * 0.3), with: .color(Color(hex: 0xe9dcb4)))                      // 모래 둑
         ctx.fill(stream(inset: -r * 0.12), with: .color(Color(hex: 0xb9e3ee)))                     // 얕은 물
         let water = stream(inset: r * 0.12)
         ctx.fill(water, with: .linearGradient(Gradient(colors: [Color(hex: 0x8fd0ea), Color(hex: 0x6fbde0)]), startPoint: .zero, endPoint: wide ? CGPoint(x: W, y: 0) : CGPoint(x: 0, y: H)))
         var wctx = ctx; wctx.clip(to: water)
-        for i in 0..<3 {                                                                             // 물속 물고기 그림자
-            let f = (Qg.rnd(i, 0.41) + T * 0.03 * (i % 2 == 0 ? 1 : -1) + 9).truncatingRemainder(dividingBy: 1), z = Qg.rnd(i, 0.77) * 2 - 1
-            let q = wide ? CGPoint(x: W * (0.3 + 0.4 * Qg.rnd(i, 0.3)) , y: f * (H + 80) - 40) : CGPoint(x: f * (W + 80) - 40, y: H * (0.5 + z * 0.14))
-            let dir = (i % 2 == 0 ? 1.0 : -1.0), ang = wide ? .pi / 2 * dir : (dir > 0 ? 0 : .pi)
-            var g = wctx; g.translateBy(x: q.x, y: q.y); g.rotate(by: .radians(ang))
-            g.fill(ellipsePath(0, 0, r * 0.32, r * 0.13), with: .color(Color(hex: 0x3a7fae, opacity: 0.25))); g.fill(ellipsePath(-r * 0.36, 0, r * 0.12, r * 0.14 * (0.7 + 0.3 * sin(T * 8 + Double(i)))), with: .color(Color(hex: 0x3a7fae, opacity: 0.25)))
-        }
         for i in 0..<(pad ? 22 : 12) {   // 흐르는 물결(도톰한 흰 줄)
             let fx = (Double(i) * 0.618 + T * 0.03).truncatingRemainder(dividingBy: 1), fy = (Double(i) * 0.371).truncatingRemainder(dividingBy: 1)
             let p = wide ? CGPoint(x: W * (0.12 + fy * 0.76), y: fx * H) : CGPoint(x: fx * W, y: H * (0.2 + fy * 0.66))
@@ -139,25 +131,6 @@ final class StonesPlay: ToyModel {
         for rp in ripples {
             let q = rp.t, rad = r * (0.6 + q * 1.4) * rp.big
             wctx.stroke(ellipsePath(rp.x, rp.y, rad, rad * 0.55), with: .color(.white.opacity(0.85 * (1 - q))), lineWidth: 4)
-        }
-        // 연잎과 부들, 둑의 꾸밈
-        for (i, (f, z)) in [(0.24, 1.75), (0.62, -1.8), (0.86, 1.6), (0.42, -1.65)].enumerated() where i < (pad || wide ? 4 : 3) {
-            let p = point(f, z * (wide ? 0.95 : 1)), lr = r * 0.62, bob = sin(T * 1.3 + Double(i) * 2) * 2
-            guard p.x > lr, p.x < W - lr else { continue }
-            var g = ctx; g.translateBy(x: p.x, y: p.y + bob); g.rotate(by: .radians(Double(i) * 1.3 + sin(T * 0.4 + Double(i)) * 0.1))
-            var pad0 = Path(); pad0.move(to: .zero); pad0.addArc(center: .zero, radius: lr, startAngle: .radians(0.3), endAngle: .radians(TAU - 0.3), clockwise: false); pad0.closeSubpath()
-            g.fill(pad0.applying(CGAffineTransform(scaleX: 1, y: 0.7)).offsetBy(dx: 0, dy: 3), with: .color(Color(hex: 0x3a7fae, opacity: 0.25)))
-            g.fill(pad0.applying(CGAffineTransform(scaleX: 1, y: 0.7)), with: .color(Color(hex: i % 2 == 0 ? 0x5fbf7a : 0x7ccf9f)))
-            if i % 2 == 0 { for j in 0..<5 { let a = Double(j) / 5 * TAU; g.fill(ellipsePath(cos(a) * lr * 0.22 - lr * 0.2, sin(a) * lr * 0.16, lr * 0.2, lr * 0.15), with: .color(Color(hex: 0xfbd3de))) }; g.fill(ellipsePath(-lr * 0.2, 0, lr * 0.12, lr * 0.09), with: .color(Color(hex: 0xfbe07a))) }
-        }
-        for (f, z, kind) in [(0.0, -1.9, K.flower), (1.0, 1.9, K.flower), (0.02, 1.8, K.mushroom), (0.98, -1.8, K.tree), (-0.02, 2.5, K.rock)] {
-            let p = point(f, z), bk = wide ? (f < 0.5 ? -1.0 : 1.0) * r * 0.9 : 0, by = wide ? 0 : (f < 0.5 ? 1.0 : -1.0) * r * 0.7
-            ctx.thing(kind, clamp(p.x + bk, k, W - k), clamp(p.y + by, H * 0.14, H * 0.97), k: kind == .tree ? k * 1.1 : k * 0.75, t: T)
-        }
-        for (i, (f, z)) in [(0.06, 0.9), (0.94, -0.8), (0.07, -1.3), (0.93, 1.2)].enumerated() {       // 부들
-            let p = point(f, z), d = ctx.pen(p.x, p.y + (wide ? 0 : (f < 0.5 ? -1 : 1) * r * 0.2), k: k), sw = sin(T * 1.2 + Double(i)) * 0.08
-            for (dx, h) in [(-0.3, 1.5), (0.0, 2.0), (0.32, 1.3)] { d.l([(dx, 0), (dx + sw * h * 0.5, -h)], Color(hex: 0x4aa873), 0.09); d.r(dx + sw * h * 0.5 - 0.1, -h - 0.42, 0.2, 0.5, 0.1, Color(hex: 0x8a5c3a)) }
-            d.p([(-0.5, 0), (-0.3, 0), (-0.75 + sw, -1.0)], Color(hex: 0x5fbf7a)); d.p([(0.3, 0), (0.5, 0), (0.8 + sw, -0.85)], Color(hex: 0x5fbf7a))
         }
     }
 
@@ -184,11 +157,9 @@ final class StonesPlay: ToyModel {
                 if i % 2 == 1, !lit { l.fill(ellipsePath(r * 0.5, r * 0.18, r * 0.3, r * 0.14, -0.2), with: .color(Color(hex: 0x7ccf9f, opacity: 0.9))); l.fill(ellipsePath(r * 0.28, r * 0.3, r * 0.16, r * 0.08), with: .color(Color(hex: 0x7ccf9f, opacity: 0.9))) }   // 이끼
             }
         }
-        // 기다리는 친구들과 개구리
-        let back = round % 2 == 1, far = anchor(stones.count), home = anchor(-1), fk = k * 1.25
+        // 개구리
+        let fk = k * 1.25
         let wave = stage == 2 ? (doneT * 1.5).truncatingRemainder(dividingBy: 1) : 0
-        ctx.thing(Self.friends[round % 4], far.x + (wide ? (back ? -1 : 1) : 1) * fk * 1.5, far.y - abs(sin(T * (stage == 2 ? 9 : 2.5))) * fk * (stage == 2 ? 0.5 : 0.12), k: fk, t: T, a: wave, flip: wide && !back)
-        if round > 0 { ctx.thing(Self.friends[(round - 1) % 4], home.x - (wide ? (back ? -1 : 1) : 1) * fk * 1.5, home.y - abs(sin(T * 2.2)) * fk * 0.1, k: fk, t: T, flip: wide && back) }
         let a = anchor(from), b = anchor(to), e = hopT * hopT * (3 - 2 * hopT)
         let fx = a.x + (b.x - a.x) * e, fy = a.y + (b.y - a.y) * e - sin(hopT * .pi) * u * 0.15
         let landed = hopT >= 1 && to >= 0 && to < stones.count ? Qg.wob(bobs[to], 0.22, speed: 20, fade: 7) : 0

@@ -9,7 +9,7 @@ final class MusicBoxPlay: ToyModel {
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
     private var big: Bool { Qd.big(W, H) }
-    /// 장난감 칸: 아이패드에서는 상자가 손 크기 그대로 가운데 놓이고, 남는 자리는 방이 된다
+    /// 장난감 칸: 아이패드에서는 상자가 손 크기 그대로 가운데 놓인다
     private var R: CGRect { big ? Qd.stage(W, H, maxW: 520, maxH: 860, at: 0.62) : CGRect(x: 0, y: 0, width: W, height: H) }
     private var u: Double { min(R.width, R.height) }
     private var tall: Bool { H > W || big }
@@ -102,21 +102,7 @@ final class MusicBoxPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, g = G, m = min(cw, ch), bx = box
-        // 화장대 위: 물방울 벽지, 레이스 받침
-        let fl = big ? (bx.maxY - 60) / H : (tall ? 0.9 : 0.86)
-        Qd.room(ctx, W, H, wall: 0xf9ebee, tint: 0xf3d9e0, floor: 0xe6cba0, floorY: fl, pattern: 2)
-        if big {                                                           // 넓은 방: 창과 액자, 화장대 위의 화분·시계·인형
-            let sideW = R.minX, ww = min(sideW * 0.6, 250), ty = H * fl
-            Qd.window(ctx, CGRect(x: sideW * 0.5 - ww / 2, y: H * 0.2, width: ww, height: ww * 1.25), t: T, curtain: 0xe9a6b0, arch: true)
-            Qd.picture(ctx, CGRect(x: W - sideW * 0.5 - 80, y: H * 0.2, width: 160, height: 190), kind: 1, tilt: 0.04)
-            Qd.picture(ctx, CGRect(x: W - sideW * 0.5 - 55, y: H * 0.2 + 215, width: 110, height: 100), kind: 2, tilt: -0.05)
-            Qd.bunting(ctx, from: CGPoint(x: -20, y: H * 0.09), to: CGPoint(x: W + 20, y: H * 0.09), sag: 44, n: 17, t: T, colors: [0xe9a6b0, 0xf5c93a, 0xfbf6ea, 0x9a7fd0])
-            Qd.plant(ctx, sideW * 0.35, ty + 70, k: 70, t: T, pot: 0xe9a6b0)
-            ctx.thing(.clock, W - sideW * 0.62, ty + 60, k: 52, t: T); ctx.thing(.chick, W - sideW * 0.22, ty + 120, k: 44, t: T); ctx.thing(.gift, sideW * 0.78, ty + 150, k: 40, t: T)
-        }
-        let dy = bx.maxY - u * 0.01
-        for j in 0..<22 { let a = Double(j) / 22 * TAU; ctx.fill(ellipsePath(bx.midX + cos(a) * bx.width * 0.56, dy + sin(a) * u * 0.06, u * 0.03, u * 0.018), with: .color(.white.opacity(0.9))) }
-        ctx.fill(ellipsePath(bx.midX, dy, bx.width * 0.56, u * 0.06), with: .color(.white.opacity(0.9)))
+        Backdrops.plain(ctx, W, H, 0xf9ebee)
         drawLid(ctx, T)
         // 상자 몸통과 우묵한 속
         ctx.volume(bx) { l in

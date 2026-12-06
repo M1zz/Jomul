@@ -1,11 +1,10 @@
 import SwiftUI
 
 /// 끈 꿰기: 놀이 깔개 위에 큼직한 나무 구슬이 놓여 있고, 나무 바늘이 달린 끈이 손가락을 쫓아간다.
-/// 바늘 끝이 구슬 구멍을 지나면 구슬이 끈에 꿰여 뱀처럼 따라온다. 곁에 앉은 친구가 바늘을 눈으로 쫓으며 꿸 때마다 좋아한다.
-/// 다 꿰면 끈이 목걸이로 묶여 친구가 걸고 춤추고, 곧 풀려서 새 구슬이 흩어진다. (넓은 화면에서는 여덟 알)
+/// 바늘 끝이 구슬 구멍을 지나면 구슬이 끈에 꿰여 뱀처럼 따라온다.
+/// 다 꿰면 끈이 깔개 가운데에서 둥근 목걸이로 묶여 들썩이고, 곧 풀려서 새 구슬이 흩어진다. (넓은 화면에서는 여덟 알)
 final class LacingPlay: ToyModel {
     private struct Bead { var shape: Int; var hex: UInt32; var x: Double, y: Double; var hx: Double, hy: Double; var on = -1; var pop = QbSpring(1); var near = 0.0; var spin = 0.0 }
-    private static let friends = [0, 2, 5, 4, 3, 6]
     private static let paints: [UInt32] = [Qb.coral, Qb.mustard, Qb.sky, Qb.sage, Qb.plum, Qb.orange, 0xe98fb0, 0x6fc4d8]
 
     private var clock = Clock(), sparks = Sparks()
@@ -22,13 +21,12 @@ final class LacingPlay: ToyModel {
     private var goal = CGPoint.zero
     private var finger: Int?
     private var threaded = 0, doneT = -1.0, round = 0
-    private var gaze = QbGaze(), joy = 9.0, poke = 9.0, grow = QbSpring(1), needleLift = 0.0
+    private var grow = QbSpring(1), needleLift = 0.0
     private let demo = Int(ProcessInfo.processInfo.environment["JOMUL_DEMO"] ?? "") ?? 0
     private var demoT = 0.0
 
     // 자리
-    private var floorY: Double { H * (land ? (big ? 0.24 : 0.16) : 0.3) }
-    private var fR: Double { min(u * 0.14, H * 0.14) }                  // 친구 머리 반지름
+    private var fR: Double { min(u * 0.14, H * 0.14) }                  // 끈이 처음 놓이는 자리의 단위
     private var fpos: CGPoint { land ? CGPoint(x: W * (big ? 0.17 : 0.15), y: H * (big ? 0.62 : 0.78)) : CGPoint(x: W / 2, y: H * (big ? 0.42 : 0.41)) }
     private var zone: CGRect {
         if land { return big ? CGRect(x: W * 0.34, y: H * 0.34, width: W * 0.58, height: H * 0.52) : CGRect(x: W * 0.3, y: H * 0.17, width: W * 0.66, height: H * 0.76) }
@@ -50,7 +48,7 @@ final class LacingPlay: ToyModel {
             b.pop.v = 2; b.spin = Double.random(in: -0.2...0.2)
             return b
         }
-        // 끈은 친구 손에서 풀려나와 깔개 위에 구불구불 놓여 있다
+        // 끈은 깔개 곁에 구불구불 놓여 있다
         let f = fpos, tip = CGPoint(x: f.x + fR * 2.3, y: f.y + br * (land ? -1.5 : 0.2))
         rope = (0..<nodes).map { i in
             i == 0 ? tip : CGPoint(x: tip.x - seg * 2 - Double(i) * seg * 0.55, y: tip.y + sin(Double(i) * 0.55) * seg * 1.6 + Double(i) * seg * 0.05)
@@ -61,7 +59,7 @@ final class LacingPlay: ToyModel {
     func tick(_ date: Date, _ size: CGSize) {
         let fresh = W != size.width || H != size.height
         W = size.width; H = size.height
-        let dt = clock.step(date); sparks.tick(dt); joy += dt; poke += dt
+        let dt = clock.step(date); sparks.tick(dt)
         if fresh { beads = []; newRound() }
         let dancing = doneT >= 0
         grow.step(dancing ? 1.22 : 1, dt, k: 90, c: 10)
@@ -84,14 +82,12 @@ final class LacingPlay: ToyModel {
                 if d > seg { rope[i].x = rope[i - 1].x + dx / d * seg; rope[i].y = rope[i - 1].y + dy / d * seg }
             }
             for i in beads.indices where beads[i].on < 0 && hypot(beads[i].x - rope[0].x, beads[i].y - rope[0].y) < br * 0.75 {
-                beads[i].on = threaded; threaded += 1; beads[i].pop.v = 4; joy = 0
+                beads[i].on = threaded; threaded += 1; beads[i].pop.v = 4
                 Cheer.good(threaded)
                 sparks.burst(beads[i].x, beads[i].y, n: 7, speed: 150, colors: [Qb.c(beads[i].hex), .white, .mustard])
-                if threaded == N { doneT = 0; Cheer.win(&sparks, fpos.x, fpos.y - fR * 2) }
+                if threaded == N { doneT = 0; let r = ringSpot(); Cheer.win(&sparks, r.x, r.y) }
             }
-            gaze.at(rope[0], from: CGPoint(x: fpos.x, y: fpos.y - fR * 2), reach: u * 0.5, hold: 0.5)
         }
-        gaze.tick(dt)
         let ring = ringSpot()
         for i in beads.indices {
             var b = beads[i]
@@ -112,60 +108,32 @@ final class LacingPlay: ToyModel {
         }
     }
 
-    private var hop: Double {
-        if doneT >= 0 { return abs(sin(doneT * 7)) * fR * 0.3 }
-        if joy < 0.4 { return sin(joy / 0.4 * .pi) * fR * 0.22 }
-        return poke < 0.4 ? sin(poke / 0.4 * .pi) * fR * 0.16 : 0
+    /// 다 꿴 목걸이가 둥글게 묶이는 자리(깔개 가운데). 묶인 동안 살짝 들썩인다.
+    private func ringSpot() -> (x: Double, y: Double, r: Double) {
+        let z = zone, r = min(Double(z.width) * 0.4, Double(z.height) * 0.46, Double(N - 1) * br * 0.84)
+        return (Double(z.midX), Double(z.midY) - r * 0.25 - (doneT >= 0 ? abs(sin(doneT * 7)) * br * 0.25 : 0), r)
     }
-    /// 목걸이가 걸리는 둥근 자리(친구 목 둘레)
-    private func ringSpot() -> (x: Double, y: Double, r: Double) { let R = fR * grow.x; return (fpos.x, fpos.y - hop - R * 1.28, R * 1.02) }
+    /// 목걸이 둘레에 구슬이 다 들어가도록 줄이는 비율
+    private var ringFit: Double { min(1, ringSpot().r * 2.51 / (Double(N - 1) * br * 2.1)) }
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, !rope.isEmpty else { return }
-        let T = clock.T, dancing = doneT >= 0, u = u, f = fpos, z = zone, R = fR
-        Qb.room(ctx, W, H, wall: 0xd5ebe6, floor: 0xe6cba0, floorY: floorY, pattern: 6)
-        // 벽
-        if !land {
-            let py = floorY - u * (big ? 0.5 : 0.36)
-            Qb.picture(ctx, CGRect(x: W * 0.16 - u * 0.1, y: py, width: u * 0.2, height: u * 0.24), 4, T: T)
-            Qb.picture(ctx, CGRect(x: W * 0.84 - u * 0.12, y: py + u * 0.03, width: u * 0.24, height: u * 0.19), 3, frame: 0xfffaf0, T: T)
-        }
-        if big {
-            let ww = u * 0.36
-            if land {
-                Qb.window(ctx, CGRect(x: W * 0.62 - ww / 2, y: floorY - ww * 0.62 - u * 0.07, width: ww * 1.3, height: ww * 0.55), T: T, curtain: 0xf6c9a8)
-                Qb.picture(ctx, CGRect(x: W * 0.17 - u * 0.1, y: H * 0.07, width: u * 0.2, height: u * 0.2), 4, T: T)
-            } else {
-                Qb.window(ctx, CGRect(x: W / 2 - ww / 2, y: floorY - ww * 1.25, width: ww, height: ww * 0.95), T: T, curtain: 0xf6c9a8)
-            }
-            Qb.plant(ctx, W * 0.92, floorY + u * 0.06, k: u * 0.22, T: T)
-        }
+        let T = clock.T, dancing = doneT >= 0, z = zone
+        Backdrops.plain(ctx, W, H, 0xd5ebe6)
         // 깔개(펠트)와 박음질
         let mat = z.insetBy(dx: -br * 0.9, dy: -br * 0.8), rad = br * 1.5
         ctx.fill(Path(roundedRect: mat.offsetBy(dx: 0, dy: br * 0.14), cornerRadius: rad), with: .color(Qb.c(0x3a2640, 0.13)))
         ctx.fill(Path(roundedRect: mat, cornerRadius: rad), with: .color(Qb.c(0xfbf1dc)))
         ctx.stroke(Path(roundedRect: mat.insetBy(dx: br * 0.3, dy: br * 0.3), cornerRadius: rad * 0.82), with: .color(Qb.c(0x8fcfc0)), lineWidth: max(2.5, br * 0.09))
         ctx.stroke(Path(roundedRect: mat.insetBy(dx: br * 0.52, dy: br * 0.52), cornerRadius: rad * 0.7), with: .color(Qb.c(0xf3b9a6, 0.8)), lineWidth: max(1.5, br * 0.05))
-        // 실 바구니
-        let bx = land ? f.x - R * 0.2 : (big ? W * 0.14 : W * 0.13), by = land ? H * (big ? 0.84 : 0.3) : f.y + R * 0.1
-        if !(land && !big) || true { drawBasket(ctx, bx, by, R * (land && !big ? 0.62 : 0.8)) }
-        // 친구: 바늘을 눈으로 쫓고, 꿸 때마다 손을 번쩍, 다 꿰면 목걸이를 걸고 춤춘다
-        let kind = Self.friends[round % Self.friends.count], glad = joy < 0.9
-        let wave = dancing ? 1.9 + sin(doneT * 14) * 0.5 : glad ? 1.8 * sin(min(1, joy / 0.9) * .pi) : (poke < 0.5 ? 0.8 : 0.12)
-        let beat = dancing ? sin(doneT * 7) : 0
-        Qb.cushion(ctx, f.x, f.y + R * 0.4, w: R * 3.4, h: R * 0.85, 0xf3b9a6)
-        Qb.friend(ctx, kind, x: f.x, ground: f.y, R: R * grow.x, T: T, mood: dancing || glad || poke < 0.8 ? .happy : (finger != nil ? .wow : .calm), look: gaze.p,
-                  hop: hop, armL: wave + (dancing ? beat * 0.4 : 0), armR: wave - (dancing ? beat * 0.4 : 0), tilt: beat * 0.09, seed: 4, wiggle: glad ? sin(joy * 28) * 0.07 * (1 - joy / 0.9) : 0)
-        if big, !land { Qb.knick(ctx, 0, W * 0.86, f.y + R * 0.2, k: u * 0.2) }
-
         for (i, b) in beads.enumerated() where b.on < 0 { drawBead(ctx, b, i) }
         let cw = max(4, br * 0.2)
         let cord = StrokeStyle(lineWidth: cw, lineCap: .round, lineJoin: .round), cordC = Qb.c(0xe0584c), cordD = Qb.c(0xb8433b)
         if dancing {
             let ring = ringSpot()
-            var arc = Path(); arc.addArc(center: .zero, radius: 1, startAngle: .degrees(-12), endAngle: .degrees(192), clockwise: false)
-            let tf = CGAffineTransform(translationX: ring.x, y: ring.y).scaledBy(x: ring.r, y: ring.r * 0.85)
-            ctx.stroke(arc.applying(tf), with: .color(cordC), style: cord)
+            let loop = ellipsePath(ring.x, ring.y, ring.r, ring.r * 0.85)
+            ctx.stroke(loop.offsetBy(dx: 0, dy: cw * 0.3), with: .color(Qb.c(0x3a2640, 0.14)), style: cord)
+            ctx.stroke(loop, with: .color(cordC), style: cord)
         } else {
             var line = Path(); line.addLines(rope)
             ctx.stroke(line.offsetBy(dx: 0, dy: cw * 0.3), with: .color(Qb.c(0x3a2640, 0.14)), style: cord)
@@ -176,26 +144,6 @@ final class LacingPlay: ToyModel {
         for (i, b) in beads.enumerated() where b.on >= 0 { drawBead(ctx, b, i) }
         if !dancing { drawNeedle(ctx, T) }
         sparks.draw(ctx)
-    }
-
-    private func drawBasket(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ k: Double) {
-        Qb.shadow(ctx, x, y, k * 1.0)
-        for (j, h) in [Qb.plum, Qb.mustard, Qb.sky].enumerated() {
-            let cx = x + (Double(j) - 1) * k * 0.55, cy = y - k * (0.86 + (j == 1 ? 0.2 : 0))
-            Qb.ball(ctx, cx, cy, k * 0.38, h, shine: false)
-            var g = ctx; g.clip(to: ellipsePath(cx, cy, k * 0.38, k * 0.38))
-            for q in -2...2 { g.stroke(ellipsePath(cx + Double(q) * k * 0.14, cy, k * 0.3, k * 0.5, 0.5), with: .color(Qb.lite(h, 0.3).opacity(0.6)), lineWidth: max(1, k * 0.03)) }
-        }
-        var p = Path()
-        p.move(to: CGPoint(x: x - k * 0.95, y: y - k * 0.72)); p.addLine(to: CGPoint(x: x + k * 0.95, y: y - k * 0.72))
-        p.addQuadCurve(to: CGPoint(x: x + k * 0.62, y: y), control: CGPoint(x: x + k * 0.9, y: y - k * 0.1)); p.addLine(to: CGPoint(x: x - k * 0.62, y: y))
-        p.addQuadCurve(to: CGPoint(x: x - k * 0.95, y: y - k * 0.72), control: CGPoint(x: x - k * 0.9, y: y - k * 0.1))
-        ctx.volume(p.boundingRect) { l in
-            Qb.solid(l, p, 0xd9a868)
-            var c = l; c.clip(to: p)
-            for j in 0..<4 { c.fill(Path(CGRect(x: x - k, y: y - k * 0.62 + Double(j) * k * 0.2, width: k * 2, height: k * 0.05)), with: .color(Qb.c(0xb58a58, 0.5))) }
-            Qb.box(l, CGRect(x: x - k * 1.0, y: y - k * 0.8, width: k * 2.0, height: k * 0.17), k * 0.08, 0xe6bb80)
-        }
     }
 
     /// 나무 바늘: 통통한 몸, 실 구멍, 둥근 끝. 가만히 있으면 "나를 잡아" 하고 은은히 빛난다.
@@ -247,7 +195,7 @@ final class LacingPlay: ToyModel {
     }
 
     private func drawBead(_ ctx: GraphicsContext, _ b: Bead, _ i: Int) {
-        let r = br * (1 + b.near * 0.1) * (1 - 0.5 * clamp((grow.x - 1) / 0.2, 0, 1)), T = clock.T      // 목걸이가 되면 친구 목에 맞게 작아진다
+        let r = br * (1 + b.near * 0.1) * (1 - (1 - ringFit) * clamp((grow.x - 1) / 0.2, 0, 1)), T = clock.T      // 목걸이가 되면 둘레에 맞게 작아진다
         if b.near > 0.02 { Qb.glow(ctx, b.x, b.y, r * 1.9, Qb.c(0xfff3b0), 0.7 * b.near) }
         if b.on < 0 { Qb.shadow(ctx, b.x, b.y + r * 0.82, r * 0.95, o: 0.13, flat: 0.3) }
         var g = ctx
@@ -267,7 +215,6 @@ final class LacingPlay: ToyModel {
 
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {
         guard W > 0 else { return }
-        let onFriend = hypot(p.x - fpos.x, p.y - (fpos.y - fR * 1.5)) < fR * 1.7
         if doneT >= 0 {                                // 춤추는 동안엔 어디를 눌러도 음표가 난다
             if phase == .began { S.glass(PENTA[Int.random(in: 4...9)], 0.4); Haptic.buzz(3); sparks.add(5, p.x, p.y, vy: -70, life: 1.0) }
             return
@@ -275,9 +222,7 @@ final class LacingPlay: ToyModel {
         func aim() { goal = CGPoint(x: clamp(p.x, 0, W), y: clamp(p.y - br * 0.9, H * 0.1, H)) }       // 바늘 끝은 손가락보다 조금 위에 보인다
         switch phase {
         case .began:
-            if onFriend, finger != nil || hypot(p.x - rope[0].x, p.y - rope[0].y) > br * 3 {
-                poke = 0; S.boing(PENTA[5], 0.4); Haptic.buzz(5); sparks.hearts(fpos.x, fpos.y - fR * 3.2, n: 2)    // 친구를 간질이면 까르르
-            } else if finger == nil { finger = id; S.tick(1); S.wood(PENTA[4], 0.25); Haptic.buzz(4); aim() }
+            if finger == nil { finger = id; S.tick(1); S.wood(PENTA[4], 0.25); Haptic.buzz(4); aim() }
             else if let i = beads.firstIndex(where: { $0.on < 0 && hypot($0.x - p.x, $0.y - p.y) < br * 1.5 }) { beads[i].pop.v = 3; S.wood(PENTA[i % 8 + 2], 0.5); Haptic.buzz(4) }
             else { S.tick(4); Haptic.buzz(3); sparks.add(0, p.x, p.y, vy: -90, life: 0.5, size: 0.6) }
         case .moved:

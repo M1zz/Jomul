@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// 모빌: 아기 침대 위에 걸린 모빌. 가장 어린 아기를 위한 흑백·빨강 모양들이 천천히 도는 걸이에 실로 매달려 있다.
+/// 모빌: 굽은 나무 팔에 걸린 모빌. 가장 어린 아기를 위한 흑백·빨강 모양들이 천천히 도는 걸이에 실로 매달려 있다.
 /// 건드리거나 쓸면 그 모양이 진자처럼 흔들리며 작은 종이 울리고, 화면을 쓸면 바람이 불어 모두 흔들린다.
-/// 여럿이 함께 흔들리면 자장가가 천천히 이어지고, 침대 안의 아기 곰이 모양을 눈으로 쫓다가 스르르 잠든다. 목표는 없고, 모든 것이 느리고 조용하다.
+/// 여럿이 함께 흔들리면 자장가가 천천히 이어진다. 목표는 없고, 모든 것이 느리고 조용하다.
 final class MobilePlay: ToyModel {
     private struct Toy { var len: Double; var phi = 0.0, om = 0.0, ring = 9.0; var x = 0.0, y = 0.0, ax = 0.0, ay = 0.0, z = 0.0; var turn = 0.0, vturn = 0.0 }
     private static let bells = [5, 7, 4, 8, 6, 9]
@@ -14,22 +14,18 @@ final class MobilePlay: ToyModel {
     private var big: Bool { Qb.big(W, H) }
     private var r: Double { u * 0.1 }
     private var hub: CGPoint { CGPoint(x: W / 2, y: H * (big ? 0.2 : 0.13)) }
-    private var railY: Double { H * (big ? 0.76 : 0.83) }
-    private var bearR: Double { min(u * 0.13, H * 0.11) }
-    private var bear: CGPoint { CGPoint(x: W * 0.5, y: railY - bearR * 0.62) }
-    private var bunny: CGPoint { CGPoint(x: W * 0.5 - u * 0.62, y: railY - bearR * 0.5) }      // 넓은 화면에서만 함께 있는 토끼
     private var Hs: Double { min(H, 950) }
-    /// 실 길이: 곰 머리 위에서 끝나도록 화면에 맞춘다
-    private var lenK: Double { clamp((railY - bearR * 2.5 - hub.y - r) / (Hs * 0.48), 0.55, 1.12) }
+    /// 실 길이: 화면 아래쪽을 넉넉히 남기도록 화면에 맞춘다
+    private var lenK: Double { clamp((H * (big ? 0.76 : 0.83) - min(u * 0.13, H * 0.11) * 2.5 - hub.y - r) / (Hs * 0.48), 0.55, 1.12) }
     private var A: Double { min(W * 0.36, H * 0.72, u * 0.74) }
     private var toys = [0.34, 0.46, 0.3, 0.42, 0.36, 0.48].map { Toy(len: $0) }
     private var last: [Int: CGPoint] = [:]
     private var rot = 0.6, lull = 0.0, note = 0, puff = 0.0
-    private var gaze = QbGaze(), calm = 0.0, poke = 9.0, watch = 0, sway = QbSpring(), demo = ProcessInfo.processInfo.environment["JOMUL_DEMO"] != nil, demoT = 0.0
+    private var demo = ProcessInfo.processInfo.environment["JOMUL_DEMO"] != nil, demoT = 0.0
 
     func tick(_ date: Date, _ size: CGSize) {
         W = size.width; H = size.height
-        let dt = clock.step(date); sparks.tick(dt); poke += dt
+        let dt = clock.step(date); sparks.tick(dt)
         rot += dt * 0.14
         if demo {                                                        // (확인용) 저절로 흔들린다
             demoT += dt
@@ -53,86 +49,32 @@ final class MobilePlay: ToyModel {
         }
         // 셋 이상이 함께 흔들리면 자장가
         if swinging >= 3 {
-            lull -= dt; calm += dt
+            lull -= dt
             if lull <= 0 {
                 lull = 0.85
                 S.glass(PENTA[Self.song[note % Self.song.count]], 0.22); note += 1
                 sparks.add(5, hub.x + Double.random(in: -1...1) * u * 0.2, hub.y + H * 0.1, vy: -22, life: 2.0, size: 0.9)
             }
-        } else { lull = min(lull, 0.4); if swinging == 0 { calm = max(0, calm - dt * 0.6) } }
-        // 곰은 방금 울린 모양을 눈으로 쫓는다
-        if toys[watch].ring < 2.2 { gaze.at(CGPoint(x: toys[watch].x, y: toys[watch].y), from: bear, reach: u * 0.3, hold: 0.4) }
-        gaze.tick(dt)
-        sway.step(asleep ? sin(clock.T * 0.9) * 0.05 : gaze.x * 0.07, dt, k: 40, c: 9)
+        } else { lull = min(lull, 0.4) }
     }
-
-    private var asleep: Bool { calm > 9 && poke > 1.2 }
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        let T = clock.T, u = u
-        Qb.room(ctx, W, H, wall: 0xe6e3f1, floor: 0xe3c79c, floorY: H * 0.95, pattern: 3)
-        // 창 밖은 초저녁
-        let ww = min(W * 0.3, H * 0.32, u * 0.46), wr = CGRect(x: W * 0.09, y: H * (W > H ? 0.3 : 0.27), width: ww, height: ww * 1.15)
-        Qb.window(ctx, wr, T: T, night: true, curtain: 0xf3c9cf)
-        Qb.picture(ctx, CGRect(x: W * 0.68, y: H * (W > H ? 0.38 : 0.31), width: u * 0.17, height: u * 0.17), 2, T: T)
-        if big {                                                         // 넓은 벽: 선반과 장난감, 액자 하나 더
-            let sy = H * (W > H ? 0.5 : 0.47), sx = W * 0.8
-            Qb.shelf(ctx, x: sx, y: sy, w: u * 0.5, th: u * 0.028)
-            Qb.knick(ctx, 0, sx - u * 0.14, sy, k: u * 0.15); Qb.knick(ctx, 1, sx + u * 0.02, sy, k: u * 0.09); Qb.knick(ctx, 3, sx + u * 0.17, sy, k: u * 0.09)
-            Qb.picture(ctx, CGRect(x: W * 0.68 + u * 0.24, y: H * (W > H ? 0.3 : 0.27), width: u * 0.2, height: u * 0.15), 3, frame: 0xfffaf0, T: T)
-            Qb.bunting(ctx, CGPoint(x: -20, y: H * 0.1), CGPoint(x: W + 20, y: H * 0.1), sag: u * 0.05, n: W > H ? 15 : 11, size: u * 0.07, T: T, colors: [0xf3c9cf, 0xfffaf0, 0xc9d6f0, 0xf6e3a6])
-        }
+        Backdrops.plain(ctx, W, H, 0xe6e3f1)
         drawArm(ctx)
-        drawCribBack(ctx)
-        if big { drawBaby(ctx, 1, bunny, T) }
-        drawBaby(ctx, 0, bear, T)
-        drawCribFront(ctx)
-        if big { drawPaws(ctx, 1, bunny) }
-        drawPaws(ctx, 0, bear)
         drawMobile(ctx)
         sparks.draw(ctx)
     }
 
-    private func hopY(_ kind: Int) -> Double { let t = poke - (kind == 0 ? 0 : 0.12); return t > 0 && t < 0.5 ? sin(t / 0.5 * .pi) * bearR * 0.22 : 0 }
-
-    /// 침대 안의 아기(0 곰, 1 토끼): 잠옷을 입고 난간 너머로 모빌을 본다
-    private func drawBaby(_ ctx: GraphicsContext, _ kind: Int, _ b: CGPoint, _ T: Double) {
-        let R = bearR * (kind == 0 ? 1 : 0.88), body = Qb.pals[kind].body, seed = Double(kind) * 2 + 1
-        let mood: QbMood = poke < 1.2 ? .happy : asleep ? .sleepy : calm > 5 ? .shy : .calm
-        var g = ctx
-        g.translateBy(x: b.x, y: b.y - hopY(kind)); g.rotate(by: .radians(sway.x * (kind == 0 ? 1 : -0.8)))
-        g.volume(CGRect(x: -R * 1.6, y: -R * 1.8, width: R * 3.2, height: R * 3.6)) { l in
-            let d = Pen(g: l, k: R), br = 1 + sin(T * (asleep ? 1.1 : 1.9) + seed) * (asleep ? 0.035 : 0.018)
-            d.e(0, 1.3, 0.85 * br, 0.75, Qb.dark(body, 0.14)); d.e(0, 1.26, 0.84 * br, 0.72, Qb.c(body))
-            // 잠옷
-            d.e(0, 1.4, 0.8 * br, 0.62, Qb.c(0xfaf3e4)); for j in -1...1 { d.e(Double(j) * 0.36, 1.2 + abs(Double(j)) * 0.08, 0.06, 0.06, Qb.c(kind == 0 ? Qb.sky : Qb.coral, 0.7)) }
-            Qb.ears(d, kind, wiggle: poke < 0.6 ? sin(poke * 30) * 0.08 * (1 - poke / 0.6) : 0)
-            let towardX = kind == 0 ? gaze.x : clamp(gaze.x + 0.5, -1, 1)
-            Qb.head(d, kind, mood: mood, look: CGPoint(x: towardX, y: min(0, gaze.y) - (asleep ? 0 : 0.5)), blink: Qb.blink(T, seed))
-        }
-    }
-
-    /// 난간을 잡은 두 손
-    private func drawPaws(_ ctx: GraphicsContext, _ kind: Int, _ b: CGPoint) {
-        let R = bearR * (kind == 0 ? 1 : 0.88), p = Qb.pals[kind]
-        for s in [-1.0, 1.0] {
-            let px = b.x + s * R * 0.95 + sway.x * R * (kind == 0 ? 1 : -0.8), py = railY - R * 0.06 - hopY(kind) * 0.2
-            ctx.fill(ellipsePath(px, py + R * 0.04, R * 0.3, R * 0.25), with: .color(Qb.dark(p.body, 0.2)))
-            ctx.fill(ellipsePath(px, py, R * 0.29, R * 0.23), with: .color(Qb.c(p.body)))
-            for j in -1...1 { ctx.fill(ellipsePath(px + Double(j) * R * 0.16, py + R * 0.12, R * 0.07, R * 0.08), with: .color(Qb.c(p.soft))) }
-        }
-    }
-
-    /// 침대 기둥에서 올라와 가운데로 굽은 나무 팔
+    /// 아래에서 올라와 가운데로 굽은 나무 팔
     private func drawArm(_ ctx: GraphicsContext) {
         let px = min(W * (W > H ? 0.86 : 0.9), hub.x + u * 0.95), top = hub.y - u * 0.085
         var arm = Path()
-        arm.move(to: CGPoint(x: px, y: railY)); arm.addLine(to: CGPoint(x: px, y: top + u * 0.16))
+        arm.move(to: CGPoint(x: px, y: H + BLEED)); arm.addLine(to: CGPoint(x: px, y: top + u * 0.16))
         arm.addQuadCurve(to: CGPoint(x: px - u * 0.16, y: top), control: CGPoint(x: px, y: top))
         arm.addLine(to: CGPoint(x: hub.x, y: top))
         let lw = u * 0.03
-        ctx.volume(CGRect(x: hub.x, y: top, width: px - hub.x, height: railY - top)) { l in
+        ctx.volume(CGRect(x: hub.x, y: top, width: px - hub.x, height: H - top)) { l in
             l.stroke(arm, with: .color(Qb.dark(Qb.beech, 0.2)), style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round))
             var hi = l; hi.translateBy(x: -lw * 0.16, y: -lw * 0.16)
             hi.stroke(arm, with: .color(Qb.c(Qb.beech)), style: StrokeStyle(lineWidth: lw * 0.66, lineCap: .round, lineJoin: .round))
@@ -140,33 +82,6 @@ final class MobilePlay: ToyModel {
         var cord = Path(); cord.move(to: CGPoint(x: hub.x, y: top)); cord.addLine(to: hub)
         ctx.stroke(cord, with: .color(Qb.c(0x8a6a4a)), style: StrokeStyle(lineWidth: max(2, u * 0.007), lineCap: .round))
         Qb.ball(ctx, hub.x, top, lw * 0.75, Qb.coral)
-    }
-
-    private func drawCribBack(_ ctx: GraphicsContext) {
-        // 침대 안쪽: 뒤 난간과 이불
-        let u = u, backY = railY - bearR * 0.9
-        ctx.fill(Path(roundedRect: CGRect(x: -BLEED, y: backY, width: W + BLEED * 2, height: u * 0.035), cornerRadius: u * 0.017), with: .color(Qb.dark(Qb.beech, 0.22)))
-        var x = W / 2 - (((W / 2 + BLEED) / (u * 0.12)).rounded(.up)) * u * 0.12 + u * 0.06
-        while x < W + BLEED { ctx.fill(Path(CGRect(x: x - u * 0.012, y: backY, width: u * 0.024, height: H)), with: .color(Qb.dark(Qb.beech, 0.22))); x += u * 0.12 }
-        ctx.fill(Path(CGRect(x: -BLEED, y: railY - u * 0.01, width: W + BLEED * 2, height: H + BLEED)), with: .color(Qb.c(0xf7dfe2)))
-    }
-
-    private func drawCribFront(_ ctx: GraphicsContext) {
-        let u = u, th = u * 0.05
-        // 이불 물방울 무늬
-        let nc = Int(((W + 120) / (u * 0.2)).rounded(.up)) + 1, nr = Int(((H - railY) / (u * 0.13)).rounded(.up)) + 1
-        for row in 0..<nr { for j in 0..<nc {
-            let x = W / 2 + (Double(j) - Double(nc - 1) / 2 + (row % 2 == 0 ? 0 : 0.5)) * u * 0.2, y = railY + th * 1.6 + Double(row) * u * 0.13
-            ctx.fill(ellipsePath(x, y, u * 0.016, u * 0.016), with: .color(.white.opacity(0.7)))
-        } }
-        var x = W / 2 - (((W / 2 + BLEED) / (u * 0.12)).rounded(.up)) * u * 0.12
-        while x < W + BLEED {
-            let r = CGRect(x: x - u * 0.019, y: railY, width: u * 0.038, height: H + BLEED)
-            ctx.fill(Path(r), with: .color(Qb.c(Qb.beech))); ctx.fill(Path(CGRect(x: r.maxX - u * 0.01, y: railY, width: u * 0.01, height: H + BLEED)), with: .color(Qb.dark(Qb.beech, 0.18)))
-            x += u * 0.12
-        }
-        let rail = CGRect(x: -BLEED, y: railY - th * 0.5, width: W + BLEED * 2, height: th)
-        ctx.volume(CGRect(x: 0, y: rail.minY, width: W, height: th)) { l in Qb.box(l, rail, th * 0.5, Qb.beech, grain: true) }
     }
 
     private func drawMobile(_ ctx: GraphicsContext) {
@@ -251,7 +166,7 @@ final class MobilePlay: ToyModel {
 
     private func ring(_ i: Int) {
         guard toys[i].ring > 0.45 else { return }
-        toys[i].ring = 0; watch = i
+        toys[i].ring = 0
         S.bell(PENTA[Self.bells[i]], 0.26); Haptic.buzz(5)
         sparks.add(0, toys[i].x, toys[i].y + r * 1.4, vy: -30, life: 0.7, c: Color(hex: 0xf3d37a), size: 0.6)
     }
@@ -266,11 +181,6 @@ final class MobilePlay: ToyModel {
                 toys[i].om += toys[i].x >= p.x ? 1.1 : -1.1          // 누른 반대쪽으로 밀려난다
                 toys[i].vturn += toys[i].x >= p.x ? 4 : -4
                 ring(i)
-            } else if hypot(p.x - bear.x, p.y - bear.y) < bearR * 1.5 || (big && hypot(p.x - bunny.x, p.y - bunny.y) < bearR * 1.4) {
-                // 곰을 간질이면 깨어나 폴짝 웃는다
-                poke = 0; calm = 0
-                S.boing(PENTA[5], 0.35); S.glass(PENTA[7], 0.2); Haptic.buzz(5)
-                sparks.hearts(bear.x, bear.y - bearR * 1.3, n: 2)
             } else {
                 // 빈 곳을 누르면 그 자리에서 숨결이 퍼진다
                 for i in toys.indices {
@@ -279,7 +189,6 @@ final class MobilePlay: ToyModel {
                 }
                 S.glass(PENTA[2], 0.16); Haptic.buzz(3)
                 for j in 0..<3 { sparks.add(6, p.x + Double(j - 1) * 14, p.y, vx: Double(j - 1) * 30, vy: -18, life: 1.2, size: 0.8) }
-                gaze.at(p, from: bear, reach: u * 0.3)
             }
         case .moved:
             guard let q = last[id] else { return }

@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// 모래 놀이: 뒷마당의 모래 상자. 모래는 높낮이·젖음 격자로 기억한다.
+/// 모래 놀이: 모래 상자. 모래는 높낮이·젖음 격자로 기억한다.
 /// 삽을 끌면 고랑이 파이고 퍼낸 모래가 양동이로 날아가 쌓인다. 틀(양동이·별·거북·성탑)을 모래 위에 끌어다 놓으면 뒤집히며 쿵,
 /// 톡 치면 들리면서 찍힌 모래 모양이 나타난다. 손가락으로 톡톡 두드리면 납작해지고, 끌면 모래에 그림이 그려진다.
-/// 조개·깃발로 꾸미고(모래성 위에도 꽂힌다), 물뿌리개로 모래를 적시면 짙어진다. 게가 지나가다 이것저것 툭툭 건드린다.
+/// 조개·깃발로 꾸미고(모래성 위에도 꽂힌다), 물뿌리개로 모래를 적시면 짙어진다.
 final class SandboxPlay: ToyModel {
     private struct Tool { var x = 0.0, y = 0.0, vx = 0.0, vy = 0.0, a = 0.0, wig = 9.0; var held: Int?; var placed = false, fx = 0.0, fy = 0.0, flip = 9.0 }
     private struct Shape { var kind: Int; var fx: Double, fy: Double; var full = 1.0, pop = 0.0, wig = 9.0; var squash = 0 }
@@ -19,7 +19,6 @@ final class SandboxPlay: ToyModel {
     private var tools = [Tool](repeating: Tool(), count: 8), shapes: [Shape] = [], decos: [Deco] = [], blobs: [Blob] = []
     private var level = 0.0, levelShow = N2.Spring(), dug = 0.0, grain = 0.0, pour = 0.0, nextDeco = [0, 3]
     private var fingers: [Int: CGPoint] = [:], pats: [(p: CGPoint, t: Double)] = [], won = false
-    private var crab = (x: 0.0, y: 0.0, dir: 1.0, pause: 1.0, bump: 9.0, tap: 9.0)
 
     private var wide: Bool { W > H * 1.15 }
     private var pad: Bool { N2.pad(W, H) }
@@ -56,7 +55,6 @@ final class SandboxPlay: ToyModel {
             gy = max(8, Int(box.height / cell))
             h = Array(repeating: 0, count: Self.gx * gy); wet = h
             for i in tools.indices where tools[i].held == nil { let s = tools[i].placed ? pt(tools[i].fx, tools[i].fy) : slot(i); tools[i].x = s.x; tools[i].y = s.y }
-            if crab.x == 0 { crab.x = box.minX - 40; crab.y = box.midY }
             if N2.demo > 0, N2.demo < 90, shapes.isEmpty {                // (확인용) 놀던 모습
                 level = 2; levelShow.x = 2; levelShow.to = 2
                 for q in 0..<40 { let t = Double(q) / 39; stamp(pt(0.12 + t * 0.5, 0.2 + sin(t * 5) * 0.06), cell * 1.7) { hh, _, d in if d < 0.6 { hh = -1 } else if hh > -0.5 { hh = max(hh, 0.4) } } }
@@ -64,12 +62,11 @@ final class SandboxPlay: ToyModel {
                 shapes = [Shape(kind: 0, fx: 0.25, fy: 0.62), Shape(kind: 1, fx: 0.72, fy: 0.78), Shape(kind: 3, fx: 0.55, fy: 0.5)]
                 decos = [Deco(kind: 3, fx: 0.25, fy: 0.62), Deco(kind: 0, fx: 0.42, fy: 0.84), Deco(kind: 1, fx: 0.85, fy: 0.55)]
                 tools[5].placed = true; tools[5].fx = 0.8; tools[5].fy = 0.3; let s = pt(0.8, 0.3); tools[5].x = s.x; tools[5].y = s.y; tools[5].flip = 1
-                crab.x = box.minX + box.width * 0.42; crab.y = box.minY + box.height * 0.36; crab.pause = 0
                 if N2.demo == 2 { shapes.append(Shape(kind: 2, fx: 0.42, fy: 0.3)); tools[2].held = -1; let c = pt(0.6, 0.66); tools[2].x = c.x; tools[2].y = c.y }
             }
         }
-        let dt = clock.step(date), T = clock.T; sparks.tick(dt)
-        grain += dt; levelShow.to = level; levelShow.step(dt, k: 220, d: 12); crab.bump += dt; crab.tap += dt
+        let dt = clock.step(date); sparks.tick(dt)
+        grain += dt; levelShow.to = level; levelShow.step(dt, k: 220, d: 12)
         for i in pats.indices { pats[i].t += dt }; pats.removeAll { $0.t > 0.5 }
         for i in shapes.indices { shapes[i].pop += dt; shapes[i].wig += dt }
         for i in decos.indices { decos[i].pop += dt; decos[i].wig += dt }
@@ -95,18 +92,6 @@ final class SandboxPlay: ToyModel {
         for i in blobs.indices { blobs[i].t += dt / 0.45 }
         for bl in blobs where bl.t >= 1 { level = min(4, level + 1); levelShow.v += 4; tools[1].wig = 0; S.drum(105 + level * 12, 0.45); S.crunch(0.3); Haptic.buzz(6); if level == 4 { S.glass(PENTA[7], 0.5) } }
         blobs.removeAll { $0.t >= 1 }
-        // 게
-        if crab.pause > 0 { crab.pause -= dt } else {
-            crab.x += crab.dir * (crab.tap < 1 ? 150 : 34) * dt; crab.y += sin(T * 0.7) * 6 * dt
-            let b = box
-            if crab.x > b.maxX - 24 { crab.dir = -1; crab.pause = Double.random(in: 0.5...2.5) } else if crab.x < b.minX + 24, crab.dir < 0 { crab.dir = 1; crab.pause = Double.random(in: 0.5...2.5); crab.y = b.minY + b.height * Double.random(in: 0.2...0.85) }
-            if crab.bump > 0.8 {
-                for i in shapes.indices { let s = pt(shapes[i].fx, shapes[i].fy); if hypot(s.x - crab.x, s.y - crab.y) < ts * 0.5 { shapes[i].wig = 0; crab.bump = 0; crab.dir *= -1; crab.y += crab.y > s.y ? 26 : -26; S.knock(.cork, 0.7); S.boing(PENTA[2], 0.3); dust(s, 5, 80); break } }
-                for i in tools.indices where tools[i].placed { let s = pt(tools[i].fx, tools[i].fy); if hypot(s.x - crab.x, s.y - crab.y) < ts * 0.5, crab.bump > 0.8 { tools[i].wig = 0; crab.bump = 0; crab.dir *= -1; S.knock(.cork, 0.7) } }
-                for i in decos.indices where decos[i].held == nil { let s = pt(decos[i].fx, decos[i].fy); if hypot(s.x - crab.x, s.y - crab.y) < 24 { decos[i].wig = 0; decos[i].fx = clamp(decos[i].fx + crab.dir * 12 / box.width, 0.04, 0.96); crab.bump = 0.4; S.tick(1) } }
-            }
-            crab.y = clamp(crab.y, box.minY + 30, box.maxY - 14)
-        }
         if !won, shapes.count >= 4 { won = true; Cheer.win(&sparks, box.midX, box.midY) } else if shapes.count < 3 { won = false }
     }
 
@@ -194,13 +179,7 @@ final class SandboxPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, !h.isEmpty else { return }
         let T = clock.T, b = box, c = cell, t = ts
-        // 뒷마당: 잔디, 울타리, 디딤돌
-        Backdrops.outdoor(ctx, W, H, sky: (0xcbe9f2, 0xeaf6ee), ground: (0xb4dea0, 0x9fd493), hz: max(0.04, (b.minY - 44) / H * 0.55), t: T)
-        let fy = max(H * 0.04, (b.minY - 44) * 0.55) + 12
-        for j in 0..<Int((W + 80) / 34) + 1 { let x = Double(j) * 34 - 30; ctx.fill(Path(roundedRect: CGRect(x: x, y: fy - 34, width: 22, height: 40), cornerRadius: 8), with: .color(Color(hex: 0xfbf6ec))) }
-        ctx.fill(Path(CGRect(x: -BLEED, y: fy - 16, width: W + BLEED * 2, height: 7)), with: .color(Color(hex: 0xf0e6d2)))
-        for j in 0..<(pad ? 40 : 18) { let x = (Double(j) * 0.618).truncatingRemainder(dividingBy: 1) * W, y = fy + 20 + (Double(j) * 0.371).truncatingRemainder(dividingBy: 1) * (H - fy); if !b.insetBy(dx: -30, dy: -30).contains(CGPoint(x: x, y: y)) { for s in [-1.0, 0, 1] { var p = Path(); p.move(to: CGPoint(x: x + s * 4, y: y)); p.addLine(to: CGPoint(x: x + s * 7, y: y - 8)); ctx.stroke(p, with: .color(Color(hex: 0x7cc47e, opacity: 0.7)), style: StrokeStyle(lineWidth: 3, lineCap: .round)) } } }
-        if pad { ctx.thing(.umbrella, b.maxX + (wide ? 190 : -60), b.minY - 6, k: 54, t: T); ctx.thing(.ball, b.minX + (wide ? -190 : 70), b.minY - 14, k: 22, t: T) }
+        Backdrops.plain(ctx, W, H, 0xb4dea0)
         // 장난감 깔개(틀이 놓이는 자리)
         let s0 = slot(0), s3 = slot(3), s4 = slot(4), s7 = slot(7)
         for r in wide ? [CGRect(x: s0.x - t * 0.62, y: s0.y - t * 0.7, width: t * 1.24, height: s3.y - s0.y + t * 1.36), CGRect(x: s4.x - t * 0.62, y: s4.y - t * 0.7, width: t * 1.24, height: s7.y - s4.y + t * 1.36)] : [CGRect(x: s0.x - t * 0.66, y: s0.y - t * 0.72, width: s3.x - s0.x + t * 1.32, height: s4.y - s0.y + t * 1.36)] {
@@ -230,7 +209,7 @@ final class SandboxPlay: ToyModel {
         }
         sg = raw
         for p in pats { let e = p.t / 0.5; sg.stroke(ellipsePath(p.p.x, p.p.y, 16 + e * 26, (16 + e * 26) * 0.7), with: .color(Color(hex: 0xfdf3d2, opacity: 0.9 * (1 - e))), lineWidth: 4) }
-        // 깊이 차례: 모래 모양, 엎어 놓은 틀, 꾸미개, 게
+        // 깊이 차례: 모래 모양, 엎어 놓은 틀, 꾸미개
         var items: [(y: Double, f: () -> Void)] = []
         for s in shapes { let p = pt(s.fx, s.fy); items.append((p.y, { [self] in sandShape(ctx, s, p) })) }
         for i in tools.indices where tools[i].placed && tools[i].held == nil {
@@ -252,7 +231,6 @@ final class SandboxPlay: ToyModel {
                 g.volume(CGRect(x: -t * 0.3, y: -t * 0.5, width: t * 0.6, height: t * 0.5)) { l in decoArt(l, dc.kind, t * 0.3, T) }
             }))
         }
-        if inBox(CGPoint(x: crab.x, y: crab.y), -30) { items.append((crab.y, { [self] in ctx.thing(.crab, crab.x, crab.y - (crab.tap < 0.4 ? sin(crab.tap / 0.4 * .pi) * 16 : 0), k: clamp(t * 0.26, 18, 26), t: crab.pause > 0 ? 0 : T, a: crab.bump < 0.5 ? crab.bump * 2 : (crab.tap < 0.5 ? crab.tap * 2 : 0), flip: crab.dir > 0) })) }
         for it in items.sorted(by: { $0.y < $1.y }) { it.f() }
         // 제자리의 도구와 틀
         for i in tools.indices where !tools[i].placed || tools[i].held != nil {
@@ -293,7 +271,6 @@ final class SandboxPlay: ToyModel {
                 S.pop(); Cheer.good(shapes.count); sparks.burst(q.x, q.y - t * 0.3, n: 10, speed: 170); dust(q, 6)
                 return
             }
-            if hypot(p.x - crab.x, p.y - (crab.y - 14)) < 40 { crab.tap = 0; S.click(true); DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { S.click(false) }; sparks.hearts(crab.x, crab.y - 40, n: 1); Haptic.buzz(6); return }
             for i in tools.indices where tools[i].held == nil && !tools[i].placed && hypot(p.x - tools[i].x, p.y - tools[i].y) < t * 0.56 {
                 if i == 3 || i == 7 {                                     // 바구니에서 조개·깃발을 꺼낸다
                     let j = i == 3 ? 0 : 1; decos.append(Deco(kind: nextDeco[j], x: p.x, y: p.y - 30, held: id)); nextDeco[j] = (j == 0 ? 0 : 3) + (nextDeco[j] + 1) % 3

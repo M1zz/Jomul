@@ -18,6 +18,16 @@ final class Synth {
 
     var muted = false { didSet { gain = muted ? 0 : 0.85 } }
 
+    /// 지금 흐르는 배경음악의 조(다장조 5음계에 곱하는 비율). 장난감 소리는 모두 다장조로 지어져 있어서,
+    /// 이 비율만큼 통째로 옮기면 어느 곳에서 무엇을 눌러도 배경음악과 같은 음계의 소리가 난다. 배경음악이 쉬는 곳(악기 놀이)은 1.
+    var key = 1.0
+    /// 장난감이 마지막으로 소리를 낸 때. 아이가 소리를 내는 동안 배경음악은 가락을 쉬고 낮은 음만 받쳐 준다.
+    private(set) var lastPlayed = 0.0
+    private var backing = false
+    /// 배경음악이 내는 소리(장난감 소리로 치지 않는다)
+    func back(_ body: () -> Void) { backing = true; body(); backing = false }
+    var sinceLastPlayed: Double { CACurrentMediaTime() - lastPlayed }
+
     private struct Voice {
         var kind: UInt8 = 0            // 0 사인, 1 삼각, 2 잡음
         var age = 0, endN = 0, attackN = 0, glideN = 0
@@ -118,6 +128,8 @@ final class Synth {
     private func tone(_ bus: Bus, _ wave: Wave, _ f: Double, delay: Double = 0, peak: Double, decay: Double, attack: Double = 0.004,
                       glideTo: Double? = nil, glide: Double = 0, vib: (hz: Double, depth: Double, decay: Double)? = nil) {
         guard peak > 0.0002, f > 0 else { return }
+        let f = f * key, glideTo = glideTo.map { $0 * key }
+        if !backing { lastPlayed = CACurrentMediaTime() }
         // 낮고 큰 소리가 스피커에서 마이크로 돌아가 입김으로 잘못 들리지 않게, 그동안은 입김 듣기를 잠깐 막는다
         if peak >= 0.2, min(f, glideTo ?? f) < 260 { Breath.shared.hush(delay + attack + min(decay * 0.6, 1) + 0.06) }
         var v = Voice()
@@ -140,6 +152,7 @@ final class Synth {
 
     private func hiss(_ bus: Bus, peak: Double, dur: Double, _ type: Filter, _ freq: Double, q: Double = 1) {
         guard peak > 0.0002 else { return }
+        if !backing { lastPlayed = CACurrentMediaTime() }
         var v = Voice()
         v.kind = 2
         v.endN = max(1, Int(dur * sr))
@@ -235,8 +248,8 @@ final class Synth {
             tone(o, .triangle, 520, peak: 0.3 * v, decay: 0.04, attack: 0.001)
         case .iron:
             let o = Bus(0.8, 0.4)
-            tone(o, .sine, 1244, peak: 0.3 * v, decay: 0.5, attack: 0.002)
-            tone(o, .sine, 1244 * 2.7, peak: 0.12 * v, decay: 0.25, attack: 0.002)
+            tone(o, .sine, 1174.66, peak: 0.3 * v, decay: 0.5, attack: 0.002)
+            tone(o, .sine, 1174.66 * 2.7, peak: 0.12 * v, decay: 0.25, attack: 0.002)
             tone(o, .sine, 180, peak: 0.4 * v, decay: 0.06, attack: 0.002)
             hiss(o, peak: 0.3 * v, dur: 0.01, .highpass, 4000)
         }

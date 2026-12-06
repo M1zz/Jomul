@@ -166,15 +166,11 @@ final class MarketPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, started else { return }
         let T = clock.T, cy = counterY, k = k, q = q
-        N1.room(ctx, W, H, floorY: cy + 30, wall: 0xeef4e6, tint: 0xdfeacf, floor: 0xcfb58c, pattern: 1, plank: false)
-        // 차양과 선반
-        let aw = (W + 60) / Double(max(6, Int(W / 64) | 1))
-        var ax = -30.0, ai = 0
-        while ax < W + 30 { let c = ai % 2 == 0 ? N1.c(0x6fbf9a) : Color.white; N1.fill(ctx, CGRect(x: ax, y: -BLEED, width: aw + 1, height: BLEED + H * 0.075), c); ctx.fill(ellipsePath(ax + aw / 2, H * 0.075, aw / 2, aw * 0.28), with: .color(c)); ax += aw; ai += 1 }
+        Backdrops.plain(ctx, W, H, 0xeef4e6)
+        // 물건이 놓인 선반
         if tall {
             let cols = pad ? 4 : 3, a = shelf(0), b = shelf(cols - 1)
             for r in 0..<2 { let y = shelf(r * cols).y + q + 2; N1.shelf(ctx, a.x - q * 1.35, y, b.x - a.x + q * 2.7) }
-            if pad { N1.plant(ctx, W / 2 + 430, cy, k: 62, t: T); N1.frame(ctx, W / 2 - 300, H * 0.16, 110, .stall, t: T) }
         } else {
             let r = CGRect(x: 8, y: H * 0.14, width: q * 4 + 32, height: H * 0.86 - 10)
             N1.wood(ctx, r, radius: 12, col: N1.c(0xe7c592), edge: 5)

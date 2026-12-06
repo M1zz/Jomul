@@ -21,7 +21,7 @@ final class PostPlay: ToyModel {
     private var wide: Bool { Qg.wide(W, H) }
     private var pad: Bool { Qe.pad(W, H) }
     private var hw: Double { wide ? min(W * 0.2, H * 0.3, 210) : min(W * 0.36, H * 0.17, 210) }       // 집 벽 너비
-    /// 집 문턱 자리: 세로 화면은 두 줄(뒷줄은 먼 언덕 위), 가로 화면은 한 줄
+    /// 집 문턱 자리: 세로 화면은 두 줄, 가로 화면은 한 줄
     private func hp(_ i: Int) -> (x: Double, y: Double) {
         if wide { return (W / 2 + (Double(i) - 1.5) * min(W / 4, hw * 1.7), H * (pad ? 0.52 : 0.57)) }
         return (W / 2 + (i % 2 == 0 ? -1 : 1) * min(W * 0.25, hw * 1.0), H * (i < 2 ? (pad ? 0.36 : 0.37) : (pad ? 0.63 : 0.7)))
@@ -126,28 +126,6 @@ final class PostPlay: ToyModel {
         }
     }
 
-    private func drawLand(_ ctx: GraphicsContext) {
-        let T = clock.T, s = u, back = hp(0).y, front = hp(3).y
-        Qg.skyHills(ctx, W, H, hz: back - hw * 0.5, t: T)
-        Qe.sun(ctx, W * 0.5, H * (wide ? 0.17 : 0.15), clamp(s * 0.055, 20, 38), t: T)
-        if !wide {                                              // 뒷줄이 선 먼 언덕
-            Qe.hill(ctx, W, H, y: back - hw * 0.06, amp: s * 0.012, len: s * 0.5, phase: 2, Color(hex: 0xb4e3b0), Color(hex: 0x9fdaa6))
-            ctx.fill(Path(roundedRect: CGRect(x: -BLEED, y: back + hw * 0.16, width: W + BLEED * 2, height: hw * 0.14), cornerRadius: 0), with: .color(Color(hex: 0xf1e6c8, opacity: 0.8)))
-            Qe.tree(ctx, W / 2, back + hw * 0.1, hw * 0.3, t: T); Qe.bush(ctx, W * 0.03, back + hw * 0.12, hw * 0.16); Qe.bush(ctx, W * 0.97, back + hw * 0.12, hw * 0.16)
-        }
-        Qe.hill(ctx, W, H, y: front - hw * (wide ? 0.06 : 0.42), amp: s * 0.012, len: s * 0.6, phase: 0.6, Color(hex: 0xa6dfae), Color(hex: 0x86cf98))
-        let ry = front + hw * 0.2, rh = clamp(hw * 0.2, 22, 40)                                         // 길
-        ctx.fill(Path(CGRect(x: -BLEED, y: ry, width: W + BLEED * 2, height: rh)), with: .color(Color(hex: 0xf1e6c8)))
-        ctx.fill(Path(CGRect(x: -BLEED, y: ry + rh - 4, width: W + BLEED * 2, height: 4)), with: .color(.black.opacity(0.05)))
-        var x = -BLEED; while x < W + BLEED { ctx.fill(ellipsePath(x, ry + rh * (0.3 + Qg.rnd(Int(x), 0.37) * 0.4), 4, 2.5), with: .color(Color(hex: 0xd9c9a2))); x += 37 }
-        for i in 0..<(pad ? 14 : 8) {
-            let fx = Qg.rnd(i, 0.618) * W, fy = ry + rh + s * 0.03 + Qg.rnd(i, 0.371) * (H - ry - rh)
-            if i % 2 == 0 { Qe.tuft(ctx, fx, fy, clamp(s * 0.035, 12, 20), c: Color(hex: 0x6fc98a), t: T) } else { Qe.flower(ctx, fx, fy, clamp(s * 0.03, 11, 17), c: [.white, Color(hex: 0xf7a1b6), Color(hex: 0xfbe07a)][i % 3], t: T) }
-        }
-        if wide { Qe.tree(ctx, W * 0.02, front + hw * 0.1, hw * 0.34, t: T); Qe.tree(ctx, W * 0.985, front + hw * 0.12, hw * 0.3, t: T, leaf: 0x7ccf9f) }
-        if pad { Qe.fence(ctx, -BLEED, W + BLEED, front - hw * (wide ? 0.0 : 0.36), 44) }
-    }
-
     private func drawHouse(_ ctx: GraphicsContext, _ i: Int, _ h: House) {
         let T = clock.T, p = hp(i), x = p.x + Qg.wob(h.shake, 5, speed: 24, fade: 6), hy = p.y, t = Color(hex: tints[h.c])
         Qe.shadow(ctx, x, hy + 3, hw * 0.62, o: 0.08)
@@ -187,7 +165,7 @@ final class PostPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T
-        drawLand(ctx)
+        Backdrops.plain(ctx, W, H, 0xbfe3f2, floor: 0xa6dfae, floorY: (hp(0).y - hw * 0.06) / H)
         // 손에 든 편지와 같은 색 집이 은은히 빛난다
         if let it = slots.compactMap({ $0 }).first(where: { $0.held }), let i = houses.firstIndex(where: { $0.c == it.c }) { Qe.glow(ctx, hp(i).x, hp(i).y - hw * 0.5, hw * 1.0, Color(hex: tints[it.c]), t: T, o: 0.4) }
         for (i, h) in houses.enumerated() { drawHouse(ctx, i, h) }

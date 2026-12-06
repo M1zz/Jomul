@@ -21,7 +21,6 @@ final class HarvestPlay: ToyModel {
     private var pad: Bool { Qe.pad(W, H) }
     private var fr: Double { clamp(u * 0.062, 23, 30) }                    // 열매 반지름
     private var hang: Double { fr * 1.3 }
-    private var gy: Double { H * 0.6 }
     private var treeBase: Double { H * (wide ? 0.72 : 0.7) }
     private var crown: (x: Double, y: Double, r: Double) {
         let r = wide ? min(H * 0.27, 150) : min(W * 0.235, 170)
@@ -169,22 +168,8 @@ final class HarvestPlay: ToyModel {
     }
 
     private func drawGarden(_ ctx: GraphicsContext) {
-        let T = clock.T, s = u
-        Qg.skyHills(ctx, W, H, hz: gy, t: T, sky: (0xbfe3f2, 0xf3f8ec), far: 0xcfe9c8, near: 0xb4e0b0)
-        Qe.sun(ctx, wide ? W * 0.72 : W * 0.78, H * (wide ? 0.17 : 0.15), clamp(s * 0.065, 24, 40), t: T)
-        if pad || wide { Qg.cottage(ctx, wide ? W * 0.84 : W * 0.52, gy + 8, clamp(s * 0.2, 70, 120), wall: 0xfbf0dc, roof: 0xe8604a, t: T) }
-        Qe.fence(ctx, -20, W + 20, gy + 14, clamp(s * 0.07, 26, 40))
-        Qg.meadow(ctx, W, H, top: gy + 12, t: T, c0: 0xb9e6b0, c1: 0x93d6a0, tufts: pad ? 22 : 12)
-        if pad { Qe.bush(ctx, W * 0.06, H * 0.9, 44); Qe.bush(ctx, W * 0.95, H * 0.71, 50); Qe.flower(ctx, W * 0.9, H * 0.95, 20, c: .coral, t: T); Qe.flower(ctx, W * 0.12, H * 0.97, 18, c: .plum, t: T) }
-        let can = wide ? (W * 0.27, H * 0.93) : (W * 0.84, H * 0.81), cd = ctx.pen(can.0, can.1, k: fr * 1.5)                 // 물뿌리개와 달팽이
-        Qe.shadow(ctx, can.0, can.1, fr * 1.2)
-        cd.l([(-0.45, -0.72), (-0.9, -0.62), (-0.86, -0.2), (-0.45, -0.2)], Color(hex: 0x3fa08c), 0.13); cd.p([(0.42, -0.5), (1.0, -0.98), (1.1, -0.86), (0.48, -0.22)], Color(hex: 0x3fa08c)); cd.e(1.08, -0.94, 0.12, 0.2, Color(hex: 0x3fa08c), 0.7)
-        Qe.solid(cd.g, Path(roundedRect: CGRect(x: -0.5 * cd.k, y: -0.92 * cd.k, width: cd.k, height: 0.92 * cd.k), cornerRadius: 0.14 * cd.k), .sage, under: 5); cd.r(-0.4, -0.84, 0.16, 0.6, 0.08, .white.opacity(0.28))
-        ctx.thing(.snail, can.0 + fr * (wide ? 3.2 : -2.6), can.1 + fr * 0.5, k: fr * 0.5, t: T, flip: true)
-        let bf = (W * 0.5 + sin(T * 0.37) * W * 0.34, H * 0.2 + sin(T * 0.53) * H * 0.07 + sin(T * 3) * 4)
-        ctx.thing(.butterfly, bf.0, bf.1, k: clamp(s * 0.035, 13, 19), t: T, flip: cos(T * 0.37) > 0, shadow: false)
-        Qe.cloud(ctx, (W * 0.2 + T * 4).truncatingRemainder(dividingBy: W + 200) - 100, H * 0.12, clamp(s * 0.07, 24, 44), o: 0.85)
-        if pad { Qe.cloud(ctx, (W * 0.7 + T * 6).truncatingRemainder(dividingBy: W + 300) - 150, H * 0.25, 52, o: 0.85); ctx.thing(.bird, (W * 1.2 - T * 30).truncatingRemainder(dividingBy: W + 200) + (T * 30 > W * 1.2 ? W + 100 : -100), H * 0.18 + sin(T * 2) * 8, k: 16, t: T, shadow: false) }
+        let T = clock.T
+        Backdrops.plain(ctx, W, H, 0xbfe3f2, floor: 0xb9e6b0, floorY: 0.62)
         // 레몬 나무
         let c = crown, sw = sin(T * 1.1) * 0.012 + Qg.wob(shake[2], 0.03, speed: 18, fade: 4)
         Qe.shadow(ctx, c.x, treeBase, c.r * 0.8, o: 0.1)

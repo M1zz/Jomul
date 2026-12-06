@@ -83,7 +83,7 @@ final class IcecreamPlay: ToyModel {
             }
         }
         let dt = clock.step(date), T = clock.T
-        sparks.tick(dt); friend.tick(dt); next.tick(dt); phaseT += dt; conePop += dt; coinPop += dt
+        sparks.tick(dt); friend.tick(dt); phaseT += dt; conePop += dt; coinPop += dt
         sway.step(dt, k: 70, d: 4.5)
         for i in stack.indices { stack[i].land.step(dt, k: 320, d: 11) }
         for i in 0..<5 { tubHit[i] += dt }
@@ -198,8 +198,7 @@ final class IcecreamPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, started else { return }
         let T = clock.T, k = k, r = r
-        parlour(ctx)
-        if pad || W > 900 { next.draw(ctx, seat.x + k * 2.6, counterY, k: k * 0.86, t: T) }
+        Backdrops.plain(ctx, W, H, 0xfdf1e4)
         if phase == 1, !stack.isEmpty, coneDrag != nil { N1.glow(ctx, face.x, face.y, k * 1.3, t: T, col: .white) }
         friend.draw(ctx, seat.x + slide, counterY, k: k, t: T)
         counter(ctx)
@@ -237,27 +236,6 @@ final class IcecreamPlay: ToyModel {
         bottle(ctx, tools[1]); shaker(ctx, tools[2]); scooper(ctx, tools[0])
         if let c = cherryDrag { N1.shadow(ctx, c.p.x, c.p.y + 10, r * 0.3, 0.1); cherry(ctx, c.p.x, c.p.y - slot * 0.45, r * 0.36, T) }
         sparks.draw(ctx)
-    }
-    private func parlour(_ ctx: GraphicsContext) {
-        let T = clock.T, cy = counterY, u = u
-        N1.room(ctx, W, H, floorY: cy + 40, wall: 0xfdf1e4, tint: 0xfbd5d0, floor: 0xe9c9a0, pattern: 1)
-        // 차양
-        let ah = min(H * 0.1, 70), n = max(6, Int(W / 60) | 1), sw = (W + 80) / Double(n)
-        for i in 0..<n {
-            let x = -40 + Double(i) * sw, c = i % 2 == 0 ? N1.c(0xf48fa6) : Color.white
-            N1.fill(ctx, CGRect(x: x, y: -BLEED, width: sw + 1, height: BLEED + ah), c); ctx.fill(ellipsePath(x + sw / 2, ah, sw / 2, sw * 0.3), with: .color(c))
-        }
-        N1.fill(ctx, CGRect(x: -BLEED, y: -BLEED, width: BLEED, height: BLEED + ah), N1.c(0xf48fa6)); N1.fill(ctx, CGRect(x: W, y: -BLEED, width: BLEED, height: BLEED + ah), N1.c(0xf48fa6))
-        // 벽 선반과 그림
-        let sy = max(ah + u * 0.22, cy - k * 3.1), lx = stacked ? W / 2 - stage * 0.42 : W * 0.06, sw2 = min(stage * 0.34, 220)
-        if stacked {
-            N1.shelf(ctx, lx, sy, sw2)
-            for i in 0..<3 { let x = lx + sw2 * (0.2 + 0.3 * Double(i)), q = u * 0.035; scoop(ctx, x, sy - q * 3.1, q, Scoop(flavor: [0, 3, 4][i])); ctx.fill(Pen(g: ctx, k: q).path([(x / q - 0.8, sy / q - 2.8), (x / q + 0.8, sy / q - 2.8), (x / q, sy / q)]), with: .color(N1.c(0xe2b06a))) }
-        }
-        if pad {
-            N1.frame(ctx, W / 2 + stage * 0.55, sy - 20, 120, .icecream, t: T); N1.plant(ctx, W / 2 - stage * 0.6, cy, k: 70, t: T)
-            for fx in [0.2, 0.5, 0.8] { let x = W * fx; N1.fill(ctx, CGRect(x: x - 2, y: ah, width: 4, height: 70), N1.c(0xb9a48a)); ctx.fill(Pen(g: ctx, k: 30).path([(x / 30 - 1, ah / 30 + 3.2), (x / 30 + 1, ah / 30 + 3.2), (x / 30 + 0.5, ah / 30 + 2.2), (x / 30 - 0.5, ah / 30 + 2.2)]), with: .color(N1.c(0x8fd0c4))); ctx.fill(ellipsePath(x, ah + 98, 12, 9), with: .color(N1.c(0xfff3c4))) }
-        }
     }
     private func counter(_ ctx: GraphicsContext) {
         let cy = counterY

@@ -25,12 +25,8 @@ final class TiltModel: ObservableObject, ToyModel {
     private let G = 3200.0
     private var form = OtForm.tall
     private var inner = CGRect.zero          // 구슬이 굴러다니는 판 안쪽
-    private var T = 0.0, shake = 0.0
-    private var pal = QeFriend(.bunny, tint: .coral, scarf: true), pal2 = QeFriend(.bear, tint: .sky, scarf: true)
     private var sparks = Sparks()
     private var wallY: Double { form == .pad ? H * 0.2 : (form == .tall ? H * 0.2 : H * 0.22) }
-    private var palK: Double { form == .pad ? 54 : (form == .tall ? 38 : 30) }
-    private var palX: Double { form == .pad ? W * 0.38 : W * 0.5 }
 
     func start() {
         guard motion.isDeviceMotionAvailable, !motion.isDeviceMotionActive else { return }
@@ -46,7 +42,7 @@ final class TiltModel: ObservableObject, ToyModel {
         guard w > 0, h > 0, w != W || h != H else { return }
         let first = W == 0, kx = first ? 1 : w / W, ky = first ? 1 : h / H
         W = w; H = h; form = Ot.form(W, H); u = clamp(min(W, H) * 0.082, 28, 54)
-        // 쟁반: 전화에서는 화면 가득, 아이패드에서는 손에 맞게 묶어 탁자 가운데에
+        // 쟁반: 전화에서는 화면 가득, 아이패드에서는 손에 맞게 묶어 가운데에
         switch form {
         case .tall: inner = CGRect(x: 18, y: wallY + 34, width: W - 36, height: H - wallY - 52)
         case .wide: inner = CGRect(x: 18, y: wallY + 30, width: W - 36, height: H - wallY - 46)
@@ -87,12 +83,8 @@ final class TiltModel: ObservableObject, ToyModel {
         lastDate = date
         guard dt > 0, W > 0 else { return }
         readGravity()
-        T += dt; pal.tick(dt); pal2.tick(dt); sparks.tick(dt); shake = max(0, shake - dt * 2)
+        sparks.tick(dt)
         step(dt * 0.5); step(dt * 0.5)
-        // 친구는 가장 빨리 구르는 구슬을 눈으로 쫓는다
-        if let b = balls.max(by: { hypot($0.vx, $0.vy) < hypot($1.vx, $1.vy) }), hypot(b.vx, b.vy) > 60 {
-            pal.watch(b.x, b.y, from: palX, wallY, k: palK); pal2.watch(b.x, b.y, from: W * 0.64, wallY, k: palK)
-        }
     }
 
     private func step(_ dt: Double) {
@@ -117,9 +109,7 @@ final class TiltModel: ObservableObject, ToyModel {
             if b.y + r > inner.maxY { b.y = inner.maxY - r; if b.vy > 0 { bump = max(bump, b.vy); b.vy *= -0.4 } }
             balls[i] = b
             if bump > 140 {
-                shake += bump * sqrt(m) / 1400
-                if bump * sqrt(m) > 1300 { pal.gasp(); pal2.gasp(); for k in 0..<3 { sparks.add(0, b.x, b.y, vx: Double(k - 1) * 120, vy: -160, life: 0.5, c: .white, size: 0.7) } }
-                if shake > 5 { shake = 0; pal.cheer(); pal2.cheer() }
+                if bump * sqrt(m) > 1300 { for k in 0..<3 { sparks.add(0, b.x, b.y, vx: Double(k - 1) * 120, vy: -160, life: 0.5, c: .white, size: 0.7) } }
                 clack(i, bump * sqrt(m) / 2600)
                 if bump * m > 900 { Haptic.buzz(m > 1.5 ? 10 : 5) }
             }
@@ -149,27 +139,7 @@ final class TiltModel: ObservableObject, ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        // 벽과 탁자 건너편의 친구
-        Ot.wall(ctx, W, H, 0xfbe3d6, to: wallY, kind: 0, step: 60)
-        switch form {
-        case .tall: Qb.picture(ctx, CGRect(x: W * 0.07, y: H * 0.085, width: W * 0.2, height: W * 0.17), 3, T: T); Qb.picture(ctx, CGRect(x: W * 0.74, y: H * 0.08, width: W * 0.18, height: W * 0.19), 2, T: T)
-        case .wide: Qb.picture(ctx, CGRect(x: W * 0.2, y: H * 0.02, width: 76, height: 58), 3, T: T); Qb.picture(ctx, CGRect(x: W * 0.72, y: H * 0.02, width: 60, height: 62), 2, T: T)
-        case .pad:
-            Qb.window(ctx, CGRect(x: W * 0.5 - 120, y: H * 0.045, width: 240, height: H * 0.125), T: T, curtain: Qb.plum)
-            Qb.picture(ctx, CGRect(x: W * 0.07, y: H * 0.06, width: 130, height: 108), 3, T: T); Qb.picture(ctx, CGRect(x: W * 0.81, y: H * 0.055, width: 116, height: 120), 2, T: T)
-        }
-        pal.draw(ctx, palX, wallY + palK * 0.55, k: palK, armL: 0.6, armR: 0.6, shadow: false, feet: false)
-        if form == .pad { pal2.draw(ctx, W * 0.64, wallY + palK * 0.55, k: palK * 0.94, armL: 0.6, armR: 0.6, shadow: false, feet: false) }
-        // 탁자보(체크무늬)
-        ctx.fill(Path(CGRect(x: -BLEED, y: wallY, width: W + BLEED * 2, height: H + BLEED - wallY)), with: .color(Qb.c(0xbfe0e6)))
-        var stripes = Path(), q = -BLEED
-        while q < max(W, H) + BLEED { stripes.addRect(CGRect(x: q, y: wallY, width: 30, height: H + BLEED)); stripes.addRect(CGRect(x: -BLEED, y: wallY + q + BLEED, width: W + BLEED * 2, height: 30)); q += 60 }
-        var cloth = ctx
-        cloth.clip(to: Path(CGRect(x: -BLEED, y: wallY, width: W + BLEED * 2, height: H + BLEED - wallY)))
-        cloth.fill(stripes, with: .color(.white.opacity(0.22)))
-        ctx.fill(Path(CGRect(x: -BLEED, y: wallY, width: W + BLEED * 2, height: 6)), with: .color(.white.opacity(0.6)))
-        ctx.fill(Path(CGRect(x: -BLEED, y: wallY + 6, width: W + BLEED * 2, height: 14)), with: .linearGradient(
-            Gradient(colors: [Qb.c(0x3a2640, 0.1), Qb.c(0x3a2640, 0)]), startPoint: CGPoint(x: 0, y: wallY + 6), endPoint: CGPoint(x: 0, y: wallY + 20)))
+        Backdrops.plain(ctx, W, H, 0xbfe0e6)
         // 쟁반: 호두나무 틀 안에 단풍나무 판
         let frame = inner.insetBy(dx: -15, dy: -15)
         ctx.fill(Path(roundedRect: frame.offsetBy(dx: 0, dy: 9), cornerRadius: 30), with: .color(Qb.c(0x3a2640, 0.18)))
@@ -205,8 +175,7 @@ final class TiltModel: ObservableObject, ToyModel {
             var hit: Int?
             for i in balls.indices where balls[i].grab == nil && hypot(Double(p.x) - balls[i].x, Double(p.y) - balls[i].y) < max(r(i) * 1.3, 28) { hit = i }
             guard let i = hit else {
-                if hypot(Double(p.x) - palX, Double(p.y) - (wallY - palK * 0.9)) < palK * 1.6 { pal.cheer(); S.boing(PENTA[6], 0.4); Haptic.buzz(5) }
-                else if inner.contains(p) { S.knock(.wood, 0.1); pal.watch(Double(p.x), Double(p.y), from: palX, wallY, k: palK) }
+                if inner.contains(p) { S.knock(.wood, 0.1) }
                 return
             }
             balls[i].grab = p; grabs[id] = i

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 강아지 돌보기 — 마당의 강아지. 공을 튕겨 던지면(손을 뗄 때의 빠르기 그대로 날아가 통통 튄다) 쫓아가 물고 와서 내려놓는다.
+/// 강아지 돌보기 — 강아지와 공. 공을 튕겨 던지면(손을 뗄 때의 빠르기 그대로 날아가 통통 튄다) 쫓아가 물고 와서 내려놓는다.
 /// 몸을 천천히 쓰다듬으면 발라당 누워 꼬리를 빨리 흔들고 하트, 톡톡 빠르게 찌르면 깽 하고 빙글 돈다.
 /// 땅에 손가락을 가만히 대고 있으면 다가와 킁킁 냄새를 맡고, 한참 내버려 두면 잠든다(누르면 깬다).
 final class PuppyPlay: ToyModel {
@@ -9,20 +9,17 @@ final class PuppyPlay: ToyModel {
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
-    private var gaze = QbGaze(), land = 9.0, ballSpin = 0.0, houseT = 9.0, bowlT = 9.0
+    private var gaze = QbGaze(), land = 9.0, ballSpin = 0.0
     private var px = 0.0, face = 1.0, state = 0, stT = 0.0, run = 0.0, idleT = 0.0, excite = 0.0, pet = 0.0, started = false, walking = false
     // state: 0 가만히, 1 쫓기, 2 물고 오기, 3 발라당, 4 빙글, 5 킁킁, 6 낮잠
     private var bx = 0.0, by = 0.0, bvx = 0.0, bvy = 0.0, held: Int?, carried = false, fetch = false, homeX = 0.0, lastMove = 0.0
     private var fingers: [Int: Finger] = [:], sniff: Int?, beatT = 0.0
 
     private var wide: Bool { Qg.wide(W, H) }
-    private var pad: Bool { Qe.pad(W, H) }
     private var k: Double { clamp(u * 0.17, 56, 90) }
     private var gy: Double { H * (wide ? 0.82 : 0.76) }
     private var hz: Double { H * 0.5 }                     // 풀밭이 시작되는 높이
     private var r: Double { clamp(u * 0.062, 22, 36) }
-    private var house: (x: Double, y: Double, s: Double) { (wide ? W * 0.15 : W * 0.25, hz + k * 1.15, clamp(u * 0.3, 96, 170)) }
-    private var bowl: (x: Double, y: Double) { (house.x + house.s * (wide ? 0.95 : 0.9), house.y + k * 0.25) }
     private func now() -> Double { Date().timeIntervalSinceReferenceDate }
     private func yip() { S.boing(640, 0.5); Haptic.buzz(6) }
     private func go(_ s: Int) { state = s; stT = 0 }
@@ -37,7 +34,7 @@ final class PuppyPlay: ToyModel {
             if Qe.demo == 3 { state = 6; idleT = 20 }                                                      // (확인용) 낮잠
         }
         let dt = clock.step(date); sparks.tick(dt)
-        stT += dt; idleT += dt; beatT += dt; excite = max(0, excite - dt); gaze.tick(dt); land += dt; houseT += dt; bowlT += dt
+        stT += dt; idleT += dt; beatT += dt; excite = max(0, excite - dt); gaze.tick(dt); land += dt
         if Qe.demo == 1 { stT = min(stT, 1.5) } else if Qe.demo == 2 { px = W * 0.62 }
         if let f = fingers.values.first { gaze.at(f.p, from: CGPoint(x: px + face * k, y: gy - k * 1.4), reach: k * 4) } else if !carried { gaze.at(CGPoint(x: bx, y: by), from: CGPoint(x: px + face * k, y: gy - k * 1.4), reach: k * 5, hold: 0.3) }
         for id in fingers.keys { fingers[id]?.still += dt }
@@ -133,48 +130,9 @@ final class PuppyPlay: ToyModel {
         else { h.l([(0.58, 0.1), (0.7, 0.15), (0.82, 0.09)], Color(hex: 0x4a3a2e), 0.04) }
     }
 
-    /// 개집: 빨간 지붕, 둥근 문, 뼈다귀 문패
-    private func drawHouse(_ ctx: GraphicsContext) {
-        let hs = house, s = hs.s, wb = Qg.wob(houseT, 0.04, speed: 20, fade: 6)
-        Qe.shadow(ctx, hs.x, hs.y + 2, s * 0.62, o: 0.1)
-        var g = ctx; g.translateBy(x: hs.x, y: hs.y); g.scaleBy(x: 1 + wb, y: 1 - wb)
-        g.volume(CGRect(x: -s * 0.7, y: -s * 1.1, width: s * 1.4, height: s * 1.1)) { l in
-            let d = Pen(g: l, k: s)
-            Qe.wood(l, CGRect(x: -0.5 * s, y: -0.62 * s, width: s, height: 0.62 * s), radius: s * 0.04, .beech, under: 0)
-            var door = Path(roundedRect: CGRect(x: -0.2 * s, y: -0.36 * s, width: 0.4 * s, height: 0.4 * s), cornerRadius: 0)
-            door.addEllipse(in: CGRect(x: -0.2 * s, y: -0.56 * s, width: 0.4 * s, height: 0.4 * s))
-            l.fill(door, with: .color(Color(hex: 0x5a4636)))
-            var c = l; c.clip(to: Path(CGRect(x: -0.5 * s, y: -0.7 * s, width: s, height: 0.7 * s)))
-            c.fill(ellipsePath(0, 0.02 * s, 0.24 * s, 0.08 * s), with: .color(Color(hex: 0xf7a1b6)))
-            Qe.solid(l, d.path([(-0.66, -0.56), (0, -1.06), (0.66, -0.56), (0.6, -0.48), (-0.6, -0.48)]), .coral, under: s * 0.04)
-            d.r(-0.17, -0.82, 0.34, 0.14, 0.07, Color(hex: 0xfdfdfb)); for sg in [-1.0, 1.0] { d.e(sg * 0.16, -0.79, 0.055, 0.055, Color(hex: 0xfdfdfb)); d.e(sg * 0.16, -0.71, 0.055, 0.055, Color(hex: 0xfdfdfb)) }
-        }
-    }
-
-    private func drawYard(_ ctx: GraphicsContext) {
-        let T = clock.T, s = u
-        Qg.skyHills(ctx, W, H, hz: hz, t: T)
-        Qe.sun(ctx, W * (wide ? 0.58 : 0.2), H * 0.2, clamp(s * 0.06, 22, 40), t: T)
-        Qe.tree(ctx, W * (wide ? 0.78 : 0.86), hz + s * 0.03, clamp(s * 0.2, 60, 110), t: T, shadow: false)
-        if pad { Qe.tree(ctx, W * 0.5, hz + s * 0.02, 84, t: T, leaf: 0x7ccf9f, shadow: false) }
-        Qe.hill(ctx, W, H, y: hz + s * 0.02, amp: s * 0.012, len: s * 0.5, phase: 0.6, Color(hex: 0xa6dfae), Color(hex: 0x86cf98))
-        Qe.fence(ctx, -BLEED, W + BLEED, hz + s * 0.04, clamp(s * 0.1, 34, 56))
-        for i in 0..<(pad ? 14 : 8) {
-            let x = Qg.rnd(i, 0.618) * W, y = hz + s * 0.12 + Qg.rnd(i, 0.371) * (H - hz - s * 0.1)
-            if i % 2 == 0 { Qe.tuft(ctx, x, y, clamp(s * 0.035, 12, 20), c: Color(hex: 0x6fc98a), t: T) }
-            else { Qe.flower(ctx, x, y, clamp(s * 0.03, 11, 17), c: [.white, Color(hex: 0xf7a1b6), Color(hex: 0xfbe07a)][i % 3], t: T) }
-        }
-        drawHouse(ctx)
-        // 밥그릇
-        let b = bowl, q = 1 + Qg.wob(bowlT, 0.12, speed: 20, fade: 6), d = ctx.pen(b.x, b.y, k: k * 0.5 * q)
-        Qe.shadow(ctx, b.x, b.y, k * 0.5, o: 0.1)
-        d.e(0, -0.42, 0.78, 0.2, Color(hex: 0x9a6a44)); for j in [-1.0, 0.0, 1.0] { d.e(j * 0.3, -0.5, 0.17, 0.13, Color(hex: 0xc99a62)) }
-        Qe.solid(d.g, d.path([(-0.86, -0.42), (0.86, -0.42), (0.98, 0), (-0.98, 0)]), Color(hex: 0x8ecbe8), under: k * 0.05); d.r(-0.86, -0.46, 1.72, 0.1, 0.05, Color(hex: 0xd3ecf5))
-    }
-
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        drawYard(ctx)
+        Backdrops.plain(ctx, W, H, 0xbfe3f2, floor: 0xa6dfae, floorY: hz / H)
         Qe.shadow(ctx, px, gy + k * 0.04, k * 1.0, o: 0.12)
         let high = clamp((gy - by) / (H * 0.6), 0, 0.7)
         if !carried { Qe.shadow(ctx, bx, gy + 3, r * (1 - high), o: 0.12) }
@@ -205,10 +163,6 @@ final class PuppyPlay: ToyModel {
                 held = id; bvx = 0; bvy = 0; S.pop(); Haptic.buzz(5)
             } else if onPup() {
                 fingers[id]?.onPup = true; excite = max(excite, 0.6); S.squish(0.45); Haptic.buzz(4)
-            } else if hypot(x - house.x, y - (house.y - house.s * 0.45)) < house.s * 0.55 {
-                houseT = 0; S.knock(.wood, 0.6); Haptic.buzz(5); if state == 0 { face = x > px ? 1 : -1 }      // 개집을 똑똑
-            } else if hypot(x - bowl.x, y - bowl.y) < max(44, k * 0.7) {
-                bowlT = 0; S.crunch(0.5); Haptic.buzz(4); sparks.burst(bowl.x, bowl.y - k * 0.3, n: 5, speed: 120, colors: [Color(hex: 0xc99a62), Color(hex: 0x9a6a44)])
             } else {
                 S.tick(1); for j in 0..<3 { sparks.add(3, x, y, vx: Double(j - 1) * 60, vy: -150, life: 0.5, c: Color(hex: 0x6fc98a)) }
                 if state == 0 { face = x > px ? 1 : -1 }

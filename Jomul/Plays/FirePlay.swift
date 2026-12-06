@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// 소방서 — 창문마다 웃는 꼬마 불꽃이 앉은 집과 그 앞 길가의 소방차. 아무 데나 끌면 물줄기가 포물선으로 손가락까지 날아간다
+/// 소방서 — 창문마다 웃는 꼬마 불꽃이 앉은 집과 그 앞의 소방차. 아무 데나 끌면 물줄기가 포물선으로 손가락까지 날아간다
 /// (멀수록 세게). 물을 맞는 불꽃은 줄어들다 치익 꺼지고, 그 창으로 식구가 고개를 내민다.
-/// 다 끄면 사다리 끝을 끌어 고양이 창문에 대 주고, 고양이가 내려온다. 소방관 여우가 곁에서 응원한다.
+/// 다 끄면 사다리 끝을 끌어 고양이 창문에 대 주고, 고양이가 내려온다.
 final class FirePlay: ToyModel {
-    private var clock = Clock(), sparks = Sparks(), pal = QeFriend(.fox, hat: 4, tint: .coral)
+    private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
     private var flames = [Double](repeating: 0, count: 6), outT = [Double](repeating: -1, count: 6), who: [K] = [.chick, .frog, .bear, .penguin, .duck, .owl]
@@ -17,7 +17,7 @@ final class FirePlay: ToyModel {
     private var pad: Bool { Qe.pad(W, H) }
     private var cols: Int { wide ? 3 : 2 }
     private var rows: Int { wide ? 2 : 3 }
-    private var gy: Double { H * 0.8 }                           // 집이 선 길가
+    private var gy: Double { H * 0.8 }                           // 집이 선 바닥
     private var bw: Double { min(W * (wide ? 0.44 : 0.52), wide ? 600 : 440) }
     private var bh: Double { min(gy - H * 0.14, bw * (wide ? 0.75 : 2.4), 760) }
     private var bx: Double { wide ? W * 0.5 - (pad ? bw * 0.2 : 0) : W * 0.95 - bw - (pad ? W * 0.12 : 0) }
@@ -32,8 +32,6 @@ final class FirePlay: ToyModel {
     private var nozzle: CGPoint { CGPoint(x: ex + k * 0.34, y: ey - k * 1.62) }
     private var base: CGPoint { CGPoint(x: ex - k * 0.75, y: ey - k * 1.22) }
     private var top: CGPoint { ladderTop ?? CGPoint(x: Double(base.x) + k * 1.55, y: Double(base.y) - k * 0.12) }
-    private var palK: Double { clamp(u * 0.075, 28, 48) }
-    private var palAt: (x: Double, y: Double) { wide ? (bx - palK * 1.5, gy + palK * 1.0) : (bx + bw * 0.83, gy + palK * 1.0) }
 
     private func newRound() {
         catWin = Int.random(in: 0..<4)
@@ -57,18 +55,17 @@ final class FirePlay: ToyModel {
             if Qe.demo == 1 { let i = flames.firstIndex(where: { $0 > 0 }) ?? 0; flames[i] = 0.55; aim = (-9, Double(win(i).x), Double(win(i).y)); if let j = flames.lastIndex(where: { $0 > 0 }), j != i { flames[j] = 0; outT[j] = 1 } }   // (확인용) 물 뿌리는 중
             if Qe.demo >= 2 { for i in 0..<6 where flames[i] > 0 { flames[i] = 0; outT[i] = 1 }; let c = win(catWin); ladderTop = CGPoint(x: Double(c.x), y: Double(c.y) + wh * 0.5); stage = Qe.demo; stageT = Qe.demo == 2 ? 1.0 : 0.3 }   // (확인용) 고양이 구하기
         }
-        let dt = clock.step(date); sparks.tick(dt); pal.tick(dt)
+        let dt = clock.step(date); sparks.tick(dt)
         stageT += dt; kick += dt
         for i in 0..<6 where outT[i] >= 0 { outT[i] += dt }
         if let a = aim {
-            pal.watch(a.x, a.y, from: palAt.x, palAt.y, k: palK)
             hissT += dt; if hissT > 0.1 { hissT = 0; S.squish(0.18 + Double.random(in: 0...0.06)) }
             sparks.add(3, a.x + Double.random(in: -8...8), a.y, vx: Double.random(in: -110...110), vy: Double.random(in: -200...(-60)), life: 0.5, c: Color(hex: 0x8ecbe8), size: 0.9)
             for i in 0..<6 where flames[i] > 0 && hypot(a.x - Double(win(i).x), a.y - Double(win(i).y)) < max(44, min(ww, wh) * 0.75) {
                 flames[i] -= dt * 0.55
                 if Double.random(in: 0...1) < dt * 10 { sparks.add(6, Double(win(i).x), Double(win(i).y) - wh * 0.2, vy: -70, life: 0.9) }
                 if flames[i] <= 0 {     // 치익, 꺼졌다
-                    flames[i] = 0; outT[i] = 0; S.splash(0.55); Cheer.good(i); pal.cheer()
+                    flames[i] = 0; outT[i] = 0; S.splash(0.55); Cheer.good(i)
                     for _ in 0..<5 { sparks.add(6, Double(win(i).x) + Double.random(in: -12...12), Double(win(i).y), vy: -90, life: 1.2, size: 1.3) }
                     if flames.allSatisfy({ $0 == 0 }) { stage = 1; stageT = 0; S.mew() }
                 }
@@ -76,7 +73,7 @@ final class FirePlay: ToyModel {
         }
         if stage == 2 {
             if Int(stageT * 5) != stepN { stepN = Int(stageT * 5); S.wood(PENTA[max(0, 9 - stepN)], 0.4) }
-            if stageT > 2, Qe.demo != 2 { stage = 3; stageT = 0; pal.cheer(); Cheer.win(&sparks, ex, ey - k * 1.9); sparks.hearts(ex, ey - k * 2.3); S.mew() }
+            if stageT > 2, Qe.demo != 2 { stage = 3; stageT = 0; Cheer.win(&sparks, ex, ey - k * 1.9); sparks.hearts(ex, ey - k * 2.3); S.mew() }
         } else if stage == 3, stageT > 2.7, Qe.demo != 3 { newRound() }
     }
 
@@ -102,39 +99,6 @@ final class FirePlay: ToyModel {
         if happy { for sg in [-1.0, 1.0] { d.l([(sg * 0.25 - 0.09, -0.54), (sg * 0.25, -0.62), (sg * 0.25 + 0.09, -0.54)], .ink, 0.05) } } else { d.eyes(0, -0.56, 0.25, 0.085) }
         d.e(0, -0.42, 0.05, 0.04, Color(hex: 0xe9867a)); d.blush(0, -0.38, 0.42)
         if !body { for sg in [-1.0, 1.0] { d.e(sg * 0.32, 0, 0.15, 0.1, fur) } }
-    }
-
-    private func drawStreet(_ ctx: GraphicsContext) {
-        let T = clock.T, s = u
-        Qe.sky(ctx, W, H, 0xbfe3f2, 0xeef7f4, to: gy)
-        Qe.sun(ctx, W * (wide ? 0.3 : 0.16), H * (wide ? 0.2 : 0.19), clamp(s * 0.06, 22, 40), t: T)
-        for i in 0..<3 { let sp = W + 300; Qe.cloud(ctx, (Qg.rnd(i, 0.41) * sp + T * (5 + Double(i) * 2)).truncatingRemainder(dividingBy: sp) - 150, H * (0.16 + 0.09 * Double(i)), s * (0.055 - Double(i) * 0.008)) }
-        // 먼 동네
-        var x = -BLEED, i = 0
-        while x < W + BLEED {
-            let w = s * (0.14 + Qg.rnd(i, 0.37) * 0.1), h = s * (0.16 + Qg.rnd(i, 0.73) * 0.26)
-            ctx.fill(Path(roundedRect: CGRect(x: x, y: gy - h, width: w, height: h + 10), cornerRadius: 6), with: .color(Color(hex: [0xd3e6ea, 0xdce9e2, 0xe6e2ee][i % 3])))
-            for j in 0..<Int(h / (s * 0.07)) { ctx.fill(Path(roundedRect: CGRect(x: x + w * 0.2, y: gy - h + s * 0.03 + Double(j) * s * 0.07, width: w * 0.6, height: s * 0.025), cornerRadius: 3), with: .color(.white.opacity(0.45))) }
-            x += w + s * 0.02; i += 1
-        }
-        Qe.tree(ctx, wide ? W * 0.05 : W * 0.08, gy + 4, clamp(s * 0.12, 40, 70), t: T, shadow: false)
-        if pad { Qe.tree(ctx, W * 0.93, gy + 4, 76, t: T, leaf: 0x7ccf9f, shadow: false); Qe.bush(ctx, W * 0.84, gy + 6, 40) }
-        // 길가와 찻길
-        let road = gy + (H - gy) * 0.32
-        ctx.fill(Path(CGRect(x: -BLEED, y: gy, width: W + BLEED * 2, height: H - gy + BLEED)), with: .color(Color(hex: 0xe6e1d6)))
-        ctx.fill(Path(CGRect(x: -BLEED, y: gy, width: W + BLEED * 2, height: 5)), with: .color(.white.opacity(0.5)))
-        var tx = -BLEED; while tx < W + BLEED { ctx.fill(Path(CGRect(x: tx, y: gy, width: 2.5, height: road - gy)), with: .color(.black.opacity(0.05))); tx += clamp(s * 0.16, 50, 84) }
-        ctx.fill(Path(CGRect(x: -BLEED, y: road, width: W + BLEED * 2, height: H - road + BLEED)), with: .color(Color(hex: 0x8d93a3)))
-        ctx.fill(Path(CGRect(x: -BLEED, y: road, width: W + BLEED * 2, height: 6)), with: .color(Color(hex: 0xc9c4b8)))
-        var dx = -BLEED; while dx < W + BLEED { ctx.fill(Path(roundedRect: CGRect(x: dx, y: road + (H - road) * 0.62, width: 44, height: 7), cornerRadius: 3.5), with: .color(.white.opacity(0.55))); dx += 96 }
-        // 소화전
-        let hx = wide ? bx + bw + palK * 1.6 : W * 0.04 + palK * 0.2, h = ctx.pen(hx, gy + (road - gy) * 0.7, k: palK * 0.8)
-        if hx < W - palK {
-            Qe.shadow(ctx, hx, gy + (road - gy) * 0.7, palK * 0.6)
-            h.r(-0.32, -1.2, 0.64, 1.2, 0.1, .coral); h.dome(0, -1.2, 0.36, 0.3, .coral); h.r(-0.42, -0.14, 0.84, 0.16, 0.06, Color(hex: 0xc94e3a)); h.e(0, -1.56, 0.1, 0.08, Color(hex: 0xc94e3a))
-            for sg in [-1.0, 1.0] { h.r(sg * 0.42 - 0.12, -0.84, 0.24, 0.22, 0.06, Color(hex: 0xc94e3a)) }
-            h.e(0, -0.72, 0.15, 0.15, Color(hex: 0xfbe07a)); h.r(-0.24, -1.14, 0.1, 0.9, 0.05, .white.opacity(0.25))
-        }
     }
 
     private func drawHouse(_ ctx: GraphicsContext) {
@@ -201,8 +165,8 @@ final class FirePlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T
-        drawStreet(ctx); drawHouse(ctx)
-        pal.draw(ctx, palAt.x, palAt.y, k: palK, armL: stage == 3 ? 2.6 : 0.42, armR: stage == 3 || aim != nil ? 2.6 : 0.42)
+        Backdrops.plain(ctx, W, H, 0xbfe3f2, floor: 0xe6e1d6, floorY: 0.8)
+        drawHouse(ctx)
         drawTruck(ctx)
         // 물줄기
         if let a = aim {
@@ -253,7 +217,7 @@ final class FirePlay: ToyModel {
             ladderTop = q
             if hypot(Double(q.x - c.x), Double(q.y - c.y)) < max(58, ww * 0.7) {      // 창문에 닿았다
                 ladderTop = CGPoint(x: Double(c.x), y: Double(c.y) + wh * 0.5); grab = nil
-                stage = 2; stageT = 0; stepN = 0; S.thock(); S.mew(); Haptic.buzz(10); pal.cheer()
+                stage = 2; stageT = 0; stepN = 0; S.thock(); S.mew(); Haptic.buzz(10)
             }
         case .ended:
             if aim?.id == id { aim = nil }

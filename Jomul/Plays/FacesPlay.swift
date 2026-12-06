@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 얼굴 만들기: 부엌 조리대 위에 민얼굴 과일·채소(배, 호박, 가지, 토마토)가 서 있다. 눈·코·입·귀·모자·팔·신발 그릇에서
+/// 얼굴 만들기: 조리대 위에 민얼굴 과일·채소(배, 호박, 가지, 토마토)가 서 있다. 눈·코·입·귀·모자·팔·신발 그릇에서
 /// 조각을 끌어 몸 어디에든 대면 뽁 하고 꽂혀 그 자리에 머문다(눈이 셋이어도, 이마에 신발이 붙어도 좋다).
 /// 꽂힌 것들은 살아 있다: 눈은 어디에 있든 깜빡이며 손가락을 보고, 입은 말하고, 팔은 흔들고, 신발은 까딱거린다.
 /// 바구니 단추는 몸을 바꾸고, 몸을 잡고 빠르게 흔들면 조각이 우수수 떨어진다.
@@ -173,28 +173,7 @@ final class FacesPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, k = k, cy = counterY, t = ts
-        // 부엌: 타일 벽, 창문, 선반, 나무 조리대
-        Backdrops.room(ctx, W, H, wall: 0xe6f1ee, floor: 0xe2bf8c, floorY: cy / H)
-        let tile = 46.0
-        for j in 0..<Int((W + BLEED * 2) / tile) + 1 { ctx.fill(Path(CGRect(x: -BLEED + Double(j) * tile, y: -BLEED, width: 2.5, height: cy + BLEED)), with: .color(.white.opacity(0.55))) }
-        for j in 0..<Int((cy + BLEED) / tile) + 1 { ctx.fill(Path(CGRect(x: -BLEED, y: cy - Double(j) * tile, width: W + BLEED * 2, height: 2.5)), with: .color(.white.opacity(0.55))) }
-        let wr = wide ? CGRect(x: W * 0.5 - k * 1.1, y: H * 0.1, width: k * 2.2, height: cy - H * 0.1 - k * 0.5) : CGRect(x: W * 0.5 - min(W * 0.36, k * 1.4), y: H * 0.1, width: min(W * 0.72, k * 2.8), height: cy - H * 0.1 - k * 0.7)
-        N2.plank(ctx, wr.insetBy(dx: -9, dy: -9), rad: 14, 0xfbf6ec, thick: 4, grain: 0)
-        ctx.fill(Path(roundedRect: wr, cornerRadius: 8), with: .linearGradient(Gradient(colors: [Color(hex: 0xbfe3f2), Color(hex: 0xe9f6f2)]), startPoint: CGPoint(x: 0, y: wr.minY), endPoint: CGPoint(x: 0, y: wr.maxY)))
-        var wc = ctx; wc.clip(to: Path(roundedRect: wr, cornerRadius: 8))
-        wc.fill(ellipsePath(wr.minX + wr.width * 0.2, wr.maxY + 10, wr.width * 0.6, wr.height * 0.3), with: .color(Color(hex: 0xa9dba6))); wc.fill(ellipsePath(wr.maxX - wr.width * 0.15, wr.maxY + 14, wr.width * 0.6, wr.height * 0.36), with: .color(Color(hex: 0x8fd09a)))
-        wc.fill(ellipsePath(wr.maxX - 34, wr.minY + 34, 17, 17), with: .color(Color(hex: 0xf7d354)))
-        for q in [(-14.0, 0.0, 12.0), (0, -6, 16), (16, 0, 12)] { wc.fill(ellipsePath(wr.minX + (T * 6).truncatingRemainder(dividingBy: wr.width + 80) - 40 + q.0, wr.minY + wr.height * 0.3 + q.1, q.2, q.2 * 0.75), with: .color(.white)) }
-        ctx.fill(Path(CGRect(x: wr.midX - 4, y: wr.minY, width: 8, height: wr.height)), with: .color(Color(hex: 0xfbf6ec)))
-        if pad || wide {                                                // 벽 선반의 화분과 병
-            for sx in wide ? [W * 0.5 - k * 1.1 - 9 - min(170, W * 0.14), W * 0.5 + k * 1.1 + 9 + 14] : [W * 0.04, W * 0.82] {
-                let r = CGRect(x: sx, y: H * (wide ? 0.34 : 0.3), width: min(150, W * 0.14), height: 12); guard r.minX > 4, r.maxX < W - 4, wide ? true : pad else { continue }
-                N2.plank(ctx, r, rad: 5, 0xddb987, thick: 4, grain: 0)
-                ctx.thing(.cactus, r.minX + r.width * 0.3, r.minY, k: 17, t: T, shadow: false); ctx.thing(.flower, r.minX + r.width * 0.72, r.minY, k: 15, t: T, shadow: false)
-            }
-        }
-        ctx.fill(Path(CGRect(x: -BLEED, y: cy - 10, width: W + BLEED * 2, height: 16)), with: .color(Color(hex: 0xf0d3a2)))
-        ctx.fill(Path(CGRect(x: -BLEED, y: cy + 6, width: W + BLEED * 2, height: 5)), with: .color(Color(hex: 0xb58a58, opacity: 0.5)))
+        Backdrops.plain(ctx, W, H, 0xe6f1ee, floor: 0xe2bf8c, floorY: cy / H)                 // 벽 색 하나와 조리대
         // 조각 그릇들
         for i in 0..<8 {
             let s = slot(i), wig = N2.wob(slotWig[i], 0.5, 22)

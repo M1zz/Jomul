@@ -175,19 +175,11 @@ final class GaragePlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, !cars.isEmpty else { return }
         let T = clock.T, cl = cl, sp = sp, gy = groundY, k = cl / 2
-        // 동네: 하늘, 먼 건물, 길
-        Backdrops.outdoor(ctx, W, H, sky: (0xc4e6f5, 0xf2f6ea), ground: (0xbfe0a8, 0xa9d498), hz: (gy - sp * 0.5) / H, t: T)
-        for j in 0..<Int(W / 70) + 2 { let x = Double(j) * 70 - 20, hh = 50 + Double((j * 37) % 5) * 22
-            if x < x0 - 30 || x > rcx + rrx + 20 { ctx.fill(Path(roundedRect: CGRect(x: x, y: gy - sp * 0.45 - hh, width: 50, height: hh + 10), cornerRadius: 6), with: .color(Color(hex: j % 2 == 0 ? 0xd5e6ee : 0xe2ecd8)))
-                for q in 0..<Int(hh / 22) { for r in 0..<2 { ctx.fill(Path(roundedRect: CGRect(x: x + 9 + Double(r) * 20, y: gy - sp * 0.45 - hh + 10 + Double(q) * 22, width: 11, height: 11), cornerRadius: 2), with: .color(.white.opacity(0.6))) } } } }
-        for (j, x) in [0.16, 0.7].enumerated() { let cx = (x * W + T * (5 + Double(j) * 3)).truncatingRemainder(dividingBy: W + 120) - 60; for q in [(-18.0, 0.0, 14.0), (0, -7, 19), (20, 0, 15)] { ctx.fill(ellipsePath(cx + q.0, H * (0.11 + Double(j) * 0.06) + q.1, q.2, q.2 * 0.75), with: .color(.white.opacity(0.9))) } }
+        // 하늘 색 하나, 땅 색 하나, 차가 달리는 길
+        Backdrops.plain(ctx, W, H, 0xc4e6f5, floor: 0xbfe0a8, floorY: gy / H)
         ctx.fill(Path(CGRect(x: -BLEED, y: gy - 4, width: W + BLEED * 2, height: cl * 0.5)), with: .color(Color(hex: 0x9aa3b0)))
         for j in 0..<Int(W / 46) + 1 { ctx.fill(Path(roundedRect: CGRect(x: Double(j) * 46, y: gy + cl * 0.2, width: 22, height: 4), cornerRadius: 2), with: .color(.white.opacity(0.7))) }
-        if !wide {
-            ctx.fill(Path(CGRect(x: -BLEED, y: yardY - 6, width: W + BLEED * 2, height: cl * 0.46)), with: .color(Color(hex: 0x9aa3b0)))
-            ctx.fill(Path(CGRect(x: -BLEED, y: gy + cl * 0.46, width: W + BLEED * 2, height: yardY - gy - cl * 0.46 - 6)), with: .color(Color(hex: 0xb4dba0)))
-            for j in 0..<Int(W / 120) + 1 { ctx.thing(j % 2 == 0 ? .tree : .flower, 40 + Double(j) * 120 + 20, gy + (yardY - gy) * 0.56, k: j % 2 == 0 ? 15 : 9, t: T + Double(j)) }
-        }
+        if !wide { ctx.fill(Path(CGRect(x: -BLEED, y: yardY - 6, width: W + BLEED * 2, height: cl * 0.46)), with: .color(Color(hex: 0x9aa3b0))) }
         for i in 0..<4 {                                                // 색깔 자리(점의 수가 번호)
             let b = bay(i), r = CGRect(x: b.x - k * 1.12, y: b.y - 3, width: k * 2.24, height: cl * 0.38)
             ctx.fill(Path(roundedRect: r, cornerRadius: 8), with: .color(shade(Self.paint[i], 0.25)))

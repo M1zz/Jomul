@@ -34,8 +34,6 @@ final class ColorsPlay: ToyModel {
     private var potPress = [QcSpring(1), QcSpring(1), QcSpring(1)], bowlPress = QcSpring(1)
     private var gallery: [(id: Int, c: RGB)?] = [(8, ColorsPlay.pots[2]), (5, ColorsPlay.pots[1]), nil, nil], slot = 2, pinned = [9.0, 9.0, 9.0, 9.0]
 
-    private var cupW = 9.0, crayW = 9.0
-
     private var big: Bool { Qc.big(W, H) }
     private var wide: Bool { W > H * 1.15 }
     private var tableY: Double { wide ? H * (big ? 0.42 : 0.36) : obj.y + ok * 1.72 }   // 세로 화면에서는 이젤 발이 탁자에 닿게
@@ -53,8 +51,6 @@ final class ColorsPlay: ToyModel {
         return wide ? CGPoint(x: W * (0.09 + 0.155 * Double(i)), y: H * 0.2) : CGPoint(x: W * (i % 2 == 0 ? 0.13 : 0.87), y: H * (i < 2 ? 0.2 : 0.345))
     }
     private var slotK: Double { wide && !big ? min(W * 0.05, H * 0.085) : (big ? 50 : u * 0.075) }
-    private var cupAt: CGPoint { CGPoint(x: bowl.x - br * 2.35, y: bowl.y - br * 0.1) }
-    private var crayAt: CGPoint { CGPoint(x: bowl.x + br * (wide ? 1.9 : 2.3), y: bowl.y + br * (wide ? 0.9 : 0.5)) }
     private func dist(_ p: CGPoint, _ q: CGPoint) -> Double { hypot(Double(p.x - q.x), Double(p.y - q.y)) }
 
     /// 방울 하나가 그릇에 들어갔다
@@ -74,7 +70,7 @@ final class ColorsPlay: ToyModel {
         W = Double(size.width); H = Double(size.height)
         if first, Qc.demo > 0 { mask = 3; cur = Self.mixes[3]; pop.x = 1; variant = 1; if Qc.demo == 2 { painted = true; doneT = -99 }; if Qc.demo == 3 { blend = 0.2; mask = 5 } }   // (확인용)
         let dt = clock.step(date); sparks.tick(dt); taps.tick(dt)
-        hop += dt; ring += dt; poke += dt; cupW += dt; crayW += dt
+        hop += dt; ring += dt; poke += dt
         if Qc.demo == 3 { blend = 0.25 } else { blend = min(1, blend + dt / 1.5) }
         for i in 0..<3 { potPress[i].step(1, dt, k: 380, c: 13) }
         for i in 0..<4 { pinned[i] += dt }
@@ -141,91 +137,6 @@ final class ColorsPlay: ToyModel {
         let q = f[id - 2]
         if q.1 < 5 { if q.2 == 0 { d.e(q.0, q.1, 0.085, shut ? 0.02 : 0.1, .ink); if !shut { d.e(q.0 - 0.03, q.1 - 0.04, 0.03, 0.03, .white) } } else { Qc.eyes(d, q.0, q.1, q.2, 0.085, shut: shut) } }
         if q.3 < 5 { d.smile(0, q.3, 0.13) }
-    }
-
-    /// 벽·창·탁자
-    private func setting(_ ctx: GraphicsContext, _ T: Double) {
-        let ty = tableY
-        ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: ty + BLEED)), with: .linearGradient(Gradient(colors: [Color(hex: 0xf7efdf), Color(hex: 0xf1e6d0)]), startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: 0, y: ty)))
-        let step = max(40, u * 0.13)                                     // 벽: 물감 튄 점무늬
-        let dots: [UInt32] = [0xf6c9c0, 0xfbe7a6, 0xbfe0f2, 0xc4ead8]
-        var row = 0, y = ty - step * 0.7
-        while y > -BLEED {
-            var x = -BLEED - (-BLEED).truncatingRemainder(dividingBy: step) + (row % 2 == 0 ? 0 : step / 2), n = row
-            while x < W + BLEED { ctx.fill(ellipsePath(x, y, step * 0.07, step * 0.07), with: .color(Color(hex: dots[((n % 4) + 4) % 4], opacity: 0.75))); x += step; n += 1 }
-            y -= step * 0.62; row += 1
-        }
-        if big {                                                         // 넓은 벽에는 창문
-            let ww = 170.0, wx = wide ? W * 0.5 : W * 0.8
-            Qc.window(ctx, CGRect(x: wx - ww / 2, y: H * 0.155, width: ww, height: ww * 1.1), t: T, curtain: 0xf6c9a8)
-        }
-        // 탁자 윗면(뒤쪽 모서리가 살짝 밝다)과 그 위의 종이 깔개
-        ctx.fill(Path(CGRect(x: -BLEED, y: ty - 6, width: W + BLEED * 2, height: 10)), with: .color(Color(hex: 0x2f3b55, opacity: 0.08)))
-        ctx.fill(Path(CGRect(x: -BLEED, y: ty, width: W + BLEED * 2, height: H - ty + BLEED)), with: .linearGradient(Gradient(colors: [Color(hex: 0xe6c9a0), Color(hex: 0xddb987)]), startPoint: CGPoint(x: 0, y: ty), endPoint: CGPoint(x: 0, y: H)))
-        var tg = ctx; tg.clip(to: Path(CGRect(x: -BLEED, y: ty, width: W + BLEED * 2, height: H - ty + BLEED)))
-        var py = ty, ph = (H - ty) * 0.16, j = 0
-        while py < H + BLEED {                                           // 가로 판자
-            tg.fill(Path(CGRect(x: -BLEED, y: py, width: W + BLEED * 2, height: 2.5)), with: .color(Color(hex: 0xb58a58, opacity: 0.45)))
-            Qc.grain(tg, CGRect(x: -BLEED, y: py, width: W + BLEED * 2, height: ph), n: 2, seed: j, o: 0.07)
-            py += ph; ph *= 1.22; j += 1
-        }
-        ctx.fill(Path(CGRect(x: -BLEED, y: ty, width: W + BLEED * 2, height: 5)), with: .color(.white.opacity(0.4)))
-        let b = bowl, r = br
-        let mat = Qc.rrect(b.x - r * 1.75, b.y - r * 1.0, r * 3.5, r * 2.15, r * 0.12)   // 그릇 밑 종이
-        var mg = ctx; mg.translateBy(x: b.x, y: b.y); mg.rotate(by: .radians(-0.03)); mg.translateBy(x: -b.x, y: -b.y)
-        mg.fill(mat.offsetBy(dx: 2, dy: 4), with: .color(Color(hex: 0x2f3b55, opacity: 0.1)))
-        mg.fill(mat, with: .color(Color(hex: 0xfbf6ea)))
-        let splat: [(Double, Double, Double, Int)] = [(-1.45, -0.6, 0.11, 0), (-1.25, 0.72, 0.15, 2), (1.4, -0.55, 0.14, 1), (1.3, 0.75, 0.09, 0), (-1.52, 0.1, 0.07, 1), (1.55, 0.2, 0.08, 2), (0.6, 0.98, 0.07, 1), (-0.5, -0.86, 0.06, 2)]
-        for s in splat {                                                 // 말라붙은 물감 자국
-            let c = Self.pots[s.3].color.opacity(0.55)
-            mg.fill(ellipsePath(b.x + s.0 * r, b.y + s.1 * r, s.2 * r, s.2 * r * 0.8), with: .color(c))
-            mg.fill(ellipsePath(b.x + (s.0 + s.2 * 1.3) * r, b.y + (s.1 - s.2 * 0.7) * r, s.2 * r * 0.35, s.2 * r * 0.3), with: .color(c))
-        }
-    }
-
-    /// 벽 위쪽 줄에 걸린 색 견본(빨강·주황·노랑·초록·파랑·보라): 지금 그릇의 색이면 흔들린다
-    private func drawSwatches(_ ctx: GraphicsContext, _ T: Double) {
-        guard !wide || big else { return }                              // 낮은 화면에서는 벽이 좁아 그림만 붙인다
-        let y0 = H * (big ? 0.06 : 0.04), n = 6, sag = big ? 12.0 : 14.0, order = [1, 3, 2, 6, 4, 5]
-        let x0 = wide && !big ? W * 0.04 : -10.0, x1 = wide && !big ? W * 0.56 : W + 10
-        func at(_ f: Double) -> CGPoint { CGPoint(x: x0 + (x1 - x0) * f, y: y0 + sin(f * .pi) * sag) }
-        var line = Path(); line.move(to: at(0)); for i in 1...24 { line.addLine(to: at(Double(i) / 24)) }
-        ctx.stroke(line, with: .color(Color(hex: 0x8a6a4a)), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-        let w = min((x1 - x0) / Double(n) * 0.52, 58)
-        for i in 0..<n {
-            let p = at((Double(i) + 0.5) / Double(n)), m = order[i], hot = m == mask
-            var g = ctx; g.translateBy(x: p.x, y: p.y); g.rotate(by: .radians(sin(T * 1.3 + Double(i)) * 0.04 + (hot ? sin(T * 7) * 0.1 : 0)))
-            g.fill(Qc.rrect(-w / 2 + 2, 5, w, w * 1.05, 5), with: .color(Color(hex: 0x2f3b55, opacity: 0.1)))
-            g.fill(Qc.rrect(-w / 2, 2, w, w * 1.05, 5), with: .color(Color(hex: 0xfffdf6)))
-            g.fill(Qc.rrect(-w * 0.38, w * 0.16, w * 0.76, w * 0.76, w * 0.2), with: .color(Self.mixes[m].color))
-            g.fill(Qc.rrect(-w * 0.38, w * 0.16, w * 0.76, w * 0.26, w * 0.2), with: .color(.white.opacity(0.2)))
-            g.fill(Qc.rrect(-4, -5, 8, 14, 2.5), with: .color(Color(hex: 0xc99a62)))
-        }
-    }
-
-    /// 넓은 탁자의 소품: 붓 꽂힌 물컵과 크레용
-    private func drawExtras(_ ctx: GraphicsContext, _ T: Double) {
-        guard big else { return }
-        let c = cupAt, k = 46.0, w = Qc.wobble(cupW, dur: 0.6, freq: 20)
-        Qc.contact(ctx, c.x, c.y + k * 0.04, k * 1.1, 0.22)
-        ctx.volume(CGRect(x: c.x - k, y: c.y - k * 3, width: k * 2, height: k * 3)) { l in
-            let d = Pen(g: { var q = l; q.translateBy(x: c.x, y: c.y); return q }(), k: k)
-            for (i, a) in [-0.34, 0.08, 0.4].enumerated() {              // 붓 세 자루
-                let b = d.turned(0, -0.5, a + w * 0.25 * Double(i - 1) + w * 0.1)
-                b.r(-0.07, -1.9, 0.14, 1.6, 0.06, Color(hex: 0xe6c79c)); b.r(-0.09, -2.05, 0.18, 0.22, 0.03, Color(hex: 0x9aa3ab))
-                b.p([(-0.11, -2.03), (0.11, -2.03), (0.02, -2.5)], Self.pots[i].color)
-            }
-            d.r(-0.62, -1.2, 1.24, 1.2, 0.16, Color(hex: 0xcfe6ee)); d.r(0.25, -1.2, 0.37, 1.2, 0.16, Color(hex: 0xb9d6e0))
-            d.r(-0.54, -0.8, 1.08, 0.72, 0.12, Color(hex: 0x9fcfe6, opacity: 0.8)); d.e(0, -1.2, 0.62, 0.2, Color(hex: 0xe6f3f7)); d.r(-0.46, -1.0, 0.1, 0.7, 0.05, .white.opacity(0.5))
-        }
-        let q = crayAt, cw = Qc.wobble(crayW, dur: 0.5, freq: 22)
-        for (i, col) in [Color.coral, .mustard, .sage, .sky, .plum].enumerated() {
-            var g = ctx; g.translateBy(x: q.x + Double(i) * 17 - 30, y: q.y + Double(i % 2) * 9 - Double(i) * 3); g.rotate(by: .radians(-0.5 + Double(i) * 0.22 + cw * 0.3 * Double(i % 2 == 0 ? 1 : -1)))
-            g.fill(Qc.rrect(-7 + 2, -34 + 3, 14, 68, 5), with: .color(Color(hex: 0x2f3b55, opacity: 0.12)))
-            g.fill(Qc.rrect(-7, -34, 14, 68, 5), with: .color(col)); g.fill(Qc.rrect(-7, -12, 14, 26, 1), with: .color(.white.opacity(0.3)))
-            var tip = Path(); tip.move(to: CGPoint(x: -6, y: -33)); tip.addLine(to: CGPoint(x: 0, y: -46)); tip.addLine(to: CGPoint(x: 6, y: -33)); tip.closeSubpath()
-            g.fill(tip, with: .color(col))
-        }
     }
 
     /// 벽에 붙인 그림들
@@ -348,12 +259,10 @@ final class ColorsPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, b = bowl
-        setting(ctx, T)
-        drawSwatches(ctx, T)
+        Backdrops.plain(ctx, W, H, 0xf7efdf, floor: 0xe6c9a0, floorY: tableY / H)   // 벽 한 색과 탁자 한 색
         drawGallery(ctx, T)
         drawEasel(ctx)
         taps.draw(ctx, r: 26)
-        drawExtras(ctx, T)
         drawBowl(ctx)
         for i in 0..<3 { drawPot(ctx, i, T) }
         if mask != 0 {                                                   // 색을 기다리는 그림
@@ -401,8 +310,6 @@ final class ColorsPlay: ToyModel {
             }
             if dist(p, bowl) < br * 1.15 { spinV = 9; ring = 0; bowlPress.x = 0.95; S.glass(PENTA[Int.random(in: 3...6)], 0.4); S.drop(PENTA[1], 0.25); Haptic.buzz(4); return }
             for i in 0..<4 where gallery[i] != nil && dist(p, wallSlot(i)) < max(44, slotK * 1.5) { pinned[i] = 0; S.wood(PENTA[4 + i], 0.4); Haptic.buzz(4); return }
-            if big, abs(p.x - cupAt.x) < 60, p.y < cupAt.y + 20, p.y > cupAt.y - 150 { cupW = 0; S.glass(PENTA[6], 0.5); S.wood(PENTA[3], 0.4); Haptic.buzz(5); return }
-            if big, dist(p, crayAt) < 70 { crayW = 0; S.wood(PENTA[5], 0.5); S.tick(2); Haptic.buzz(4); return }
             S.tick(Int.random(in: 0...4)); Haptic.buzz(3)
             let c = Self.pots[Int.random(in: 0..<3)].color
             if p.y > tableY { taps.add(p, c); for j in 0..<3 { sparks.add(3, p.x, p.y, vx: Double(j - 1) * 60, vy: -130, life: 0.5, c: c, size: 0.7) } } else { sparks.add(0, p.x, p.y, vy: -90, life: 0.6, c: c) }

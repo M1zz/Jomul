@@ -17,7 +17,7 @@ final class PianoPlay: ToyModel {
     private var dip = [QdSpring](repeating: QdSpring(), count: 8)        // 건반이 눌린 깊이(0…1)
     private var fingers: [Int: Int] = [:]
     // 건반과 몸통 자리
-    private var big: Bool { Qd.big(W, H) }                               // 아이패드: 피아노는 손 크기 그대로, 방이 넓어진다
+    private var big: Bool { Qd.big(W, H) }                               // 아이패드: 피아노는 손 크기 그대로, 다리를 달아 조금 올려 세운다
     private var kw: Double { min(W * 0.94 / 8, 96) }
     private var x0: Double { (W - kw * 8) / 2 }
     private var y1: Double { H * (big ? 0.86 : 0.965) }
@@ -83,31 +83,8 @@ final class PianoPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, k = k
-        // 음악실: 벽지, 아치 창, 깃발 줄
-        let fy = big ? 0.8 : 0.94, pw = kw * 8
-        Qd.room(ctx, W, H, wall: [0xf6ecd9, 0xe8f1f6, 0xe9f3e2][mode], tint: [0xf1e2c6, 0xdbe9f1, 0xdcecd2][mode], floor: 0xd9b98a, floorY: fy, pattern: 1)
-        let ww = big ? 300.0 : (tall ? W * 0.44 : min(W * 0.2, (top - H * 0.16) * 0.8)), wy = H * (tall ? 0.17 : 0.14)
-        let wh = big ? min(ww * 1.2, top - k * (rise + 1.0) - wy) : (tall ? min(ww * 1.25, top - H * 0.26) : ww * 1.05)
-        Qd.window(ctx, CGRect(x: W / 2 - ww / 2, y: wy, width: ww, height: wh), t: T, curtain: [0xe9a6b0, 0x9fc4dc, 0xa8d49a][mode], arch: true)
-        if big {
-            Qd.bunting(ctx, from: CGPoint(x: -20, y: H * 0.09), to: CGPoint(x: W + 20, y: H * 0.09), sag: 44, n: 17, t: T)
-            Qd.picture(ctx, CGRect(x: W * 0.13 - 75, y: H * 0.22, width: 150, height: 180), kind: 2, tilt: -0.04)
-            Qd.picture(ctx, CGRect(x: W * 0.87 - 70, y: H * 0.2, width: 140, height: 140), kind: 1, tilt: 0.05)
-            Qd.picture(ctx, CGRect(x: W * 0.87 - 60, y: H * 0.2 + 170, width: 120, height: 100), kind: 3, tilt: -0.03)
-            Qd.rug(ctx, W / 2, y1 + H * 0.045, pw * 0.72, H * 0.07, 0xe9a6b0, 0xf6e7c8)
-            // 방 구석의 화분과 장난감
-            let gy = H * fy + H * 0.05, side = (W - pw) / 2
-            Qd.plant(ctx, side * 0.42, gy, k: 74, t: T, pot: 0x4fa3dc)
-            ctx.thing(.gift, W - side * 0.55, gy + 10, k: 46, t: T); ctx.thing(.ball, W - side * 0.2, gy + 50, k: 40, t: T); ctx.thing(.robot, side * 0.8, gy + 70, k: 40, t: T)
-            for s in [-1.0, 1.0] { ctx.fill(Path(roundedRect: CGRect(x: W / 2 + s * pw * 0.42 - 16, y: y1, width: 32, height: H * 0.045), cornerRadius: 10), with: .color(Qd.C(0x3a2618))) }   // 피아노 다리
-        } else if tall {
-            Qd.bunting(ctx, from: CGPoint(x: -20, y: H * 0.1), to: CGPoint(x: W + 20, y: H * 0.1), sag: H * 0.035, n: 9, t: T)
-            Qd.picture(ctx, CGRect(x: W * 0.06, y: H * 0.24, width: W * 0.17, height: W * 0.2), kind: 2, tilt: -0.04)
-            Qd.picture(ctx, CGRect(x: W * 0.78, y: H * 0.22, width: W * 0.16, height: W * 0.16), kind: 1, tilt: 0.05)
-        } else {
-            Qd.picture(ctx, CGRect(x: W * 0.14, y: H * 0.14, width: H * 0.2, height: H * 0.24), kind: 2, tilt: -0.04)
-            Qd.picture(ctx, CGRect(x: W * 0.78, y: H * 0.15, width: H * 0.2, height: H * 0.2), kind: 1, tilt: 0.05)
-        }
+        Backdrops.plain(ctx, W, H, [0xf6ecd9, 0xe8f1f6, 0xe9f3e2][mode])
+        if big { for s in [-1.0, 1.0] { ctx.fill(Path(roundedRect: CGRect(x: W / 2 + s * kw * 8 * 0.42 - 16, y: y1, width: 32, height: H * 0.045), cornerRadius: 10), with: .color(Qd.C(0x3a2618))) } }   // 피아노 다리
         // 받침(건반과 같은 색)과 합창단: 뒷줄 먼저
         for i in [1, 3, 5, 7, 0, 2, 4, 6] {
             let s = seat(i), cap = Color(hex: Self.caps[i]), capD = Color(hex: Self.capsD[i]), pw = k * 0.62   // 받침 반폭

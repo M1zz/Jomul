@@ -1,10 +1,9 @@
 import SwiftUI
 import CoreMotion
 
-/// 탬버린과 마라카스: 볕 좋은 잔치 마당. 토끼가 든 탬버린을 톡 치면 북소리와 함께 방울이 찰랑이며 금빛 조각이 튀고,
+/// 탬버린과 마라카스: 탬버린을 톡 치면 북소리와 함께 방울이 찰랑이며 금빛 조각이 튀고,
 /// 잡고 이리저리 흔들면 흔드는 세기만큼 방울이 운다. 받침에 꽂힌 마라카스 둘은 집어서 흔들면 창 안의 구슬이
 /// 벽에 부딪히는 만큼 차르르 소리가 난다(톡 치기만 해도 구슬이 튄다). 기기를 진짜로 흔들어도 셋 다 함께 울린다.
-/// 병아리는 소리가 날 때마다 폴짝 춤춘다.
 final class ShakersPlay: ToyModel {
     private struct Bead { var x: Double, y: Double; var vx = 0.0, vy = 0.0 }
     private struct Maraca { var x = QdSpring(), y = QdSpring(), a = QdSpring(); var lvx = 0.0, lvy = 0.0, grab: CGPoint?, off = CGPoint.zero, since = 9.0, beads: [Bead] = [] }
@@ -16,7 +15,7 @@ final class ShakersPlay: ToyModel {
     private var tx = QdSpring(), ty = QdSpring(), tGrab: CGPoint?, tOff = CGPoint.zero, tlv = CGPoint.zero
     private var hit = 9.0, hitAt = CGPoint.zero, jig = [QdSpring](repeating: QdSpring(), count: 6), jingleT = 9.0
     private var fingers: [Int: Int] = [:]                                   // 손가락 → 0·1 마라카스, 2 탬버린
-    private var dance = 0.0, hopT = 9.0, joy = 9.0, idle = 0.0, look: CGPoint?, placed = CGSize.zero
+    private var idle = 0.0, placed = CGSize.zero
     private let motion = CMMotionManager()
 
     init() {
@@ -39,7 +38,6 @@ final class ShakersPlay: ToyModel {
         return wide ? CGPoint(x: W * (i == 0 ? 0.62 : 0.84), y: H * 0.42) : CGPoint(x: W * (i == 0 ? 0.24 : 0.76), y: H * 0.7)
     }
     private var floorY: Double { mHome(0).y + hr * 0.8 + len + hr * 0.1 }
-    private var chick: (x: Double, y: Double, k: Double) { ((mHome(0).x + mHome(1).x) / 2, floorY + hr * 0.15, pad ? 50 : (wide ? 30 : 34)) }
     private var rin: Double { hr * 0.6 }                                                         // 구슬이 구르는 창 반지름
 
     private func place() {
@@ -61,7 +59,7 @@ final class ShakersPlay: ToyModel {
         guard W > 0 else { return }
         if size != placed { placed = size; place() }
         let dt = clock.step(date); sparks.tick(dt)
-        hit += dt; jingleT += dt; hopT += dt; joy += dt; idle += dt; dance *= exp(-dt * 1.6)
+        hit += dt; jingleT += dt; idle += dt
         guard dt > 0 else { return }
         var dev = CGPoint.zero                                             // 기기를 흔든 가속도(px/s²)
         if let m = motion.deviceMotion { dev = CGPoint(x: m.userAcceleration.x * 4000, y: -m.userAcceleration.y * 4000) }
@@ -107,8 +105,7 @@ final class ShakersPlay: ToyModel {
                 let v = clamp(impact / 9000, 0.1, 0.75)
                 S.crunch(v * (i == 0 ? 1 : 0.8)); S.tick(i == 0 ? Int.random(in: 0...2) : Int.random(in: 3...5))
                 if v > 0.3 { Haptic.buzz(4) }
-                dance = min(1.5, dance + v); idle = 0
-                if hopT > 0.5, v > 0.25 { hopT = 0 }
+                idle = 0
             }
         }
         // 탬버린
@@ -128,8 +125,7 @@ final class ShakersPlay: ToyModel {
         jingleT = 0; idle = 0
         S.glass(3300 + Double.random(in: -400...500), v * 0.5); S.tick(Int.random(in: 3...5)); S.crunch(v * 0.25)
         for i in 0..<6 { jig[i].v += Double.random(in: -1...1) * 26 * v }
-        dance = min(1.5, dance + v * 0.7)
-        if v > 0.35 { Haptic.buzz(4); if hopT > 0.5 { hopT = 0 } }
+        if v > 0.35 { Haptic.buzz(4) }
         let a = Double.random(in: 0...TAU)
         sparks.add(0, tx.x + cos(a) * R, ty.x + sin(a) * R, vx: cos(a) * 120, vy: sin(a) * 120 - 60, life: 0.5, c: Qi.C(Qi.goldL), size: 0.6)
     }
@@ -138,7 +134,7 @@ final class ShakersPlay: ToyModel {
         hit = 0; hitAt = CGPoint(x: p.x - tx.x, y: p.y - ty.x)
         let edge = min(1, hypot(hitAt.x, hitAt.y) / R)
         S.drum(190 + edge * 90, v * (1 - edge * 0.5)); S.cymbal(0.16 * v); jingle(v)
-        Haptic.buzz(8); hopT = 0
+        Haptic.buzz(8)
         for j in 0..<6 {
             let a = Double(j) / 6 * TAU + 0.5
             sparks.add(3, tx.x + cos(a) * R * 0.95, ty.x + sin(a) * R * 0.95, vx: cos(a) * 190, vy: sin(a) * 190 - 150, life: 0.7, c: Qi.C(j % 2 == 0 ? Qi.gold : Qi.goldL), size: 1.3)
@@ -150,7 +146,7 @@ final class ShakersPlay: ToyModel {
         guard W > 0 else { return }
         switch phase {
         case .began:
-            look = p; idle = 0
+            idle = 0
             for i in 0..<2 {
                 let x = mar[i].x.x, y = mar[i].y.x
                 if abs(p.x - x) < max(44, hr * 1.25), p.y > y - hr * 1.35, p.y < y + hr * 0.8 + len + 12, !fingers.values.contains(i) {
@@ -164,18 +160,13 @@ final class ShakersPlay: ToyModel {
                 if !fingers.values.contains(2) { fingers[id] = 2; tGrab = p; tOff = CGPoint(x: tx.x - p.x, y: ty.x - p.y) }
                 return
             }
-            let c = chick
-            if hypot(p.x - c.x, p.y - (c.y - c.k * 0.6)) < 50 { hopT = 0; dance = 1.5; S.pop(); S.glass(PENTA[8], 0.35); Haptic.buzz(5); sparks.hearts(c.x, c.y - c.k * 1.6, n: 1); return }
-            if hypot(p.x - tx.x, p.y - (ty.x - R * 1.2)) < R * 0.5 { joy = 0; N2.voice(1, 1, 0.5); Haptic.buzz(5); sparks.hearts(tx.x, ty.x - R * 1.6, n: 2); return }
             S.tick(Int.random(in: 0...5)); Haptic.buzz(3); sparks.add(0, p.x, p.y, vy: -90, life: 0.6, c: .white, size: 0.7)
         case .moved:
-            look = p
             guard let k = fingers[id] else { return }
             if k == 2 { tGrab = p } else { mar[k].grab = p }
         case .ended:
             if let k = fingers[id] { if k == 2 { tGrab = nil } else { mar[k].grab = nil } }
             fingers[id] = nil
-            if fingers.isEmpty { look = nil }
         }
     }
 
@@ -247,43 +238,16 @@ final class ShakersPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, placed.width > 0 else { return }
         if Qi.demo == 99 { Qi.iconSheet(ctx, W, H, clock.T); return }
-        let T = clock.T, R = R, hr = hr, fy = floorY, u = min(W, H, 600), hz = pad ? H * 0.5 : (wide ? H * 0.5 : H * 0.56)
-        // 잔치 마당: 노을빛 하늘, 모래 언덕, 선인장, 종이 깃발
-        Qe.sky(ctx, W, H, 0xfbd9b0, 0xfff1d6, to: hz)
-        if pad || !wide { Qe.sun(ctx, W * 0.84, H * (pad ? 0.17 : 0.2), pad ? 44 : 26, t: T) }
-        Qe.hill(ctx, W, H, y: hz - u * 0.04, amp: u * 0.05, len: u * 0.5, phase: 0.6, Qi.C(0xf6cf9c))
-        Qe.hill(ctx, W, H, y: hz + u * 0.02, amp: u * 0.03, len: u * 0.34, phase: 3.2, Qi.C(0xf8dcae), Qi.C(0xf3cf98))
-        for (i, q) in (pad ? [(0.08, 1.0), (0.93, 0.8), (0.2, 0.55)] : (wide ? [(0.05, 0.8), (0.52, 0.6)] : [(0.08, 0.8), (0.93, 0.65)])).enumerated() {
-            ctx.thing(.cactus, W * q.0, hz + u * (0.05 + 0.02 * Double(i)), k: (pad ? 70 : 44) * q.1, t: T + Double(i))
-        }
-        Qb.bunting(ctx, CGPoint(x: -20, y: H * 0.085), CGPoint(x: W + 20, y: H * 0.085), sag: pad ? 46 : H * 0.03, n: pad ? 17 : (wide ? 15 : 9), size: pad ? 34 : 22, T: T, colors: [Qb.coral, Qb.mustard, Qb.sage, Qb.pink, Qb.sky])
-        // 깔개와 마라카스 받침
-        let mx = (mHome(0).x + mHome(1).x) / 2, span = mHome(1).x - mHome(0).x
-        Qe.rug(ctx, mx, fy + hr * 0.5, span * 0.5 + hr * 2.1, hr * (pad ? 1.0 : 0.75), Qi.C(0xe8604a), Qi.C(0xfbe3b0))
+        let T = clock.T, hr = hr, fy = floorY, hz = pad ? H * 0.5 : (wide ? H * 0.5 : H * 0.56)
+        Backdrops.plain(ctx, W, H, 0xfff1d6, floor: 0xf8dcae, floorY: hz / H)
+        // 마라카스 받침
         for i in 0..<2 {
             let h = mHome(i), base = CGRect(x: h.x - hr * 0.75, y: fy - hr * 0.2, width: hr * 1.5, height: hr * 0.45)
             Qe.shadow(ctx, h.x, base.maxY + 3, hr * 0.9, o: 0.1)
             Qe.wood(ctx, base, radius: hr * 0.14, .beech, under: 5)
             ctx.fill(ellipsePath(h.x, base.minY + hr * 0.1, hr * 0.3, hr * 0.08), with: .color(Qi.C(0x8a6238)))
         }
-        // 병아리(넓은 화면에서는 친구들도): 소리가 나면 춤춘다
-        let c = chick, d = min(1, dance), hp = Qd.hop(min(1, hopT / 0.45))
-        ctx.thing(.chick, c.x + sin(T * 9) * d * c.k * 0.2, c.y - hp.up * c.k * 0.9 - abs(sin(T * 9)) * d * c.k * 0.2, k: c.k, t: T, sx: hp.sx, sy: hp.sy)
-        if pad {
-            for (j, q) in [(2, 0.14), (9, 0.86)].enumerated() {
-                N2.buddy(ctx, q.0, W * q.1, fy + hr * 0.9, r: 44, T: T, look: N2.look(CGPoint(x: W * q.1, y: fy - 60), look, reach: 300), joy: d > 0.4 ? 1 : 0, wave: d > 0.5 ? 0.6 : 0,
-                         hop: abs(sin(T * 8 + Double(j) * 1.6)) * d * 0.35, seed: Double(j) * 2 + 1)
-            }
-        }
-        // 탬버린을 든 토끼
-        let rr = R * 0.34, hx = tx.x, hy = ty.x - R * 1.1, bob = abs(sin(T * 9)) * d * rr * 0.12
-        N2.head(ctx, 1, hx, hy - bob, r: rr, T: T, look: N2.look(CGPoint(x: hx, y: hy), look, reach: 240), mouth: joy < 0.5 || hit < 0.25 ? 0.6 : 0, joy: d > 0.45 || joy < 0.8 ? 1 : 0, tilt: clamp(tx.v * 0.0005, -0.25, 0.25) + sin(T * 7) * d * 0.05, seed: 3)
         tambourine(ctx, T)
-        for s in [-1.0, 1.0] {                                               // 테를 잡은 앞발
-            let a = -.pi / 2 + s * 0.62, px = tx.x + cos(a) * R * 0.98, py = ty.x + sin(a) * R * 0.98
-            ctx.fill(ellipsePath(px, py + 2, rr * 0.34, rr * 0.27, s * 0.5), with: .color(shade(N2.furs[1], -0.16)))
-            ctx.fill(ellipsePath(px, py, rr * 0.32, rr * 0.25, s * 0.5), with: .color(Color(hex: N2.furs[1])))
-        }
         for i in 0..<2 { maraca(ctx, i, T) }
         sparks.draw(ctx)
     }

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 깜짝 상자 — 옆에 손잡이가 달린 상자. 손가락으로 손잡이 둘레를 빙글빙글 돌리면 돌린 만큼 가락이 한 음씩 나온다
 /// (빨리 돌리면 빠른 노래). 가락이 끝나면 뚜껑이 벌컥 열리며 용수철 달린 친구가 튀어나온다(매번 다른 친구).
-/// 친구를 아래로 꾹 누르면 뚜껑이 닫히고 새 가락이 시작된다. 줄무늬 벽지 방, 둥근 깔개 한가운데 놓인 칠한 나무 상자.
+/// 친구를 아래로 꾹 누르면 뚜껑이 닫히고 새 가락이 시작된다. 마루에 놓인 칠한 나무 상자.
 final class JackPlay: ToyModel {
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
@@ -77,33 +77,7 @@ final class JackPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, fy = floorY, c = tints[tint]
-        // 줄무늬 벽지 방: 선반과 액자, 깃발 줄, 마루와 둥근 깔개
-        Qa.wall(ctx, W, H, floorY: fy, hex: 0xfbeed6, pattern: 2, tint: 0xf7dcb4, strength: 0.55)
-        Qa.wainscot(ctx, W, floorY: fy, height: min(100, H * 0.1), hex: 0xfbf3e4)
-        Qa.planks(ctx, W, H, floorY: fy, hex: 0xddbb8c)
-        let cheer = popT < 0.7 ? popT / 0.7 : 0
-        if pad {
-            Qa.bunting(ctx, CGPoint(x: -30, y: H * 0.04), CGPoint(x: W + 30, y: H * 0.05), sag: 64, n: 15, t: T)
-            Qa.shelf(ctx, W * 0.19, H * 0.26, 260, items: [(.duck, -0.5, 32), (.penguin, 0.1, 34), (.gift, 0.62, 26)], t: T)
-            Qa.picture(ctx, CGRect(x: W * 0.75, y: H * 0.17, width: 130, height: 110), kind: 2, tilt: 0.03); Qa.picture(ctx, CGRect(x: W * 0.75 + 150, y: H * 0.2, width: 90, height: 110), kind: 1, tilt: -0.04)
-            Qa.wallClock(ctx, W * 0.19, H * 0.38, 40, t: T)
-            Qa.basket(ctx, W * 0.09, fy + 34, 70, t: T, toys: [.ball, .robot]); Qa.plant(ctx, W * 0.93, fy + 30, 74, t: T, pot: 0xc9b6e6)
-            Qa.books(ctx, W * 0.8, fy + 30, 56, [0x8fd0bc, 0xe8806a, 0x8fbfe6])
-        } else if wide {
-            Qa.bunting(ctx, CGPoint(x: -20, y: H * 0.06), CGPoint(x: W + 20, y: H * 0.07), sag: 22, n: 15, t: T)
-            Qa.shelf(ctx, W * 0.17, H * 0.36, W * 0.22, items: [(.duck, -0.5, H * 0.065), (.penguin, 0.4, H * 0.07)], t: T)
-            Qa.picture(ctx, CGRect(x: W * 0.76, y: H * 0.2, width: W * 0.1, height: H * 0.22), kind: 2, tilt: 0.03); Qa.picture(ctx, CGRect(x: W * 0.88, y: H * 0.24, width: W * 0.07, height: H * 0.2), kind: 1, tilt: -0.04)
-            Qa.basket(ctx, W * 0.08, fy + 12, H * 0.11, t: T, toys: [.ball]); Qa.plant(ctx, W * 0.95, fy + 12, H * 0.14, t: T, pot: 0xc9b6e6)
-        } else {
-            Qa.bunting(ctx, CGPoint(x: -20, y: H * 0.045), CGPoint(x: W + 20, y: H * 0.055), sag: 34, n: 9, t: T)
-            Qa.shelf(ctx, W * 0.2, H * 0.3, W * 0.3, items: [(.duck, -0.45, W * 0.07), (.gift, 0.5, W * 0.06)], t: T)
-            Qa.picture(ctx, CGRect(x: W * 0.72, y: H * 0.17, width: W * 0.2, height: H * 0.09), kind: 2, tilt: 0.03)
-            Qa.plant(ctx, W * 0.1, fy + 12, W * 0.13, t: T, pot: 0xc9b6e6)
-        }
-        Qa.rug(ctx, bx + bs * 0.08, by + bs * 0.04, pad ? 440 : wide ? W * 0.36 : W * 0.56, pad ? 125 : wide ? H * 0.1 : (H - fy) * 0.34, [0xc4b0e2, 0xf8ecd6, 0xdccdf0, 0xf8ecd6])
-        if pad {                                                         // 구경꾼들: 친구가 튀어나오면 폴짝 놀란다
-            ctx.thing(.bear, bx - bs * 1.15, by + 40, k: 66, t: T, a: cheer, flip: true); ctx.thing(.chick, bx + bs * 1.3, by + 50, k: 40, t: T, a: cheer)
-        } else if !wide { ctx.thing(.bear, W * 0.14, H * 0.95, k: u * 0.1, t: T, a: cheer, flip: true) }
+        Backdrops.plain(ctx, W, H, 0xfbeed6, floor: 0xddbb8c, floorY: fy / H)
         let prog = open ? 0 : Double(pos) / Double(tunes[tune].count)
         let jit = sin(T * 38) * prog * 2.2 + Qa.jelly(shakeT, 0.3, 30) * 3
         Qa.contact(ctx, bx, by + 3, bs * 0.66, 0.26, flat: 0.12)

@@ -170,13 +170,7 @@ final class CapsulePlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, m = m, fy = floorY, gc = globe
-        // 장난감 가게: 줄무늬 벽, 바둑판 바닥, 깃발 줄
-        Backdrops.room(ctx, W, H, wall: 0xfdf1dc, floor: 0xf2d9b0, floorY: (fy - m * 0.5) / H)
-        for j in 0..<Int((W + BLEED * 2) / 56) + 1 where j % 2 == 0 { ctx.fill(Path(CGRect(x: -BLEED + Double(j) * 56, y: -BLEED, width: 56, height: fy - m * 0.5 + BLEED)), with: .color(Color(hex: 0xfbe6c4))) }
-        ctx.fill(Path(CGRect(x: -BLEED, y: fy - m * 0.5 - 10, width: W + BLEED * 2, height: 10)), with: .color(Color(hex: 0xfbf6ec)))
-        for j in 0..<Int((W + BLEED * 2) / 64) + 1 { for q in 0..<5 where (j + q) % 2 == 0 { let y0 = fy - m * 0.5 + Double(q) * 34; ctx.fill(Path(CGRect(x: -BLEED + Double(j) * 64, y: y0, width: 64, height: 34)), with: .color(Color(hex: 0xe9c998, opacity: 0.55))) } }
-        if pad || wide { let by = pad ? H * 0.075 : H * 0.1; var rope = Path(); rope.move(to: CGPoint(x: -20, y: by)); rope.addQuadCurve(to: CGPoint(x: (wide ? cx + m * 1.2 : W + 20), y: by), control: CGPoint(x: (wide ? cx * 0.5 : W / 2), y: by + 46)); ctx.stroke(rope, with: .color(Color(hex: 0xc99a62)), lineWidth: 2.5)
-            let n = wide ? 6 : 9; for j in 0..<n { let t = (Double(j) + 0.5) / Double(n), ex = (wide ? cx + m * 1.2 : W + 20) + 20, x = -20 + ex * t, y = by + 46 * 2 * t * (1 - t) + 2; var g = ctx; g.translateBy(x: x, y: y); g.rotate(by: .radians(sin(T * 2 + Double(j)) * 0.08)); g.fill(Pen(g: g, k: 1).path([(-11, 0), (11, 0), (0, 24)]), with: .color(Color(hex: Self.caps[j % 6]))) } }
+        Backdrops.plain(ctx, W, H, 0xfdf1dc, floor: 0xf2d9b0, floorY: (fy - m * 0.5) / H)
         // 진열장
         let s0 = shelf(0), s4 = shelf(4), s9 = shelf(9), sl = s0.s
         let frame = CGRect(x: s0.p.x - sl * 0.62, y: s0.p.y - sl * 0.98, width: s4.p.x - s0.p.x + sl * 1.24, height: s9.p.y - s0.p.y + sl * 1.2)

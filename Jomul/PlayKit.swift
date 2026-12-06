@@ -90,6 +90,12 @@ enum Cheer {
 
 /// 배경: 놀이 칸 밖(BLEED)까지 넉넉히 칠한다
 enum Backdrops {
+    /// 빈 바탕: 조용한 한 가지 색. 놀이에는 손으로 만지는 것만 남기고 그 뒤는 이것으로 칠한다.
+    /// 물건이 바닥에 서거나 떨어져 닿아야 하는 놀이만 floor(바닥 색)를 준다. floorY는 바닥이 시작되는 높이(0…1).
+    static func plain(_ ctx: GraphicsContext, _ W: Double, _ H: Double, _ hex: UInt32, floor: UInt32? = nil, floorY: Double = 0.72) {
+        ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .color(Color(hex: hex)))
+        if let floor { ctx.fill(Path(CGRect(x: -BLEED, y: H * floorY, width: W + BLEED * 2, height: H + BLEED)), with: .color(Color(hex: floor))) }
+    }
     /// 방 안: 벽과 바닥
     static func room(_ ctx: GraphicsContext, _ W: Double, _ H: Double, wall: UInt32 = 0xeaf3f8, floor: UInt32 = 0xe9d3ad, floorY: Double = 0.72) {
         ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .color(Color(hex: wall)))

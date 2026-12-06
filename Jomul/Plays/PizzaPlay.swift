@@ -180,9 +180,7 @@ final class PizzaPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, started else { return }
         let T = clock.T, cy = counterY, k = k, PR = PR
-        N1.room(ctx, W, H, floorY: cy + 30, wall: 0xfbefd9, tint: 0xf6dfbd, floor: 0xcfa678, pattern: 2, plank: false)
-        N1.bunting(ctx, from: CGPoint(x: -10, y: H * 0.085), to: CGPoint(x: W + 10, y: H * 0.085), sag: 26, n: max(7, Int(W / 60)), t: T, size: 20)
-        if pad { N1.plant(ctx, W - 80, cy, k: 60, t: T); N1.frame(ctx, tall ? W * 0.14 : W * 0.5, H * 0.2, 110, .bread, t: T) }
+        Backdrops.plain(ctx, W, H, 0xfbefd9)
         for i in 0..<count {                                             // 친구들과 좋아하는 고명
             let s = seat(i), f = face(i), br = k * 0.44
             if phase == 5, slices.contains(where: { $0.finger != nil }) { N1.glow(ctx, f.x, f.y, k * 1.2, t: T + Double(i), col: .white) }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 팽이 — 놀이방 마루에 놓인 나무 쟁반 위 팽이 셋(아이패드는 다섯). 비스듬히 내려다본 모습이라 팽이는 꼭지를 딛고 서 있다.
+/// 팽이 — 나무 쟁반 위 팽이 셋(아이패드는 다섯). 바탕은 빈 한 색. 비스듬히 내려다본 모습이라 팽이는 꼭지를 딛고 서 있다.
 /// 팽이를 휙 쓸고 지나가면 돈다. 빨리 쓸수록 오래 돈다.
 /// 도는 동안 색 조각이 고리로 번지고 웅 소리가 나며(빠를수록 높다), 돌아다니다 서로 부딪힌다.
 /// 느려지면 비틀거리다 쓰러진다. 도는 팽이를 톡 누르면 멈춘다. 셋이 함께 돌면 환호.
@@ -157,19 +157,9 @@ final class TopPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        let T = clock.T, tr = tray, wallY = Double(tr.minY) - (pad ? 150 : min(H * 0.07, 60))
-        // 놀이방 마루: 벽 아랫단과 소품, 긴 마루 널, 테두리가 도톰한 나무 쟁반
-        Qa.wall(ctx, W, H, floorY: wallY, hex: 0xd9e8ef, pattern: 1, tint: 0xffffff, strength: 0.5)
-        Qa.baseboard(ctx, W, floorY: wallY, h: 16)
-        Qa.floorTop(ctx, W, H, top: wallY, hex: 0xdcb98a, plank: min(72, u * 0.17))
-        if pad {
-            Qa.basket(ctx, W * 0.1, wallY + 34, 64, t: T, toys: [.bear, .ball]); Qa.plant(ctx, W * 0.92, wallY + 34, 64, t: T, pot: 0xf2c078)
-            Qa.blocks(ctx, W * 0.26, wallY + 30, 40); Qa.books(ctx, W * 0.7, wallY + 28, 54, [0xe8806a, 0xf5d36a, 0x8fbfe6, 0x8fd0bc])
-            ctx.thing(.duck, W * 0.06, H * 0.95, k: 40, t: T, flip: true); ctx.thing(.robot, W * 0.95, H * 0.96, k: 44, t: T)
-            Qa.sunPatch(ctx, W * 0.82, wallY + 20, 300, 340, skew: 0.5, 0.14)
-        } else {
-            Qa.basket(ctx, W * 0.1, wallY + 12, u * 0.085, t: T, toys: [.bear]); Qa.plant(ctx, W * 0.92, wallY + 12, u * 0.085, t: T, pot: 0xf2c078)
-        }
+        let tr = tray
+        // 빈 바탕 위에 테두리가 도톰한 나무 쟁반만
+        Backdrops.plain(ctx, W, H, 0xd9e8ef)
         let rim = min(26, u * 0.055), rad = min(46, u * 0.1), x = Double(tr.minX), y = Double(tr.minY), w = Double(tr.width), h = Double(tr.height)
         ctx.fill(Qa.rr(x - rim - 4, y - rim + 10, w + rim * 2 + 8, h + rim * 2 + 8, rad + rim), with: .color(Qa.col(0x4a3020, 0.16)))
         Qa.wood(ctx, Qa.rr(x - rim, y - rim + rim * 0.5, w + rim * 2, h + rim * 2, rad + rim), Qa.mix(Qa.oak, 0x6a3f1c, 0.15), grain: 0)       // 앞턱(두께)

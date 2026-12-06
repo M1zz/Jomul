@@ -119,21 +119,7 @@ final class PhonePlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, s = s, fy = floorY
-        // 아이 방: 물방울 벽지, 창문, 마룻바닥과 깔개
-        let wallY = pad ? fy - s * 0.42 : fy - s * 0.16
-        Backdrops.room(ctx, W, H, wall: 0xf8e4dc, floor: 0xe6cba0, floorY: wallY / H)
-        for j in 0..<60 { let x = (Double(j) * 0.618).truncatingRemainder(dividingBy: 1) * (W + 200) - 100, y = (Double(j) * 0.377).truncatingRemainder(dividingBy: 1) * wallY; ctx.fill(ellipsePath(x, y, 5, 5), with: .color(Color(hex: 0xfbf0ea))) }
-        ctx.fill(Path(CGRect(x: -BLEED, y: wallY - 10, width: W + BLEED * 2, height: 10)), with: .color(Color(hex: 0xfbf6ec)))
-        let wr = wide ? CGRect(x: W * 0.05, y: H * 0.16, width: min(W * 0.16, 200), height: min(H * 0.34, 240)) : CGRect(x: W * 0.07, y: H * 0.1, width: min(W * 0.3, 240), height: min(H * 0.16, 260))
-        N2.plank(ctx, wr.insetBy(dx: -7, dy: -7), rad: 12, 0xfbf6ec, thick: 3, grain: 0)
-        ctx.fill(Path(roundedRect: wr, cornerRadius: 7), with: .color(Color(hex: 0xbfe3f2)))
-        var wc = ctx; wc.clip(to: Path(roundedRect: wr, cornerRadius: 7))
-        wc.fill(ellipsePath(wr.midX, wr.maxY + wr.height * 0.15, wr.width, wr.height * 0.4), with: .color(Color(hex: 0x9ed6a6)))
-        for q in [(-12.0, 0.0, 11.0), (0, -5, 14), (14, 0, 11)] { wc.fill(ellipsePath(wr.minX + (T * 5).truncatingRemainder(dividingBy: wr.width + 60) - 30 + q.0, wr.minY + wr.height * 0.3 + q.1, q.2, q.2 * 0.75), with: .color(.white)) }
-        ctx.fill(Path(CGRect(x: wr.midX - 3, y: wr.minY, width: 6, height: wr.height)), with: .color(Color(hex: 0xfbf6ec)))
-        let home = wide ? W * 0.4 : W * 0.5
-        ctx.fill(ellipsePath(home, fy + s * 0.02, min(W * 0.7, s * 1.25), s * (pad ? 0.2 : 0.11)), with: .color(Color(hex: 0xf2b8a8)))
-        ctx.stroke(ellipsePath(home, fy + s * 0.02, min(W * 0.7, s * 1.25) * 0.88, s * (pad ? 0.2 : 0.11) * 0.8), with: .color(Color(hex: 0xfbf0ea, opacity: 0.8)), style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [2, 13]))
+        Backdrops.plain(ctx, W, H, 0xf8e4dc)
         // 말풍선 화면
         let b = bub, bs = max(0, bubble.x), ring = state == 1 || state == 3
         if bs > 0.02 {

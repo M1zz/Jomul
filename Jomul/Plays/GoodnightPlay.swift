@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 잘 자요: 해 질 녘 언덕 마을. 집마다 창 안에 친구가 있다. 집을 누르면 친구가 하품을 하고, 낮은 소리와 함께 불이 꺼지고 지붕 위에 별이 뜬다.
+/// 잘 자요: 해 질 녘의 집들. 집마다 창 안에 친구가 있다. 집을 누르면 친구가 하품을 하고, 낮은 소리와 함께 불이 꺼지고 지붕 위에 별이 뜬다.
 /// 꺼진 창을 누르면 자는 모습을 살짝 엿본다(작은 코 고는 소리). 모두 잠들면 달이 뜨고 자장가가 흐르고, 한참 뒤 아침이 와서 새 마을에 다시 불이 켜진다.
 final class GoodnightPlay: ToyModel {
     private struct House { var who: Int; var wall: UInt32, roof: UInt32; var tall: Double; var dome: Bool; var lit = true; var yawn = -1.0, light = 1.0, star = 0.0, peek = 9.0, hop = 9.0, born = 9.0 }
@@ -15,7 +15,7 @@ final class GoodnightPlay: ToyModel {
     private var twoRows: Bool { big || H > W }
     private var houses: [House] = []
     private var phase = 0, pt = 0.0, note = 0     // 0 저녁(놀이), 1 밤(자장가), 2 아침
-    private var night = 0.0, moon = 0.0, dawn = 0.0, shoot = 9.0
+    private var night = 0.0, moon = 0.0, dawn = 0.0
 
     private func newRound() {
         let n = big ? 6 : (W > H ? Int.random(in: 4...5) : 4)
@@ -24,7 +24,7 @@ final class GoodnightPlay: ToyModel {
         houses = (0..<n).map { House(who: who[$0], wall: Self.walls[cs[$0]], roof: Self.roofs[cs[($0 + 2) % 6]], tall: Double.random(in: 1.0...1.22), dome: Int.random(in: 0..<3) == 0, born: first ? 9 : -Double($0) * 0.12) }
         if first, Qd.demo > 0 { for i in 0..<(Qd.demo == 1 ? 2 : n) { houses[i].lit = false; houses[i].light = 0; houses[i].star = 1 }; if Qd.demo >= 2 { phase = 1; pt = 3; night = 1 } }   // (확인용)
     }
-    /// 집 i의 발밑 가운데(화면 비율)와 크기 배수: 좁은 화면과 아이패드는 언덕 두 줄, 가로 전화는 한 줄
+    /// 집 i의 발밑 가운데(화면 비율)와 크기 배수: 좁은 화면과 아이패드는 두 줄, 가로 전화는 한 줄
     private func slot(_ i: Int) -> (x: Double, y: Double, s: Double) {
         let n = houses.count
         if !twoRows { return (0.07 + 0.88 * (Double(i) + 0.5) / Double(n), 0.83 + Double(i % 2) * 0.035, 1) }
@@ -45,7 +45,7 @@ final class GoodnightPlay: ToyModel {
         let turned = (size.width > size.height) != (W > H)
         W = size.width; H = size.height
         if houses.isEmpty || (turned && phase == 0 && houses.allSatisfy { $0.lit }) { houses = []; newRound() }
-        let dt = clock.step(date); sparks.tick(dt); pt += dt; shoot += dt
+        let dt = clock.step(date); sparks.tick(dt); pt += dt
         for i in houses.indices {
             houses[i].peek += dt; houses[i].hop += dt; houses[i].born += dt
             houses[i].light += ((houses[i].lit ? 1 : 0) - houses[i].light) * min(1, dt * 3)
@@ -69,7 +69,6 @@ final class GoodnightPlay: ToyModel {
                 S.glass(PENTA[Self.lullaby[note]], 0.4); note += 1
                 sparks.add(5, W * 0.5 + u * 0.12, H * 0.2, vx: 14, vy: -22, life: 2, size: 1.0)
             }
-            if pt > 5, shoot > 6 { shoot = 0 }     // 별똥별
             if pt > 13 {                           // 아침: 꼬끼오
                 phase = 2; pt = 0; newRound()
                 for (j, n) in [5, 7, 9].enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + Double(j) * 0.16) { S.pluck(PENTA[n], 0.5) } }
@@ -82,7 +81,7 @@ final class GoodnightPlay: ToyModel {
         func dist(_ i: Int) -> Double { let g = geo(i); return hypot(g.x - p.x, (g.base - g.h * 0.6 - p.y) * 0.8) }
         let i = houses.indices.min { dist($0) < dist($1) } ?? 0, g = geo(i)
         Haptic.buzz(3)
-        guard dist(i) < g.w * 0.95 else {          // 집 밖: 풀밭은 반딧불이, 하늘은 작은 별
+        guard dist(i) < g.w * 0.95 else {          // 집 밖: 누른 자리에 작은 반짝이
             S.glass(PENTA[clamp(Int(p.x / max(1, W) * 5) + 4, 4, 9)], 0.25)
             sparks.add(0, p.x, p.y, vx: Double.random(in: -30...30), vy: -70, life: 0.8, c: Qd.C(0xfff3c4), size: 0.6); return
         }
@@ -97,102 +96,18 @@ final class GoodnightPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, u = u, all = CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)
-        let rowB = twoRows ? H * 0.5 : H * 0.83, rowF = H * 0.845
-        // 하늘: 노을에서 밤으로, 지는 해와 구름, 별
-        ctx.fill(Path(all), with: .linearGradient(Gradient(colors: [Qd.C(0x6a62a8), Qd.C(0xe99a8a), Qd.C(0xfbd3a0)]), startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: 0, y: rowB)))
-        if dawn > 0.01 { ctx.fill(Path(all), with: .linearGradient(Gradient(colors: [Qd.C(0x9fd4f0, dawn), Qd.C(0xfdeccc, dawn)]), startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: 0, y: rowB))) }
-        if night > 0.01 { ctx.fill(Path(all), with: .linearGradient(Gradient(colors: [Qd.C(0x1b2150, night), Qd.C(0x4a4a8c, night)]), startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: 0, y: rowB))) }
-        let farY = rowB - (twoRows ? H * 0.2 : H * 0.34), sunX = W * (twoRows ? 0.5 : 0.82)
-        let sunY = farY + u * 0.02 + night * u * 0.2 - dawn * u * 0.16
-        Qd.glow(ctx, sunX, sunY, u * 0.42, Qd.C(0xfff0c0), 0.55 * (1 - night))
-        ctx.fill(ellipsePath(sunX, sunY, u * 0.11, u * 0.11), with: .color(Qd.C(0xffd27a)))
-        for j in 0..<(big ? 5 : 3) {
-            let x = ((T * 0.006 + Double(j) * 0.37).truncatingRemainder(dividingBy: 1.3) - 0.15) * W, y = H * (0.13 + Double(j % 3) * 0.055), s = u * (0.07 - Double(j % 2) * 0.015)
-            for (dx, k) in [(-1.0, 0.7), (0.0, 1.0), (1.0, 0.75)] { ctx.fill(ellipsePath(x + dx * s * 0.8, y + (1 - k) * s * 0.4, s * k, s * k * 0.55), with: .color(Qd.C(0xffd9d0, 0.75 - night * 0.6))) }
-        }
-        if night > 0.05 {
-            for i in 0..<(big ? 90 : 50) {
-                let q = Double(i) * 0.618, x = (q * 7.3).truncatingRemainder(dividingBy: 1) * W, y = (q * 3.17).truncatingRemainder(dividingBy: 1) * farY
-                let r = i % 7 == 0 ? 3.0 : 1.6 + Double(i % 3) * 0.5
-                ctx.fill(ellipsePath(x, y, r, r), with: .color(.white.opacity(night * (0.5 + 0.5 * abs(sin(T * (0.7 + Double(i % 4) * 0.2) + q * 20))))))
-            }
-        }
-        if shoot < 1.2 {                           // 별똥별
-            let a = shoot / 1.2, x = W * (0.15 + a * 0.5), y = H * (0.1 + a * 0.14)
-            var p = Path(); p.move(to: CGPoint(x: x, y: y)); p.addLine(to: CGPoint(x: x - u * 0.16, y: y - u * 0.045))
-            ctx.stroke(p, with: .linearGradient(Gradient(colors: [.white.opacity(sin(a * .pi)), .white.opacity(0)]), startPoint: CGPoint(x: x, y: y), endPoint: CGPoint(x: x - u * 0.16, y: y - u * 0.045)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-        }
-        // 먼 산, 뒷언덕
-        Qd.hill(ctx, W, H, y: farY + u * 0.02, amp: u * 0.07, phase: 0.6, waves: 2.6, Qd.C(0xb58aa8))
-        Qd.hill(ctx, W, H, y: farY + u * 0.11, amp: u * 0.05, phase: 2.4, waves: 1.8, Qd.C(0x8fa894))
-        Qd.hill(ctx, W, H, y: rowB - u * 0.07, amp: u * 0.035, phase: 0.3, waves: 1.3, Qd.C(0x86b98f))
-        let back = twoRows ? houses.count / 2 : houses.count
-        if twoRows {
-            props(ctx, row: 0, T)
-            for i in 0..<back { drawHouse(ctx, i, T) }
-            Qd.hill(ctx, W, H, y: rowB + (rowF - rowB) * 0.42, amp: u * 0.04, phase: 2.0, waves: 1.5, Qd.C(0x74ac84))
-            // 두 줄을 잇는 굽은 길
-            var road = Path(); road.move(to: CGPoint(x: W * 0.5, y: rowB + u * 0.02))
-            road.addCurve(to: CGPoint(x: W * 0.52, y: H + 20), control1: CGPoint(x: W * 0.3, y: rowB + (rowF - rowB) * 0.6), control2: CGPoint(x: W * 0.72, y: rowF + u * 0.02))
-            ctx.stroke(road, with: .color(Qd.C(0xe8d9b0, 0.55)), style: StrokeStyle(lineWidth: u * 0.07, lineCap: .round))
-            props(ctx, row: 1, T)
-            for i in back..<houses.count { drawHouse(ctx, i, T) }
-        } else {
-            Qd.hill(ctx, W, H, y: rowB - u * 0.01, amp: u * 0.02, phase: 2.0, waves: 1.5, Qd.C(0x74ac84))
-            props(ctx, row: 1, T)
-            for i in houses.indices { drawHouse(ctx, i, T) }
-        }
-        // 어둠을 덮고, 그 위에 빛나는 것들: 창, 가로등, 달, 별
+        let rowB = twoRows ? H * 0.5 : H * 0.83
+        // 바탕: 노을빛 한 색이 불이 꺼질수록 밤빛으로, 아침이면 하늘빛으로 바뀐다. 집이 서는 땅은 색 띠 하나
+        Backdrops.plain(ctx, W, H, 0xfbd3a0)
+        if dawn > 0.01 { ctx.fill(Path(all), with: .color(Qd.C(0x9fd4f0, dawn))) }
+        if night > 0.01 { ctx.fill(Path(all), with: .color(Qd.C(0x4a4a8c, night))) }
+        ctx.fill(Path(CGRect(x: -BLEED, y: rowB - u * 0.03, width: W + BLEED * 2, height: H + BLEED)), with: .color(Qd.C(0x74ac84)))
+        for i in houses.indices { drawHouse(ctx, i, T) }
+        // 어둠을 덮고, 그 위에 빛나는 것들: 창, 달, 지붕 위의 별
         ctx.fill(Path(all), with: .color(Qd.C(0x141c3a, 0.55 * night)))
-        lamps(ctx, T, lit: true)
         Qd.moon(ctx, W * (twoRows ? 0.5 : 0.5), H * (0.36 - 0.19 * Qd.ease(moon)), r: u * 0.085, t: T, o: moon)
         for i in houses.indices { drawWindow(ctx, i, T) }
-        if night > 0.3 {                           // 반딧불이
-            for j in 0..<(big ? 12 : 7) {
-                let a = Double(j) * 1.7, x = W * (0.5 + 0.46 * sin(T * 0.21 + a * 2.3)), y = H * (0.72 + 0.2 * sin(T * 0.17 + a))
-                Qd.glow(ctx, x, y, 9, Qd.C(0xf5e36a), night * (0.3 + 0.6 * abs(sin(T * 1.3 + a))))
-            }
-        }
         sparks.draw(ctx)
-    }
-
-    private func lampSpots() -> [(x: Double, y: Double)] {
-        twoRows ? [(W * 0.5, H * 0.5 + u * 0.05), (W * (big ? 0.37 : 0.52), H * 0.9)] + (big ? [(W * 0.69, H * 0.9)] : []) : [(W * 0.03, H * 0.9), (W * 0.97, H * 0.9)]
-    }
-    private func lamps(_ ctx: GraphicsContext, _ T: Double, lit: Bool) {
-        let k = u * 0.05
-        for (j, s) in lampSpots().enumerated() {
-            if lit { let o = clamp((night - 0.2) * 2, 0, 1); guard o > 0.01 else { continue }
-                Qd.glow(ctx, s.x, s.y - k * 3.5, k * 3.2, Qd.C(0xffe08a), 0.55 * o * (0.92 + 0.08 * sin(T * 5 + Double(j)))); ctx.fill(ellipsePath(s.x, s.y - k * 3.5, k * 0.42, k * 0.5), with: .color(Qd.C(0xfff3c4, o)))
-            } else {
-                Backdrops.shadow(ctx, s.x, s.y, k * 0.7)
-                let d = ctx.pen(s.x, s.y, k: k)
-                d.r(-0.1, -3.1, 0.2, 3.1, 0.1, Qd.C(0x4a4a6a)); d.r(-0.3, -0.25, 0.6, 0.25, 0.1, Qd.C(0x4a4a6a))
-                d.r(-0.5, -4.1, 1.0, 1.1, 0.25, Qd.C(0x4a4a6a)); d.e(0, -3.5, 0.42, 0.5, Qd.C(0xf4ecc8)); d.p([(-0.62, -4.0), (0, -4.6), (0.62, -4.0)], Qd.C(0x4a4a6a))
-            }
-        }
-    }
-    /// 집 사이의 나무·덤불·울타리·가로등
-    private func props(_ ctx: GraphicsContext, row: Int, _ T: Double) {
-        let u = u
-        let ids = houses.indices.filter { !twoRows || ($0 < houses.count / 2) == (row == 0) }
-        guard let first = ids.first, let last = ids.last else { return }
-        let g0 = geo(first), g1 = geo(last), y = (g0.base + g1.base) / 2
-        ctx.thing(.pine, g0.x - g0.w * 0.78, y - u * 0.01, k: u * 0.1, t: T); ctx.thing(.tree, g1.x + g1.w * 0.8, y, k: u * 0.11, t: T)
-        for i in ids.dropLast() {
-            let a = geo(i), b = geo(i + 1), mx = (a.x + b.x) / 2
-            if b.x - a.x - a.w > u * 0.2 { ctx.thing(i % 2 == 0 ? .tree : .pine, mx + u * 0.03, y - u * 0.02, k: u * 0.085, t: T + Double(i)) }
-            for s in [-1.0, 1.0] { ctx.fill(ellipsePath(mx + s * u * 0.05, y + u * 0.012, u * 0.055, u * 0.035), with: .color(Qd.C(s < 0 ? 0x5f9a78 : 0x6aa884))) }
-        }
-        if row == 1 {                              // 앞줄 울타리
-            let n = Int((W + 80) / (u * 0.075))
-            for j in 0...n {
-                let x = -40 + Double(j) * u * 0.075, fy = H * (twoRows ? 0.95 : 0.955)
-                ctx.fill(Path(roundedRect: CGRect(x: x, y: fy - u * 0.055, width: u * 0.028, height: u * 0.08), cornerRadius: u * 0.014), with: .color(Qd.C(0xf7efdf)))
-            }
-            ctx.fill(Path(CGRect(x: -BLEED, y: H * (twoRows ? 0.95 : 0.955) - u * 0.03, width: W + BLEED * 2, height: u * 0.016)), with: .color(Qd.C(0xf7efdf)))
-        }
-        if row == 1 { lamps(ctx, T, lit: false) }
     }
 
     /// 집 몸통(어둠 아래에 깔린다): 굴뚝·벽·지붕·문·창틀. 아침에 새로 설 때는 통 하고 솟는다.

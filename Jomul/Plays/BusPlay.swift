@@ -1,12 +1,11 @@
 import SwiftUI
 
-/// 빵빵 버스: 마을을 달리는 버스를 옆에서 본다. 버스의 곳곳이 저마다 무언가를 한다.
+/// 빵빵 버스: 길을 달리는 버스를 옆에서 본다. 버스의 곳곳이 저마다 무언가를 한다.
 /// 바퀴(더 빨리 돌며 부릉), 와이퍼(끌면 쓱쓱 빗방울을 닦는다), 나팔(빵빵), 문(열리고 손님이 타거나 내린다),
-/// 창문(손님이 손을 흔든다), 전조등(켜면 마을에 저녁이 온다). 정류장 표지판이 지나갈 때 누르면 버스가 서고 기다리던 동물들이 탄다.
+/// 창문(손님이 손을 흔든다), 전조등(켜면 저녁처럼 어둑해진다). 정류장 표지판이 지나갈 때 누르면 버스가 서고 기다리던 동물들이 탄다.
 final class BusPlay: ToyModel {
     private struct Hop { var kind: K; var from: CGPoint, to: CGPoint; var board: Bool; var seat: Int; var t = 0.0 }
     private static let riders: [K] = [.chick, .frog, .penguin, .bear, .owl, .duck, .sheep, .squirrel]
-    private static let town: [K] = [.house, .tree, .cabin, .pine, .house, .stall, .tree, .windmill]
     private static let winX = [-0.88, -0.47, -0.06], winY = -1.16, winW = 0.36, winH = 0.46
     private static let light = CGPoint(x: 0.955, y: -0.4), wiperAt = CGPoint(x: 0.815, y: -0.67)
 
@@ -17,16 +16,14 @@ final class BusPlay: ToyModel {
     private var door = QcSpring(), doorTo = 0.0, halt = 0.0, doorJob = -1.0
     private var signW = 0.0, waiting: [K] = [.frog, .penguin], stopping = false, atStop = false, used = false, boardIn = 0.0, signWig = 9.0
     private var hops: [Hop] = [], strays: [(kind: K, wx: Double)] = []
-    private var lights = false, dusk = 0.0, honk = 9.0, honk2 = -1.0, susp = QcSpring(), pitch = QcSpring(), wheelPop = [9.0, 9.0], lightPop = 9.0, sunPop = 9.0
+    private var lights = false, dusk = 0.0, honk = 9.0, honk2 = -1.0, susp = QcSpring(), pitch = QcSpring(), wheelPop = [9.0, 9.0], lightPop = 9.0
     private var wiper = -0.55, wiperId: Int?, wipeDir = 0.0, wet = 1.0, lastWipe = 0.0
 
     private var big: Bool { Qc.big(W, H) }
     private var wide: Bool { W > H * 1.15 && !big }
-    private var u: Double { Qc.unit(W, H) }
     private var k: Double { min(W * 0.36, H * (wide ? 0.4 : 0.3), 250) }   // 버스 길이의 반
     private var cx: Double { W * (wide ? 0.46 : 0.44) }                    // 정류장 표지판이 설 자리를 앞쪽에 남긴다
     private var ry: Double { wide ? H * 0.76 : H * (big ? (H > W ? 0.7 : 0.64) : 0.66) }   // 바퀴가 닿는 길
-    private var hz: Double { ry - k * (wide ? 1.2 : 1.55) }                // 먼 마을이 선 언덕
     private var walkY: Double { ry + k * 0.42 }                            // 앞쪽 보도(동물들이 서는 곳)
     private var ak: Double { k * 0.2 }                                     // 동물 크기
     private var doorPt: CGPoint { CGPoint(x: cx + k * 0.49, y: ry - k * 0.3) }
@@ -57,7 +54,7 @@ final class BusPlay: ToyModel {
             if Qc.demo == 2 { lights = true; dusk = 1; seats = [.chick, .frog, .penguin]; wave = [0.2, 0.3, 9]; honk = 0.1; wet = 0.2; wiper = 0.3 }   // (확인용) 저녁
         }
         let dt = clock.step(date); sparks.tick(dt); taps.tick(dt)
-        honk += dt; signWig += dt; lightPop += dt; sunPop += dt; wet = min(1, wet + dt / 6); boost = max(0, boost - dt / 3)
+        honk += dt; signWig += dt; lightPop += dt; wet = min(1, wet + dt / 6); boost = max(0, boost - dt / 3)
         if Qc.demo == 2 { honk = 0.1; wet = 0.2 }
         dusk += ((lights ? 1 : 0) - dusk) * min(1, dt * 2)
         door.step(doorTo, dt, k: 160, c: 14); susp.step(0, dt, k: 220, c: 9)
@@ -107,73 +104,17 @@ final class BusPlay: ToyModel {
         }
     }
 
-    /// 하늘·먼 마을·찻길·보도
-    private func street(_ ctx: GraphicsContext, _ T: Double) {
-        let k = k, night = dusk > 0.5
-        ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .linearGradient(
-            Gradient(colors: [Color(hex: 0xb4dcf0), Color(hex: 0xf1f7ee)]), startPoint: CGPoint(x: 0, y: -BLEED * 0.3), endPoint: CGPoint(x: 0, y: hz)))
-        let sunP = CGPoint(x: W * 0.2, y: wide ? H * 0.2 : H * 0.17), sr = u * 0.055
-        if night { for i in 0..<(big ? 60 : 30) { ctx.fill(ellipsePath((Double(i) * 0.618).truncatingRemainder(dividingBy: 1) * W, (Double(i) * 0.371).truncatingRemainder(dividingBy: 1) * hz, 2, 2), with: .color(.white.opacity((0.4 + 0.5 * abs(sin(T + Double(i)))) * dusk))) } }
-        Qc.sun(ctx, sunP.x, sunP.y + dusk * (hz - sunP.y + sr * 2), sr * (1 + Qc.wobble(sunPop, dur: 0.5, freq: 22) * 0.12), t: T)                 // 저녁이면 해가 언덕 뒤로
-        for i in 0..<(big ? 5 : 3) {
-            let sp = W + 360, x = sp - (T * (5 + Double(i) * 3) + scroll * 0.06 + Double(i) * sp * 0.37).truncatingRemainder(dividingBy: sp) - 180
-            Qc.cloud(ctx, x, H * (wide ? 0.13 : 0.12) + (hz - H * 0.14) * 0.3 * Double(i % 3) + Double(i / 3) * 30, u * (0.05 - 0.008 * Double(i % 3)), 0.9)
-        }
-        Qc.hill(ctx, W, H, y: hz + 6, amp: u * 0.15, phase: 1.3 + scroll * 0.0006, Color(hex: 0xc6e9c8), bumps: 1.3)
-        Qc.hill(ctx, W, H, y: hz + 6, amp: u * 0.07, phase: 4.1 + scroll * 0.0012, Color(hex: 0xaee0b4), bumps: 2.4)
-        ctx.fill(Path(CGRect(x: -BLEED, y: hz, width: W + BLEED * 2, height: ry - hz)), with: .linearGradient(Gradient(colors: [Color(hex: 0xa5dcab), Color(hex: 0x93d4a0)]), startPoint: CGPoint(x: 0, y: hz), endPoint: CGPoint(x: 0, y: ry)))
-        let gap = max(150, k * 0.95), sk = min(k * (wide ? 0.26 : 0.36), 84), back = scroll * 0.45    // 먼 마을은 천천히 지나간다
-        for i in Int((back - 160) / gap)...Int((back + W + 160) / gap) + 1 {
-            let kind = Self.town[((i * 5 + 3) % 8 + 8) % 8], x = Double(i) * gap - back
-            Qc.contact(ctx, x, hz + k * 0.05, sk * 0.9, 0.16)
-            ctx.thing(kind, x, hz + k * 0.04, k: sk * (kind == .house || kind == .cabin ? 1 : 0.82), t: T, on: night, shadow: false)
-        }
-        let mid = scroll * 0.75, mgap = max(120, k * 0.8), my = ry - k * 0.36                          // 길 건너편: 낮은 울타리와 가로등, 덤불
-        Qc.fence(ctx, -BLEED, W + BLEED, my + 2, min(k * 0.2, 40))
-        for i in Int((mid - 100) / mgap)...Int((mid + W + 100) / mgap) + 1 {
-            let x = Double(i) * mgap - mid
-            if (i % 3 + 3) % 3 == 0 {                                    // 가로등
-                ctx.fill(Qc.rrect(x - k * 0.018, my - k * 0.78, k * 0.036, k * 0.78, 2), with: .color(Color(hex: 0x6b7480)))
-                if dusk > 0.1 { Qc.glow(ctx, x, my - k * 0.8, k * 0.34, Color(hex: 0xfff3a0), dusk * 0.8) }
-                ctx.fill(ellipsePath(x, my - k * 0.8, k * 0.075, k * 0.075), with: .color(Color(hex: night ? 0xfff3a0 : 0xfbf6ea)))
-                ctx.fill(Qc.rrect(x - k * 0.09, my - k * 0.9, k * 0.18, k * 0.045, 2), with: .color(Color(hex: 0x6b7480)))
-            } else {
-                for q in [(-0.12, 0.13), (0.1, 0.16), (0.0, 0.2)] { ctx.fill(ellipsePath(x + q.0 * k, my - q.1 * k * 0.6, k * q.1, k * q.1 * 0.8), with: .color(Color(hex: (i % 2 == 0) ? 0x6fc088 : 0x5fb57a))) }
-            }
-        }
+    /// 찻길과 앞쪽 보도
+    private func street(_ ctx: GraphicsContext) {
+        let k = k, my = ry - k * 0.36, sy = ry + k * 0.22
+        Backdrops.plain(ctx, W, H, 0xb4dcf0)
         ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .color(Color(hex: 0x24304f, opacity: dusk * 0.5)))
-        // 찻길
-        ctx.fill(Path(CGRect(x: -BLEED, y: my, width: W + BLEED * 2, height: k * 0.07)), with: .color(Color(hex: night ? 0x9d9484 : 0xd9ceb4)))
-        ctx.fill(Path(CGRect(x: -BLEED, y: my + k * 0.06, width: W + BLEED * 2, height: ry + k * 0.22 - my - k * 0.06)), with: .color(Color(hex: 0x8a8f99)))
-        ctx.fill(Path(CGRect(x: -BLEED, y: my + k * 0.06, width: W + BLEED * 2, height: k * 0.05)), with: .color(Color(hex: 0x2f3b55, opacity: 0.12)))
+        ctx.fill(Path(CGRect(x: -BLEED, y: my + k * 0.06, width: W + BLEED * 2, height: sy - my - k * 0.06)), with: .color(Color(hex: 0x8a8f99)))
         for i in 0..<10 {                                                // 길 위의 점선
             let span = W + 240, x = span - (scroll + Double(i) * span / 10).truncatingRemainder(dividingBy: span) - 120
             ctx.fill(Qc.rrect(x, ry - k * 0.04, k * 0.22, k * 0.04, 3), with: .color(.white.opacity(0.7)))
         }
-        // 앞쪽 보도: 연석, 깔린 돌, 화단
-        let sy = ry + k * 0.22, stone = night ? UInt32(0xb8ad94) : 0xeadfc6
-        ctx.fill(Path(CGRect(x: -BLEED, y: sy, width: W + BLEED * 2, height: H - sy + BLEED)), with: .color(Qc.c(stone)))
-        ctx.fill(Path(CGRect(x: -BLEED, y: sy, width: W + BLEED * 2, height: k * 0.06)), with: .color(Qc.tone(stone, 1.3)))
-        ctx.fill(Path(CGRect(x: -BLEED, y: sy + k * 0.06, width: W + BLEED * 2, height: 3)), with: .color(Qc.tone(stone, 0.86)))
-        let tile = max(70, k * 0.5)
-        var rowY = sy + k * 0.06 + tile * 0.55, r = 0
-        while rowY < H + BLEED {
-            ctx.fill(Path(CGRect(x: -BLEED, y: rowY, width: W + BLEED * 2, height: 2.5)), with: .color(Qc.tone(stone, 0.93)))
-            let prev = r == 0 ? sy + k * 0.06 : rowY - tile * 0.55
-            for i in Int((scroll - 20) / tile) - 1...Int((scroll + W + 20) / tile) + 1 { ctx.fill(Path(CGRect(x: (Double(i) + (r % 2 == 0 ? 0 : 0.5)) * tile - scroll, y: prev, width: 2.5, height: rowY - prev)), with: .color(Qc.tone(stone, 0.9))) }
-            rowY += tile * 0.55; r += 1
-        }
-        let py = walkY + k * 0.62                                        // 화단(자리가 있을 때만)
-        if H - py > k * 0.1 {
-            let pg = max(260, k * 1.7)
-            for i in Int((scroll - 200) / pg)...Int((scroll + W + 200) / pg) + 1 {
-                let x = (Double(i) + 0.4) * pg - scroll, w = min(k * 0.5, 110)
-                Qc.contact(ctx, x, py + 3, w * 1.1, 0.2)
-                for j in 0..<3 { Qc.flower(ctx, x + Double(j - 1) * w * 0.55, py - w * 0.3, w * 0.38, [Color(hex: 0xf0a9b4), Color(hex: 0xf9d862), .white, Color(hex: 0xc9b6f0)][((i + j) % 4 + 4) % 4], t: T) }
-                ctx.fill(Qc.rrect(x - w, py - w * 0.42, w * 2, w * 0.46, w * 0.1), with: .color(Qc.tone(0xc99a62, 0.84))); ctx.fill(Qc.rrect(x - w, py - w * 0.42, w * 2, w * 0.4, w * 0.1), with: .color(Qc.c(0xc99a62)))
-                Qc.grain(ctx, CGRect(x: x - w, y: py - w * 0.42, width: w * 2, height: w * 0.4), n: 2, seed: i, o: 0.1)
-            }
-        }
+        ctx.fill(Path(CGRect(x: -BLEED, y: sy, width: W + BLEED * 2, height: H - sy + BLEED)), with: .color(Qc.c(dusk > 0.5 ? 0xb8ad94 : 0xeadfc6)))
     }
 
     private func drawBus(_ ctx: GraphicsContext, _ T: Double) {
@@ -245,7 +186,7 @@ final class BusPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, k = k
-        street(ctx, T)
+        street(ctx)
         taps.draw(ctx)
         drawBus(ctx, T)
         for st in strays {                                               // 내려서 걸어가는 손님
@@ -322,9 +263,7 @@ final class BusPlay: ToyModel {
             return
         }
         if abs(ux) < 1.03, uy > -1.36, uy < 0.02 { susp.kick(90); S.knock(.wood, 0.6); S.boing(PENTA[0], 0.3); Haptic.buzz(5); return }   // 차체: 덜컹
-        let sunP = CGPoint(x: W * 0.2, y: wide ? H * 0.2 : H * 0.17)
-        if dusk < 0.5, hypot(p.x - sunP.x, p.y - sunP.y) < max(44, u * 0.1) { sunPop = 0; S.glass(PENTA[7], 0.5); S.glass(PENTA[9], 0.3); Haptic.buzz(5); sparks.burst(sunP.x, sunP.y, n: 8, speed: 150, colors: [.mustard, .white]); return }
-        taps.add(p, .white); S.tick(Int.random(in: 0...4)); sparks.add(0, p.x, p.y, vy: -90, life: 0.6, c: p.y < hz ? .white : .mustard); Haptic.buzz(3)
+        taps.add(p, .white); S.tick(Int.random(in: 0...4)); sparks.add(0, p.x, p.y, vy: -90, life: 0.6, c: p.y < ry ? .white : .mustard); Haptic.buzz(3)
     }
 }
 

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// 바이올린: 막 오른 무대에 통통한 바이올린 하나. 줄 위에서 손가락을 이리저리 문지르면 활이 따라 움직이며 소리가 이어진다.
+/// 바이올린: 빈 바탕에 통통한 바이올린과 활 하나. 줄 위에서 손가락을 이리저리 문지르면 활이 따라 움직이며 소리가 이어진다.
 /// 빨리 그을수록 크게, 천천히 그으면 작게. 어느 줄 위에서 긋느냐로 줄(솔·레·라·미)을 고르고, 톡 치기만 하면 줄을 튕기는 소리가 난다.
-/// 여러 손가락으로 여러 줄을 함께 켤 수도 있다. 바이올린에 올라앉은 여우와 생쥐가 듣다가 소리가 커지면 눈을 감고 들썩인다.
+/// 여러 손가락으로 여러 줄을 함께 켤 수도 있다.
 /// 세로 화면에서는 바이올린이 서 있고, 가로 화면에서는 왼쪽으로 누워 있다(활은 언제나 줄을 가로지른다).
 final class ViolinPlay: ToyModel {
     private struct Stroke { var p: CGPoint; var cx: Double; var string: Int; var moved = 0.0, speed = 0.0, noteT = 0.0 }
@@ -13,7 +13,7 @@ final class ViolinPlay: ToyModel {
     private var strokes: [Int: Stroke] = [:], bowId: Int?
     private var amp = [Double](repeating: 0, count: 4), pluck = [Double](repeating: 9, count: 4)
     private var bowX = QdSpring(), bowY = QdSpring(), bowA = QdSpring()
-    private var swell = 0.0, idle = 0.0, joy = [9.0, 9.0], look: CGPoint?
+    private var idle = 0.0
     deinit { QiHold.shared.rest() }
 
     // MARK: 자리(바이올린 좌표: 가운데가 원점, 목이 위쪽)
@@ -38,12 +38,6 @@ final class ViolinPlay: ToyModel {
     /// 줄은 목 쪽으로 갈수록 모인다: 높이 y에서 줄 사이가 벌어진 정도(줄받침에서 1)
     private func spread(_ y: Double) -> Double { y < Lh * 0.2 ? 0.42 + 0.58 * clamp((y + Lh * 0.385) / (Lh * 0.585), 0, 1) : 1 - 0.38 * clamp((y - Lh * 0.2) / (Lh * 0.11), 0, 1) }
     private func stringAt(_ x: Double, _ y: Double) -> Int { clamp(Int((x / (sp * max(0.62, spread(y))) + 1.5).rounded()), 0, 3) }
-    /// 친구가 앉는 자리(발밑, 화면 좌표)와 크기: 세로면 바이올린 어깨, 가로면 누운 목 위
-    private func perch(_ j: Int) -> (p: CGPoint, r: Double) {
-        let r = (pad ? 62.0 : (wide ? 31 : 46)) * (j == 0 ? 1 : 0.74)
-        if wide { return (toScreen(bw * 0.115, Lh * (j == 0 ? -0.31 : -0.2)), r) }
-        return (toScreen((j == 0 ? -1 : 1) * bw * 0.3, y0 + 0.15 * Lh * 0.64 + r * 0.12), r)
-    }
 
     // MARK: 흐름
 
@@ -51,7 +45,7 @@ final class ViolinPlay: ToyModel {
         W = size.width; H = size.height
         guard W > 0 else { return }
         let dt = clock.step(date); sparks.tick(dt); notes.tick(dt)
-        idle += dt; joy[0] += dt; joy[1] += dt
+        idle += dt
         for i in 0..<4 { pluck[i] += dt }
         if Qi.demo == 1 {                                                    // (확인용) 혼자 켜는 활
             let x = stringX(2) + sin(clock.T * 7) * bw * 0.3, old = strokes[-1].map { Double($0.p.x) } ?? x
@@ -78,12 +72,10 @@ final class ViolinPlay: ToyModel {
                 strokes[id] = s
             }
         }
-        var top = 0.0
         for i in 0..<4 {
-            amp[i] += (want[i] - amp[i]) * min(1, dt * 14); top = max(top, amp[i])
+            amp[i] += (want[i] - amp[i]) * min(1, dt * 14)
             if amp[i] > 0.02 { QiHold.shared.set(i, Self.freqs[i], amp[i] * 0.9, .bow) } else { QiHold.shared.off(i) }
         }
-        swell += (top - swell) * min(1, dt * 3)
         // 활: 손가락을 따라가고, 놓으면 줄 위에 비스듬히 눕는다
         if let id = bowId, let s = strokes[id] { bowX.step(Double(s.p.x), dt, k: 900, c: 44); bowY.step(Double(s.p.y), dt, k: 900, c: 44); bowA.step(0, dt, k: 200, c: 18) }
         else { bowX.step(bw * 0.05 + (idle > 5 ? sin(clock.T * 1.6) * bw * 0.14 : 0), dt, k: 60, c: 11); bowY.step(Lh * 0.1, dt, k: 60, c: 11); bowA.step(-0.14, dt, k: 60, c: 9) }
@@ -94,13 +86,6 @@ final class ViolinPlay: ToyModel {
         let q = toLocal(p)
         switch phase {
         case .began:
-            look = p
-            for j in 0..<2 {
-                let f = perch(j)
-                if hypot(p.x - f.p.x, p.y - (f.p.y - f.r * 1.7)) < f.r * 1.6 {
-                    joy[j] = 0; N2.voice(j == 0 ? 6 : 7, 1, 0.5); Haptic.buzz(5); sparks.hearts(f.p.x, f.p.y - f.r * 3.3, n: j == 0 ? 2 : 1); return
-                }
-            }
             guard abs(q.x) < bw * 0.5 + 24, q.y > -Lh * 0.4, q.y < Lh * 0.5 + 10 else {
                 S.tick(Int.random(in: 0...5)); Haptic.buzz(3); sparks.add(0, p.x, p.y, vy: -90, life: 0.6, c: .white, size: 0.7); return
             }
@@ -108,39 +93,15 @@ final class ViolinPlay: ToyModel {
             strokes[id] = Stroke(p: q, cx: Double(q.x), string: i); bowId = id; idle = 0
             S.pluck(Self.freqs[i], 0.45); pluck[i] = 0; Haptic.buzz(4)                 // 닿자마자 줄이 톡
         case .moved:
-            look = p
             guard var s = strokes[id] else { return }
             s.moved += abs(q.x - s.p.x) + abs(q.y - s.p.y) * 0.4; s.p = q; strokes[id] = s
         case .ended:
             strokes[id] = nil
             if bowId == id { bowId = strokes.keys.first }
-            if strokes.isEmpty { look = nil }
         }
     }
 
     // MARK: 그림
-
-    private func curtain(_ ctx: GraphicsContext, _ T: Double) {
-        let cw = pad ? 130.0 : (wide ? 64 : 40), n = pad ? 5 : 3, bot = H * (wide ? 0.9 : 0.93)
-        for s in [0.0, 1.0] {
-            for j in 0..<n {
-                let fw = cw / Double(n), x = s == 0 ? Double(j) * fw - 6 : W - Double(j + 1) * fw + 6, sway = sin(T * 0.8 + Double(j) + s * 2) * 2
-                var p = Path(); p.move(to: CGPoint(x: x, y: -BLEED)); p.addLine(to: CGPoint(x: x + fw + 1, y: -BLEED))
-                p.addLine(to: CGPoint(x: x + fw + 1 + sway, y: bot - Double((j + Int(s)) % 2) * 8)); p.addQuadCurve(to: CGPoint(x: x + sway, y: bot - Double((j + Int(s)) % 2) * 8), control: CGPoint(x: x + fw / 2 + sway, y: bot + 12)); p.closeSubpath()
-                ctx.fill(p, with: .color(Qi.C((j + Int(s)) % 2 == 0 ? 0xd9544a : 0xc4453f)))
-                ctx.fill(Path(CGRect(x: x + fw * 0.15, y: -BLEED, width: fw * 0.14, height: bot + BLEED - 16)), with: .color(.white.opacity(0.1)))
-            }
-            ctx.fill(Path(CGRect(x: s == 0 ? -BLEED : W, y: -BLEED, width: BLEED, height: H + BLEED * 2)), with: .color(Qi.C(0xc4453f)))
-        }
-        // 위쪽 주름 장식
-        let vh = H * 0.05, k = max(5, Int(W / (pad ? 120 : 80)))
-        ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: BLEED + vh)), with: .color(Qi.C(0xb53c38)))
-        for j in 0..<k {
-            let sw = W / Double(k), x = Double(j) * sw
-            ctx.fill(ellipsePath(x + sw / 2, vh, sw * 0.52, sw * 0.3), with: .color(Qi.C(j % 2 == 0 ? 0xc4453f : 0xb53c38)))
-            ctx.fill(ellipsePath(x + sw / 2, vh + sw * 0.24, 5, 5), with: .color(Qi.C(Qi.gold)))
-        }
-    }
 
     private func violin(_ g: GraphicsContext, _ T: Double) {
         let bw = bw, Lh = Lh, y0 = y0, wood: UInt32 = 0xdb8540, woodD: UInt32 = 0xb1602c, dark = Qi.C(0x3a2a26)
@@ -214,29 +175,12 @@ final class ViolinPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         if Qi.demo == 99 { Qi.iconSheet(ctx, W, H, clock.T); return }
-        let T = clock.T, fy = wide ? 0.84 : (pad ? 0.8 : 0.87)
-        // 무대: 벽, 마루, 조명, 막
-        Qd.room(ctx, W, H, wall: 0xf6eadf, tint: 0xefdccb, floor: 0xd2a877, floorY: fy, pattern: 1)
-        Qd.glow(ctx, c.x, c.y, max(bw, Lh) * 0.75, Qi.C(0xfff6d8), 0.55 + 0.25 * swell)
-        ctx.fill(ellipsePath(c.x, H * fy + (H - H * fy) * 0.45, (wide ? Lh : bw) * 0.6, (H - H * fy) * 0.34), with: .color(Qi.C(0xfff6d8, 0.3)))
-        curtain(ctx, T)
-        if pad {                                                             // 넓은 무대: 방석에 앉은 손님들
-            for (j, q) in [(1, 0.2), (8, 0.36), (4, 0.66), (5, 0.82)].enumerated() {
-                let x = W * q.1, y = H * 0.93 + Double(j % 2) * 26, bob = abs(sin(T * 6 + Double(j))) * swell * 0.25
-                ctx.fill(ellipsePath(x, y + 6, 74, 18), with: .color(Qi.C([0x4fb8a0, 0xf5c93a, 0x9a7fd0, 0x4fa3dc][j])))
-                N2.buddy(ctx, q.0, x, y, r: 40, T: T, look: N2.look(CGPoint(x: x, y: y - 90), c, reach: 300), joy: swell > 0.4 ? 1 : 0, hop: bob, seed: Double(j) * 2.3, shadow: false)
-            }
-        }
+        let T = clock.T
+        Backdrops.plain(ctx, W, H, 0xf6eadf)
         if !wide { Qe.shadow(ctx, c.x, c.y + Lh * 0.5, bw * 0.42, o: 0.12) }
-        // 바이올린(가로 화면에서는 왼쪽으로 눕힌다)과 친구들
+        // 바이올린(가로 화면에서는 왼쪽으로 눕힌다)과 활
         var g = ctx; g.translateBy(x: c.x, y: c.y); if wide { g.rotate(by: .radians(-.pi / 2)) }
         violin(g, T)
-        for j in [1, 0] {
-            let f = perch(j), sway = sin(T * 5 + Double(j)) * swell * 0.08, hop = abs(sin(T * 6 + Double(j) * 1.4)) * swell * 0.16 + abs(Qi.wob(joy[j], speed: 14, fade: 4)) * 0.4
-            var b = ctx; b.translateBy(x: f.p.x, y: f.p.y); b.rotate(by: .radians(sway)); b.translateBy(x: -f.p.x, y: -f.p.y)
-            N2.buddy(b, j == 0 ? 6 : 7, f.p.x, f.p.y, r: f.r, T: T, look: N2.look(CGPoint(x: f.p.x, y: f.p.y - f.r * 2), look ?? toScreen(bowX.x, bowY.x), reach: 200),
-                     mouth: joy[j] < 0.5 ? 0.6 : 0, joy: swell > 0.35 || joy[j] < 0.8 ? 1 : 0, hop: hop, seed: Double(j) * 3 + 1, shadow: false)
-        }
         bow(g)
         notes.draw(ctx); sparks.draw(ctx)
     }

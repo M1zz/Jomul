@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// 손전등 밤 탐험 — 캄캄한 밤의 뜰. 화면에 댄 손가락이 손전등이다: 뜰을 그린 다음 어둠으로 덮고, 손가락 자리에만 둥글고 부드러운 구멍을 낸다.
+/// 손전등 밤 탐험 — 캄캄한 밤. 화면에 댄 손가락이 손전등이다: 친구들과 숨을 곳을 그린 다음 어둠으로 덮고, 손가락 자리에만 둥글고 부드러운 구멍을 낸다.
 /// 숨은 친구(부엉이·유령·달팽이…)는 덤불·바위·통나무 뒤에서 눈만 깜빡이다가, 잠깐 비추고 있으면 고개를 내밀고 깨어나 깔깔 웃으며 제 등불을 켠다.
-/// 손을 대지 않으면 반딧불이 한 마리가 작은 불빛을 끌고 뜰을 돌아다니며 여기를 비춰 보라고 알려 준다. 다 찾으면 해가 뜬다.
+/// 손을 대지 않으면 반딧불이 한 마리가 작은 불빛을 끌고 돌아다니며 여기를 비춰 보라고 알려 준다. 다 찾으면 해가 뜬다.
 final class FlashlightPlay: ToyModel {
     private struct Friend { var kind: K; var x: Double, y: Double; var cover: Int; var found = false; var hold = 0.0, t = 9.0 }   // cover: 0 없음, 1 덤불, 2 바위, 3 통나무
 
@@ -68,7 +68,7 @@ final class FlashlightPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, u = u, fk = fk
-        drawGarden(ctx, T)
+        Backdrops.plain(ctx, W, H, 0x3a4a8c, floor: 0x8fd3a0, floorY: 0.56)                 // 불빛이 닿아야 보이는 하늘 색과 땅 색
         // 친구들: 숨을 곳 뒤에 웅크렸다가, 비추면 고개를 내밀고, 깨어나면 폴짝 나온다
         for f in friends.sorted(by: { $0.y < $1.y }) {
             let p = at(f), x = Double(p.x), y = Double(p.y)
@@ -92,7 +92,6 @@ final class FlashlightPlay: ToyModel {
         for f in friends where f.found { holes.append((f.x * W + fk * 0.5, f.y * H - fk * 0.7, R * 0.62 * min(1, f.t * 3) * (1 + sin(T * 3 + f.x * 9) * 0.03), 0.9)) }
         let gp = guideAt(T)
         if guide > 0.02 { holes.append((gp.x, gp.y, R * 0.72 * (1 + sin(T * 2.4) * 0.06), 0.8 * guide)) }
-        holes.append((W * 0.82, H * 0.19, max(W, H) * 0.95, 0.2))                                  // 달빛: 달 쪽이 어슴푸레 밝아 숨은 모습의 윤곽이 읽힌다
         var c = ctx
         c.opacity = dark * 0.8
         c.drawLayer { l in
@@ -104,19 +103,7 @@ final class FlashlightPlay: ToyModel {
             }
         }
         for h in holes { Qd.glow(ctx, h.x, h.y, h.r, Qd.C(0xfff3c4), 0.1 * h.o * dark) }                       // 따뜻한 불빛 기운
-        // 어둠 위: 별, 달, 오두막 창의 불빛, 반딧불이, 깜빡이는 눈(아직 못 찾은 친구의 귀띔)
-        for i in 0..<(big ? 90 : 50) {
-            let q = Double(i) * 0.618, x = (q * 7.3).truncatingRemainder(dividingBy: 1) * W, y = (q * 3.17).truncatingRemainder(dividingBy: 1) * H * 0.46
-            ctx.fill(ellipsePath(x, y, i % 7 == 0 ? 2.6 : 1.5, i % 7 == 0 ? 2.6 : 1.5), with: .color(.white.opacity(dark * (0.3 + 0.5 * abs(sin(T * (0.7 + Double(i % 4) * 0.2) + q * 20))))))
-        }
-        Qd.moon(ctx, W * 0.82, H * 0.19, r: clamp(u * 0.085, 34, 52), t: T, o: dark)
-        let cb = cabin
-        Qd.glow(ctx, cb.x - cb.k * 0.39, cb.y - cb.k * 0.52, cb.k * 1.3, Qd.C(0xffe08a), 0.5 * dark)
-        ctx.fill(Path(roundedRect: CGRect(x: cb.x - cb.k * 0.6, y: cb.y - cb.k * 0.72, width: cb.k * 0.42, height: cb.k * 0.4), cornerRadius: cb.k * 0.04), with: .color(Qd.C(0xffe08a, dark)))
-        for j in 0..<(big ? 12 : 7) {
-            let a = Double(j) * 1.7, x = W * (0.5 + 0.45 * sin(T * 0.21 + a * 2.3)), y = H * (0.6 + 0.3 * sin(T * 0.17 + a))
-            Qd.glow(ctx, x, y, 8, Qd.C(0xf5e36a), dark * (0.3 + 0.6 * abs(sin(T * 1.3 + a))))
-        }
+        // 어둠 위: 깜빡이는 눈(아직 못 찾은 친구의 귀띔)과 길잡이 반딧불이
         for (i, f) in friends.enumerated() where !f.found {
             let blink = (T * 0.45 + Double(i) * 0.37).truncatingRemainder(dividingBy: 1)
             guard blink < 0.75 else { continue }
@@ -138,8 +125,6 @@ final class FlashlightPlay: ToyModel {
         sparks.draw(ctx)
     }
 
-    private var cabin: (x: Double, y: Double, k: Double) { (W * 0.92, H * 0.6, clamp(u * 0.11, 40, 58)) }
-
     /// 숨을 곳: 친구의 아랫도리를 가린다
     private func cover(_ ctx: GraphicsContext, _ kind: Int, _ x: Double, _ y: Double, _ T: Double) {
         let fk = fk, d = ctx.pen(x, y + fk * 0.1, k: fk)
@@ -155,28 +140,6 @@ final class FlashlightPlay: ToyModel {
             d.l([(-0.5, -0.42), (0.6, -0.42)], Qd.C(0x6f4c2a), 0.05); d.e(0.3, -0.62, 0.16, 0.08, Qd.C(0x5fbf7a))
         default: break
         }
-    }
-
-    /// 뜰(불빛이 닿아야 보인다): 언덕 겹겹, 오두막, 나무, 울타리, 꽃과 버섯
-    private func drawGarden(_ ctx: GraphicsContext, _ T: Double) {
-        let u = u
-        Backdrops.outdoor(ctx, W, H, sky: (0x3a4a8c, 0x8a8fc8), ground: (0x8fd3a0, 0x6fbf8c), hz: 0.56)
-        Qd.hill(ctx, W, H, y: H * 0.74, amp: u * 0.03, phase: 1.4, waves: 1.8, Qd.C(0x7fca94))
-        Qd.hill(ctx, W, H, y: H * 0.88, amp: u * 0.025, phase: 3.0, waves: 1.3, Qd.C(0x72c08a))
-        var path = Path(); path.move(to: CGPoint(x: W * 0.9, y: H * 0.62)); path.addCurve(to: CGPoint(x: W * 0.4, y: H + 20), control1: CGPoint(x: W * 0.5, y: H * 0.68), control2: CGPoint(x: W * 0.75, y: H * 0.86))
-        ctx.stroke(path, with: .color(Qd.C(0xe8d9b0, 0.7)), style: StrokeStyle(lineWidth: u * 0.07, lineCap: .round))
-        let fy = H * 0.61                                                  // 울타리
-        for j in 0..<Int(W * 0.62 / (u * 0.07)) { ctx.fill(Path(roundedRect: CGRect(x: Double(j) * u * 0.07, y: fy - u * 0.05, width: u * 0.026, height: u * 0.075), cornerRadius: u * 0.013), with: .color(Qd.C(0xf7efdf))) }
-        ctx.fill(Path(CGRect(x: -BLEED, y: fy - u * 0.028, width: BLEED + W * 0.62, height: u * 0.014)), with: .color(Qd.C(0xf7efdf)))
-        let cb = cabin
-        ctx.thing(.cabin, cb.x, cb.y, k: cb.k, t: T, on: true)
-        let tk = clamp(u * 0.13, 50, 72)
-        var trees: [(Double, Double, Double, Bool)] = [(0.27, 0.63, 1, false), (0.53, 0.6, 0.8, true), (0.75, 0.62, 0.92, false)]
-        if big { trees += [(0.05, 0.62, 0.9, true), (0.4, 0.59, 0.75, false), (0.64, 0.6, 0.7, true)] }
-        for (j, t) in trees.enumerated() { ctx.thing(t.3 ? .pine : .tree, W * t.0, H * t.1, k: tk * t.2, t: T + Double(j), on: !t.3) }
-        let small: [(K, Double, Double)] = [(.mushroom, 0.36, 0.82), (.flower, 0.08, 0.8), (.flower, 0.95, 0.9), (.mushroom, 0.7, 0.98), (.flower, 0.62, 0.78), (.flower, 0.34, 0.97), (.tent, 0.12, 0.985)]
-            + (big ? [(.flower, 0.2, 0.7), (.mushroom, 0.88, 0.72), (.flower, 0.5, 0.88), (.pumpkin, 0.78, 0.74), (.flower, 0.02, 0.95)] : [])
-        for (j, s) in small.enumerated() where s.0 != .tent || big || H > W { ctx.thing(s.0, W * s.1, H * s.2, k: clamp(u * 0.05, 19, 28) * (s.0 == .tent ? 2.2 : 1), t: T + Double(j)) }
     }
 
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {

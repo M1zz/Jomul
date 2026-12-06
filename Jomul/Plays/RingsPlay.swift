@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 고리 쌓기 — 흔들 받침 위 막대와 크기가 다른 고리 다섯. 고리를 막대 위로 끌어다 놓으면 주르륵 내려간다.
 /// 어떤 순서든 끼워지지만 작은 고리 위에 얹힌 큰 고리는 건들건들한다. 막대 끝 공을 누르면 고리가 모두 쏟아진다.
-/// 큰 것부터 차례로 쌓으면 환호. 창가 깔개 위에 놓인 나무 장난감.
+/// 큰 것부터 차례로 쌓으면 환호. 바탕은 벽과 바닥 색뿐이다.
 final class RingsPlay: ToyModel {
     private struct Ring {
         var size: Int, paint: QaPaint          // size 0이 가장 크다
@@ -134,33 +134,7 @@ final class RingsPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, fy = floorY
-        // 놀이방 창가: 줄무늬 벽, 창문과 커튼, 깃발 줄, 마루와 둥근 깔개
-        Qa.wall(ctx, W, H, floorY: fy, hex: 0xdcebe0, pattern: 2, tint: 0xffffff, strength: 0.3)
-        Qa.wainscot(ctx, W, floorY: fy, height: min(110, H * 0.11))
-        Qa.planks(ctx, W, H, floorY: fy, hex: 0xe4c595)
-        if pad {
-            Qa.window(ctx, CGRect(x: W * 0.09, y: H * 0.11, width: 280, height: 300), t: T, curtain: 0xf4c9a8)
-            Qa.shelf(ctx, W * 0.8, H * 0.24, 270, items: [(.bear, -0.55, 34), (.rocket, 0.05, 30), (.ball, 0.6, 24)], t: T)
-            Qa.picture(ctx, CGRect(x: W * 0.74, y: H * 0.3, width: 120, height: 100), kind: 3, tilt: -0.03)
-            Qa.picture(ctx, CGRect(x: W * 0.74 + 140, y: H * 0.31, width: 84, height: 100), kind: 2, tilt: 0.04)
-            Qa.bunting(ctx, CGPoint(x: -30, y: H * 0.035), CGPoint(x: W + 30, y: H * 0.045), sag: 60, n: 15, t: T)
-            Qa.basket(ctx, W * 0.1, fy + 34, 70, t: T, toys: [.ball, .duck]); Qa.plant(ctx, W * 0.93, fy + 30, 74, t: T)
-            Qa.blocks(ctx, W * 0.83, fy + 40, 44)
-            Qa.sunPatch(ctx, W * 0.3, fy + 30, 300, 220, skew: 0.9, 0.16)
-        } else if wide {
-            Qa.window(ctx, CGRect(x: W * 0.07, y: H * 0.1, width: W * 0.19, height: H * 0.26), t: T, curtain: 0xf4c9a8)
-            Qa.picture(ctx, CGRect(x: W * 0.74, y: H * 0.1, width: W * 0.1, height: H * 0.2), kind: 3, tilt: -0.03)
-            Qa.picture(ctx, CGRect(x: W * 0.86, y: H * 0.13, width: W * 0.07, height: H * 0.17), kind: 2, tilt: 0.04)
-            Qa.plant(ctx, W * 0.96, fy + 12, u * 0.14, t: T); Qa.basket(ctx, W * 0.36, fy + 10, u * 0.1, t: T, toys: [.ball])
-        } else {
-            Qa.window(ctx, CGRect(x: W * 0.1, y: H * 0.14, width: W * 0.32, height: H * 0.19), t: T, curtain: 0xf4c9a8)
-            Qa.picture(ctx, CGRect(x: W * 0.66, y: H * 0.15, width: W * 0.24, height: H * 0.1), kind: 3, tilt: -0.03)
-            Qa.picture(ctx, CGRect(x: W * 0.7, y: H * 0.28, width: W * 0.16, height: H * 0.085), kind: 2, tilt: 0.04)
-            Qa.bunting(ctx, CGPoint(x: -20, y: H * 0.045), CGPoint(x: W + 20, y: H * 0.055), sag: 34, n: 9, t: T)
-            Qa.basket(ctx, W * 0.12, fy + 14, u * 0.11, t: T, toys: [.ball, .duck]); Qa.plant(ctx, W * 0.9, fy + 12, u * 0.13, t: T)
-        }
-        let rugC = pad ? baseY + 85 : wide ? baseY + (H - baseY) * 0.25 : baseY + (H - baseY) * 0.42
-        Qa.rug(ctx, cx, rugC, pad ? 540 : W * (wide ? 0.6 : 0.62), pad ? 205 : (H - fy) * (wide ? 0.4 : 0.47), [0xf2c4ae, 0xf8ead2, 0xf6dccb, 0xf8ead2])
+        Backdrops.plain(ctx, W, H, 0xdcebe0, floor: 0xe4c595, floorY: fy / H)
 
         func loose(_ back: Bool) {
             for r in rings where r.state == 0 && (slotAt(r.slot).y < baseY) == back {

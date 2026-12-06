@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 별자리 잇기: 밤 언덕의 야영지 위로 졸린 별 다섯여섯 개가 뜬다. 별에서 별로 손가락을 끌면(또는 이웃한 별을 차례로 톡톡)
+/// 별자리 잇기: 어두운 밤하늘에 졸린 별 다섯여섯 개가 뜬다. 별에서 별로 손가락을 끌면(또는 이웃한 별을 차례로 톡톡)
 /// 빛나는 줄이 남고 음이 하나씩 올라가며, 닿은 별은 눈을 반짝 뜬다. 순서는 아무래도 좋다. 줄을 다 이으면 별자리가 진짜 그림으로 살아나 둥실 떠나고,
 /// 새 별들이 하나씩 내려와 앉는다.
 final class StarsPlay: ToyModel {
@@ -26,7 +26,7 @@ final class StarsPlay: ToyModel {
     private var shape = StarsPlay.shapes[0]
     private var done: [Bool] = [], pulse: [Double] = []
     private var hold: [Int: Int] = [:], finger: [Int: CGPoint] = [:], lastTap: Int?
-    private var doneT = -1.0, born = 0.0, shoot = 5.0, cheerT = 9.0, demoT = 0.0
+    private var doneT = -1.0, born = 0.0, demoT = 0.0
 
     init() { newRound() }
     private func newRound() {
@@ -47,14 +47,13 @@ final class StarsPlay: ToyModel {
         let n = done.filter { $0 }.count, pa = pos(a), pb = pos(b)
         S.bell(PENTA[min(9, n + 1)] * 2, 0.45); S.glass(PENTA[min(9, n + 1)], 0.6); Haptic.buzz(7)
         for j in 0...5 { let f = Double(j) / 5; sparks.add(0, pa.x + (pb.x - pa.x) * f, pa.y + (pb.y - pa.y) * f, vx: Double.random(in: -40...40), vy: -80, life: 0.8, c: [Color.mustard, .white][j % 2], size: 0.7) }
-        if n == done.count { doneT = 0; hold = [:]; cheerT = 0; Cheer.win(&sparks, mid.x, mid.y) }
+        if n == done.count { doneT = 0; hold = [:]; Cheer.win(&sparks, mid.x, mid.y) }
         return true
     }
 
     func tick(_ date: Date, _ size: CGSize) {
         W = Double(size.width); H = Double(size.height)
-        let dt = clock.step(date); sparks.tick(dt); born += dt; shoot += dt; cheerT += dt
-        if shoot > 9 { shoot = 0 }
+        let dt = clock.step(date); sparks.tick(dt); born += dt
         for i in pulse.indices { pulse[i] += dt }
         if doneT >= 0 { doneT += dt; if doneT > 3.0 { round += 1; if round % order.count == 0 { order.shuffle() }; newRound() } }
         if Qd.demo > 0, doneT < 0, born > 0.9 {                           // (확인용) 줄을 하나씩 잇는다
@@ -73,8 +72,6 @@ final class StarsPlay: ToyModel {
                 hold[id] = i; pulse[i] = 0; Haptic.buzz(5)
                 if let l = lastTap, l != i, connect(l, i) {} else { S.glass(PENTA[i % 5 + 3], 0.5) }
                 lastTap = i
-            } else if p.y > H * 0.86 {   // 야영지: 부엉이가 부엉
-                cheerT = 0; S.boing(PENTA[2] * 0.5, 0.4); Haptic.buzz(5)
             } else {   // 빈 하늘: 작은 별똥
                 S.glass(PENTA[clamp(Int(p.x / max(1, W) * 5) + 4, 4, 9)] * 2, 0.25); Haptic.buzz(3)
                 sparks.add(0, p.x, p.y, vx: 60, vy: 30, life: 0.7, c: .white, size: 0.6)
@@ -92,7 +89,7 @@ final class StarsPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, u = u, m = mid
-        drawSky(ctx, T)
+        Backdrops.plain(ctx, W, H, 0x141a45)
         let fade = doneT < 0 ? 1.0 : clamp(1 - (doneT - 0.3) / 0.7, 0, 1)
         func arrive(_ i: Int) -> Double { doneT >= 0 ? 1 : clamp((born - Double(i) * 0.12) / 0.45, 0, 1) }     // 새 별이 하나씩 내려앉는다
         if fade > 0 {
@@ -159,41 +156,6 @@ final class StarsPlay: ToyModel {
             }
         }
         sparks.draw(ctx)
-    }
-
-    /// 밤하늘과 야영지: 은하수, 달, 별똥별, 언덕 겹겹, 망원경과 부엉이(아이패드는 천막과 모닥불, 곰까지)
-    private func drawSky(_ ctx: GraphicsContext, _ T: Double) {
-        let u = u
-        Qd.night(ctx, W, H, top: 0x141a45, bottom: 0x4f4a98, hz: 0.86, t: T, stars: big ? 150 : 80)
-        var mw = ctx; mw.translateBy(x: W * 0.5, y: H * 0.3); mw.rotate(by: .radians(-0.5))                    // 은하수
-        let len = hypot(W, H) * 0.75
-        mw.fill(ellipsePath(0, 0, len, u * 0.2), with: .radialGradient(Gradient(colors: [.white.opacity(0.1), .white.opacity(0)]), center: .zero, startRadius: 0, endRadius: len))
-        for j in 0..<(big ? 70 : 40) { let q = Double(j) * 0.618, x = ((q * 5.3).truncatingRemainder(dividingBy: 1) - 0.5) * len * 1.8, y = (((q * 2.9).truncatingRemainder(dividingBy: 1) - 0.5) + ((q * 7.1).truncatingRemainder(dividingBy: 1) - 0.5)) * u * 0.14
-            mw.fill(ellipsePath(x, y, 1.3, 1.3), with: .color(.white.opacity(0.3 + 0.3 * abs(sin(T + q * 9))))) }
-        Qd.moon(ctx, W * 0.85, H * 0.17, r: clamp(u * 0.07, 28, 44), t: T)
-        if shoot < 1.0 {
-            let a = shoot, x = W * (0.1 + a * 0.45), y = H * (0.12 + a * 0.1)
-            var p = Path(); p.move(to: CGPoint(x: x, y: y)); p.addLine(to: CGPoint(x: x - u * 0.18, y: y - u * 0.04))
-            ctx.stroke(p, with: .linearGradient(Gradient(colors: [.white.opacity(sin(a * .pi)), .white.opacity(0)]), startPoint: CGPoint(x: x, y: y), endPoint: CGPoint(x: x - u * 0.18, y: y - u * 0.04)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-        }
-        Qd.hill(ctx, W, H, y: H * 0.84, amp: u * 0.05, phase: 0.5, waves: 2.4, Qd.C(0x2f3a70))
-        Qd.hill(ctx, W, H, y: H * 0.875, amp: u * 0.03, phase: 2.4, waves: 1.6, Qd.C(0x2c5560))
-        let pk = clamp(u * 0.06, 22, 34)
-        for j in 0..<(big ? 8 : 4) { let x = W * [0.03, 0.3, 0.68, 0.97, 0.16, 0.45, 0.58, 0.82][j]; ctx.thing(.pine, x, Qd.hillY(W, x: x, y: H * 0.875, amp: u * 0.03, phase: 2.4, waves: 1.6) + 6, k: pk * (0.8 + Double(j % 3) * 0.2), t: T, shadow: false) }
-        Qd.hill(ctx, W, H, y: H * 0.925, amp: u * 0.02, phase: 1.1, waves: 1.2, Qd.C(0x356a62))
-        // 야영지
-        let k = clamp(u * 0.075, 30, 44), gy = H * 0.965, jh = Qd.hop(min(1, cheerT / 0.5))
-        ctx.thing(.telescope, W * 0.14, gy, k: k, t: T, a: cheerT < 1 ? cheerT : 0)
-        // 그루터기 위의 부엉이
-        let ox = W * 0.87
-        ctx.fill(Path(roundedRect: CGRect(x: ox - k * 0.5, y: gy - k * 0.5, width: k, height: k * 0.55), cornerRadius: k * 0.1), with: .color(Qd.C(0x7a5536)))
-        ctx.fill(ellipsePath(ox, gy - k * 0.5, k * 0.5, k * 0.13), with: .color(Qd.C(0xb58a58)))
-        ctx.thing(.owl, ox, gy - k * 0.5 - jh.up * k * 0.5, k: k * 0.85, t: T, a: (T.truncatingRemainder(dividingBy: 4.4) < 0.15) ? 0.2 : 0, sx: jh.sx, sy: jh.sy, shadow: false)
-        if big {
-            ctx.thing(.tent, W * 0.3, gy - 6, k: k * 1.3, t: T, on: true); Qd.glow(ctx, W * 0.3, gy - k * 0.6, k * 1.6, Qd.C(0xffe08a), 0.3)
-            ctx.thing(.fire, W * 0.66, gy + 4, k: k * 0.7, t: T); Qd.glow(ctx, W * 0.66, gy - k * 0.5, k * 2.2, Qd.C(0xf5a03a), 0.3 + 0.05 * sin(T * 9))
-            ctx.thing(.bear, W * 0.74, gy + 2 - jh.up * k * 0.4, k: k * 0.95, t: T, flip: false, sx: jh.sx, sy: jh.sy)
-        } else { ctx.thing(.bear, W * 0.33, gy + 2 - jh.up * k * 0.4, k: k * 0.85, t: T, flip: true, sx: jh.sx, sy: jh.sy) }
     }
 }
 

@@ -1,17 +1,17 @@
 import SwiftUI
 
-/// 짝 찾기(아기용): 풀밭에 편 소풍 돗자리 위에 엎어 둔 카드 여섯 장(세 쌍), 몇 판 뒤에는 여덟 장(큰 화면은 여덟 장에서 열두 장).
+/// 짝 찾기(아기용): 돗자리 위에 엎어 둔 카드 여섯 장(세 쌍), 몇 판 뒤에는 여덟 장(큰 화면은 여덟 장에서 열두 장).
 /// 톡 치면 빙글 뒤집혀 그림이 보인다. 같은 그림 둘은 그대로 남아 폴짝 뛰고, 다른 그림 둘은 아이가 볼 수 있게 한참 보여 준 뒤
-/// 갸웃하고 다시 엎어진다. 벌도 점수도 없다. 곁에 앉은 토끼가 같이 보며 좋아한다.
+/// 갸웃하고 다시 엎어진다. 벌도 점수도 없다.
 final class MemoryPlay: ToyModel {
     private struct Card { var kind: K; var f = 0.0, to = 0.0; var matched = false; var hop = 9.0, wig = 9.0, no = 9.0; var tilt = Double.random(in: -0.035...0.035) }
     private static let pool: [K] = [.duck, .frog, .sheep, .chick, .bear, .penguin, .owl, .turtle, .crab, .snail, .fish, .whale, .bee, .butterfly, .car, .balloon]
     private static let backs: [(Color, Color)] = [(.coral, Color(hex: 0xc94a36)), (.sky, Color(hex: 0x3f86bd)), (.plum, Color(hex: 0x7a62b0)), (.sage, Color(hex: 0x3f9a86))]
-    private var clock = Clock(), sparks = Sparks(), bunny = QeFriend(.bunny, tint: .mustard, scarf: true)
+    private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
     private var cards: [Card] = []
-    private var open: [Int] = [], waitT = 0.0, round = 0, doneT = -1.0, born = 0.0, big = false, basket = 9.0
+    private var open: [Int] = [], waitT = 0.0, round = 0, doneT = -1.0, born = 0.0, big = false
 
     init() { deal() }
     private func deal() {
@@ -28,10 +28,7 @@ final class MemoryPlay: ToyModel {
         }
     }
     private var wide: Bool { W > H * 1.1 }
-    private var hz: Double { H * (wide ? 0.12 : 0.13) }                       // 지평선
     private var area: CGRect { wide ? CGRect(x: W * 0.21, y: H * 0.16, width: W * 0.75, height: H * 0.8) : CGRect(x: W * 0.05, y: H * 0.225, width: W * 0.9, height: H * 0.75) }
-    private var fk: Double { clamp(u * 0.095, 34, 54) }
-    private var bunnyAt: (x: Double, y: Double) { wide ? (W * 0.105, H * 0.66) : (W * 0.2, H * 0.215) }
     private var grid: (cols: Int, rows: Int) { let n = cards.count; if wide { let r = n <= 8 ? 2 : 3; return (n / r, r) }; let c = n <= 8 ? 2 : 3; return (c, n / c) }
     /// 카드 칸: 세로 화면은 두(세) 줄로 세우고, 가로 화면은 두(세) 층으로 눕힌다
     private func frame(_ i: Int) -> CGRect {
@@ -46,7 +43,7 @@ final class MemoryPlay: ToyModel {
         let pad = Qe.pad(Double(size.width), Double(size.height))
         W = Double(size.width); H = Double(size.height)
         if pad != big { big = pad; deal() }
-        let dt = clock.step(date); sparks.tick(dt); bunny.tick(dt); born += dt; basket += dt
+        let dt = clock.step(date); sparks.tick(dt); born += dt
         for i in cards.indices {
             cards[i].hop += dt; cards[i].wig += dt; cards[i].no += dt
             let d = cards[i].to - cards[i].f
@@ -69,15 +66,11 @@ final class MemoryPlay: ToyModel {
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {
         guard phase == .began else { return }
         guard let i = cards.indices.first(where: { frame($0).insetBy(dx: -6, dy: -6).contains(p) }) else {
-            if hypot(p.x - bunnyAt.x, p.y - (bunnyAt.y - fk * 1.5)) < fk * 1.4 { bunny.cheer(); S.boing(PENTA[6], 0.4); Haptic.buzz(5); sparks.hearts(p.x, p.y - 24, n: 1); return }   // 토끼: 간질간질
-            let b = basketAt
-            if hypot(p.x - b.x, p.y - (b.y - fk * 0.5)) < fk * 1.2 { basket = 0; S.wood(PENTA[3], 0.5); S.pop(); Haptic.buzz(5); sparks.burst(b.x, b.y - fk, n: 6, kind: 4, speed: 150); return }   // 바구니: 들썩
             S.tick(clamp(Int(p.y / max(1, H) * 6), 0, 6)); Haptic.buzz(3)
-            if p.y > hz { for j in 0..<3 { sparks.add(4, p.x, p.y, vx: Double(j - 1) * 60, vy: -120, life: 0.6, c: .sage, size: 0.7) } } else { sparks.add(0, p.x, p.y, vy: -90, life: 0.5, c: .mustard, size: 0.6) }
+            sparks.add(0, p.x, p.y, vy: -90, life: 0.5, c: .mustard, size: 0.6)
             return
         }
         let r = frame(i)
-        bunny.watch(r.midX, r.midY, from: bunnyAt.x, bunnyAt.y, k: fk)
         if cards[i].matched {   // 이미 찾은 짝: 폴짝
             cards[i].hop = 0; S.boing(PENTA[4 + i % 5], 0.4); Haptic.buzz(4); return
         }
@@ -92,29 +85,17 @@ final class MemoryPlay: ToyModel {
             let n = cards.filter { $0.matched }.count / 2
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
                 guard let self, self.cards.indices.contains(a), self.cards.indices.contains(b), self.cards[a].matched else { return }
-                self.cards[a].hop = 0; self.cards[b].hop = 0; Cheer.good(n); self.bunny.cheer()
+                self.cards[a].hop = 0; self.cards[b].hop = 0; Cheer.good(n)
                 let ra = self.frame(a); self.sparks.hearts(ra.midX, ra.minY, n: 2); self.sparks.hearts(r.midX, r.minY, n: 2)
                 self.sparks.burst(ra.midX, ra.midY, n: 6, kind: 0, speed: 150); self.sparks.burst(r.midX, r.midY, n: 6, kind: 0, speed: 150)
                 if n == self.cards.count / 2 { self.doneT = 0; Cheer.win(&self.sparks, self.area.midX, self.area.midY) }
             }
-        } else { waitT = 1.9; bunny.gasp() }   // 다른 그림: 충분히 보여 준 뒤 엎는다
+        } else { waitT = 1.9 }   // 다른 그림: 충분히 보여 준 뒤 엎는다
     }
 
-    private var basketAt: (x: Double, y: Double) { wide ? (W * 0.105, H * 0.92) : (W * 0.8, H * 0.2) }
-
-    /// 소풍 나온 풀밭: 하늘과 나무, 체크무늬 돗자리, 바구니
-    private func drawPicnic(_ ctx: GraphicsContext) {
-        let T = clock.T, q = clamp(u * 0.11, 40, 64), pad = Qe.pad(W, H), hz = self.hz
-        Qe.sky(ctx, W, H, 0xbfe6f5, 0xf2fafc, to: hz)
-        Qe.cloud(ctx, (W * 0.3 + T * 5).truncatingRemainder(dividingBy: W + 300) - 150, hz * 0.45, q * 0.45, o: 0.9)
-        Qe.hill(ctx, W, H, y: hz - q * 0.1, amp: q * 0.32, len: W * 0.3, phase: 1.4, Color(hex: 0xc5ecc9))
-        for (i, x) in (pad || wide ? [0.04, 0.3, 0.52, 0.76, 0.97] : [0.05, 0.5, 0.95]).enumerated() { Qe.tree(ctx, W * x, hz + q * 0.42, q * (0.62 + 0.12 * Double(i % 2)), t: T + Double(i), shadow: false) }
-        Qe.hill(ctx, W, H, y: hz + q * 0.45, amp: q * 0.1, len: W * 0.5, phase: 3.3, Color(hex: 0xa3dcae), Color(hex: 0x8fd3a0))
-        let cols: [Color] = [.white, .mustard, Color(hex: 0xf2a0b0), .coral]
-        for i in 0..<(pad ? 30 : 16) {
-            let f = Double(i), x = W * ((f * 0.618 + 0.07).truncatingRemainder(dividingBy: 1)), y = hz + q * 0.9 + (H - hz - q * 0.9) * ((f * 0.37 + 0.03).truncatingRemainder(dividingBy: 1))
-            if i % 2 == 0 { Qe.tuft(ctx, x, y, q * 0.24, c: Color(hex: 0x74c48a), t: T) } else { Qe.flower(ctx, x, y, q * 0.17, c: cols[i % cols.count], t: T) }
-        }
+    /// 카드가 놓인 체크무늬 돗자리
+    private func drawMat(_ ctx: GraphicsContext) {
+        Backdrops.plain(ctx, W, H, 0xa3dcae)
         // 돗자리: 카드가 놓인 자리보다 넉넉하게
         let n = cards.count
         var box = frame(0)
@@ -130,16 +111,6 @@ final class MemoryPlay: ToyModel {
         var y = mat.minY - cell * 0.3; k = 0
         while y < mat.maxY { if k % 2 == 0 { g.fill(Path(CGRect(x: mat.minX, y: y, width: mat.width, height: cell)), with: .color(Color(hex: 0xa9d2ec, opacity: 0.45))) }; y += cell; k += 1 }
         ctx.stroke(Path(roundedRect: mat.insetBy(dx: 5, dy: 5), cornerRadius: rad - 4), with: .color(.white.opacity(0.9)), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [8, 9]))
-        // 바구니(누르면 들썩)
-        let b = basketAt, bk = fk * 0.62, sq = Qe.squash(basket, amp: 0.14)
-        Qe.shadow(ctx, b.x, b.y + 2, bk * 1.4)
-        var bg = ctx; bg.translateBy(x: b.x, y: b.y); bg.scaleBy(x: 1 + sq, y: 1 - sq)
-        let d = Pen(g: bg, k: bk)
-        d.arc(0, -0.9, 0.95, Color(hex: 0xb58a58), 0.16)
-        d.e(-0.45, -1.15, 0.36, 0.34, .coral); d.e(0.3, -1.2, 0.4, 0.36, Color(hex: 0x8fd3a0)); d.e(0.32, -1.5, 0.08, 0.14, Color(hex: 0x3fa08c), 0.4)   // 사과와 배
-        d.p([(-1.2, -1.0), (1.2, -1.0), (0.95, 0), (-0.95, 0)], Color(hex: 0xd9a868)); d.p([(0.3, -1.0), (1.2, -1.0), (0.95, 0), (0.25, 0)], .black.opacity(0.08))
-        for yy in [-0.72, -0.4] { d.r(-1.1, yy, 2.2, 0.06, 0, Color(hex: 0xb58a58)) }
-        d.r(-1.28, -1.1, 2.56, 0.22, 0.1, Color(hex: 0xe6bd80)); d.p([(-0.5, -1.0), (0.2, -1.0), (-0.05, -0.45), (-0.4, -0.55)], Color(hex: 0xfbf6ea)); d.p([(-0.36, -1.0), (-0.14, -1.0), (-0.2, -0.5), (-0.34, -0.54)], Color(hex: 0xe8604a, opacity: 0.6))
     }
 
     private func drawCard(_ ctx: GraphicsContext, _ i: Int, lifted: Bool) {
@@ -182,9 +153,7 @@ final class MemoryPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, !cards.isEmpty else { return }
         let T = clock.T
-        drawPicnic(ctx)
-        let cheer = bunny.joy < 1.1 || doneT >= 0
-        bunny.draw(ctx, bunnyAt.x, bunnyAt.y, k: fk, armL: cheer ? 2.6 + sin(T * 9) * 0.15 : 0.42, armR: cheer ? 2.6 - sin(T * 9) * 0.15 : 0.42)
+        drawMat(ctx)
         if open.isEmpty, doneT < 0, born > 1.2, !cards.contains(where: { $0.matched }) { let r = frame(0); Qe.glow(ctx, r.midX, r.midY, Double(r.width) * 0.85, .white, t: T, o: 0.5) }   // 첫 장을 눌러 보라는 귀띔
         for i in cards.indices where cards[i].f <= 0.001 || cards[i].f >= 0.999 { drawCard(ctx, i, lifted: false) }
         for i in cards.indices where cards[i].f > 0.001 && cards[i].f < 0.999 { drawCard(ctx, i, lifted: true) }   // 뒤집히는 카드는 맨 위에

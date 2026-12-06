@@ -14,7 +14,7 @@ final class FishingPlay: ToyModel {
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
     private var wide: Bool { W > H * 1.1 }
-    private var gullX = -200.0, gullHop = 9.0, pailT = 9.0, sunT = 9.0, weed = 9.0
+    private var pailT = 9.0
     private var fish: [Fish] = [], flies: [Fly] = [], bucket: [Int] = []
     private var fingers: [Int: (x: Double, y: Double)] = [:]
     private var hookX = 0.0, hookY = 0.0, hookT = 0.0, hooked: Int?, bite = 9.0, reel = 0.0
@@ -43,10 +43,8 @@ final class FishingPlay: ToyModel {
             if Qe.demo == 2 { bucket = [0, 1, 2, 3, 0]; doneT = 0.3; bear.cheer() }                                                                  // 다섯을 잡은 뒤
         }
         let dt = clock.step(date), T = clock.T
-        sparks.tick(dt); bite += dt; bear.tick(dt); gullHop += dt; pailT += dt; sunT += dt; weed += dt
-        gullX += 26 * dt; if gullX > W + 260 { gullX = -260 }
+        sparks.tick(dt); bite += dt; bear.tick(dt); pailT += dt
         bear.watch(hookX, hookY, from: onBoat(-1.15, 0.4).x, onBoat(-1.15, 0.4).y, k: bk)
-        if Int(T * 0.9) != Int((T - dt) * 0.9) { sparks.add(2, Double.random(in: 0...W), H - Double.random(in: 10...60), vx: 0, vy: -38, life: 2.6, size: Double.random(in: 0.5...1.1)) }   // 바닥에서 올라오는 공기 방울
         for i in fish.indices {
             if fish[i].wait > 0 {   // 잡혀 간 자리에 새 친구(가끔 장화·보물 상자)가 온다
                 fish[i].wait -= dt
@@ -115,58 +113,11 @@ final class FishingPlay: ToyModel {
         }
     }
 
-    private var sunAt: (x: Double, y: Double) { (W * 0.87, wide ? H * 0.14 : H * 0.115) }
-    /// 하늘과 바다: 해, 구름, 먼 섬, 깊이에 따라 짙어지는 물, 모래 바닥의 물풀과 조개
+    /// 하늘 색 하나와 바다(깊을수록 짙어지는 물)
     private func drawSea(_ ctx: GraphicsContext) {
-        let T = clock.T, q = clamp(u * 0.1, 38, 60)
-        Qe.sky(ctx, W, H, 0xbfe6f5, 0xe9f6fb, to: sy)
-        Qe.sun(ctx, sunAt.x, sunAt.y, q * 0.56 * (1 + Qe.squash(sunT, amp: 0.1)), t: T)
-        Qe.cloud(ctx, (W * 0.22 + T * 6).truncatingRemainder(dividingBy: W + 300) - 150, sy * 0.5, q * 0.62)
-        Qe.cloud(ctx, (W * 0.8 + T * 4).truncatingRemainder(dividingBy: W + 300) - 150, sy * 0.74, q * 0.42, o: 0.8)
-        // 먼 섬: 야자수와 등대
-        let ix = wide ? W * 0.14 : W * 0.13, ik = q * 0.5
-        ctx.fill(ellipsePath(ix, sy + ik * 0.2, ik * 2.5, ik * 0.85), with: .color(Color(hex: 0xf2dca4)))
-        ctx.fill(ellipsePath(ix - ik * 0.3, sy + ik * 0.1, ik * 1.6, ik * 0.75), with: .color(Color(hex: 0x9fd8ac)))
-        ctx.thing(.palm, ix - ik * 0.7, sy - ik * 0.35, k: ik * 0.95, t: T, shadow: false)
-        if wide || Qe.pad(W, H) { ctx.thing(.lighthouse, W * 0.93, sy + 4, k: ik * 0.9, t: T, shadow: false) }
-        // 갈매기: 천천히 가로질러 난다(누르면 끼룩)
-        let gy = sy * (wide ? 0.3 : 0.36) + sin(T * 1.3) * 6 - (gullHop < 0.6 ? sin(gullHop / 0.6 * .pi) * 16 : 0)
-        ctx.thing(.bird, gullX, gy, k: q * 0.4, t: T, a: gullHop < 0.6 ? gullHop / 0.6 : 0, flip: true, shadow: false)
-        // 물: 얕은 데서 깊은 데로 세 겹
+        Backdrops.plain(ctx, W, H, 0xbfe6f5)
         ctx.fill(Path(CGRect(x: -BLEED, y: sy, width: W + BLEED * 2, height: H - sy + BLEED)), with: .linearGradient(
             Gradient(colors: [Color(hex: 0x86d0e6), Color(hex: 0x4c9ccc), Color(hex: 0x2f6fa8)]), startPoint: CGPoint(x: 0, y: sy), endPoint: CGPoint(x: 0, y: H)))
-        for (i, f) in [0.36, 0.68].enumerated() {
-            var band = Path(); let y = sy + (H - sy) * f
-            band.move(to: CGPoint(x: -BLEED, y: H + BLEED)); var x = -BLEED
-            while x <= W + BLEED + 20 { band.addLine(to: CGPoint(x: x, y: y + sin(x * 0.012 + T * 0.5 + Double(i) * 2) * 9)); x += 20 }
-            band.addLine(to: CGPoint(x: W + BLEED, y: H + BLEED)); band.closeSubpath()
-            ctx.fill(band, with: .color(Color(hex: 0x1f4f86, opacity: 0.13)))
-        }
-        for i in 0..<4 {                                                      // 물속으로 드는 빛줄기
-            let f = Double(i), x = W * (0.12 + 0.26 * f) + sin(T * 0.4 + f) * 18
-            var ray = Path()
-            ray.move(to: CGPoint(x: x, y: sy)); ray.addLine(to: CGPoint(x: x + q * 0.7, y: sy)); ray.addLine(to: CGPoint(x: x + q * 0.2 - q * 1.6, y: H)); ray.addLine(to: CGPoint(x: x - q * 2.6, y: H)); ray.closeSubpath()
-            ctx.fill(ray, with: .linearGradient(Gradient(colors: [.white.opacity(0.13), .white.opacity(0)]), startPoint: CGPoint(x: 0, y: sy), endPoint: CGPoint(x: 0, y: sy + (H - sy) * 0.8)))
-        }
-        for i in 0..<9 {                                                      // 멀리 지나가는 작은 물고기 떼
-            let f = Double(i), x = (W * 1.3 - (T * 14 + f * 23 + Double(i / 3) * W * 0.5).truncatingRemainder(dividingBy: W * 1.6)), y = sy + (H - sy) * (0.3 + 0.2 * Double(i / 3)) + sin(f * 2.1) * 12 + sin(T + f) * 3
-            let d = ctx.pen(x, y, k: q * 0.16)
-            d.e(0, 0, 1, 0.5, Color(hex: 0x1f4f86, opacity: 0.2)); d.p([(0.8, 0), (1.5, -0.5), (1.5, 0.5)], Color(hex: 0x1f4f86, opacity: 0.2))
-        }
-        // 모래 바닥
-        let by = H - min(H * 0.045, 40)
-        Qe.hill(ctx, W, H, y: by, amp: q * 0.16, len: W * 0.21, phase: 1, Color(hex: 0xf0d9a4), Color(hex: 0xe0c487))
-        let sway = sin(T * 1.2) * 0.25 + (weed < 0.8 ? sin(weed * 16) * 0.5 * (1 - weed / 0.8) : 0)
-        for (i, fxp) in [0.06, 0.24, 0.5, 0.72, 0.93].enumerated() {              // 물풀
-            let x = W * fxp, k = q * (0.5 + 0.12 * Double(i % 3)), base = Qe.hillY(x, y: by, amp: q * 0.16, len: W * 0.21, phase: 1) + 6
-            for (j, dx) in [-0.35, 0.0, 0.35].enumerated() {
-                var p = Path(); let h = k * (1.7 + Double(j % 2) * 0.7), bend = (sway + sin(T * 0.9 + Double(i + j)) * 0.12) * h * 0.4
-                p.move(to: CGPoint(x: x + dx * k, y: base)); p.addQuadCurve(to: CGPoint(x: x + dx * k + bend, y: base - h), control: CGPoint(x: x + dx * k - bend * 0.4, y: base - h * 0.55))
-                ctx.stroke(p, with: .color(Color(hex: j == 1 ? 0x3fa08c : 0x4fb8a0, opacity: 0.9)), style: StrokeStyle(lineWidth: k * 0.22, lineCap: .round))
-            }
-        }
-        ctx.thing(.coral, W * 0.15, by + q * 0.25, k: q * 0.56, t: T, shadow: false); ctx.thing(.shell, W * 0.82, by + q * 0.3, k: q * 0.36, t: T, shadow: false)
-        ctx.thing(.starfish, W * 0.38, by + q * 0.34, k: q * 0.3, t: T, shadow: false); ctx.thing(.rock, W * 0.63, by + q * 0.32, k: q * 0.42, t: T, shadow: false)
     }
 
     /// 배와 곰, 양동이, 낚싯대(배와 함께 살랑살랑 흔들린다)
@@ -221,7 +172,7 @@ final class FishingPlay: ToyModel {
             creature(ctx, f.kind, f.x, y, k: size(f.kind) * (near ? 1.08 : 1), rot: f.kind >= 5 ? sin(T + f.seed) * 0.2 : sin(T * 3 + f.seed) * 0.04, flip: f.dir > 0, open: near)
         }
         drawBoat(ctx)
-        // 물결 두 겹(배 밑을 살짝 덮는다)과 물비늘
+        // 물결 두 겹(배 밑을 살짝 덮는다)
         for (i, o) in [(0, 0.5), (1, 0.8)] {
             var wave = Path(); let ph = Double(i) * 1.7, yy = sy + Double(i) * 4
             wave.move(to: CGPoint(x: -BLEED, y: yy + 34))
@@ -230,7 +181,6 @@ final class FishingPlay: ToyModel {
             wave.addLine(to: CGPoint(x: W + BLEED, y: yy + 34))
             ctx.fill(wave, with: .linearGradient(Gradient(colors: [Color(hex: 0x9adcf0, opacity: o), Color(hex: 0x86d0e6, opacity: 0)]), startPoint: CGPoint(x: 0, y: yy), endPoint: CGPoint(x: 0, y: yy + 34)))
         }
-        for i in 0..<6 { let f = Double(i); ctx.fill(Path(roundedRect: CGRect(x: (W * (0.1 + 0.19 * f) + T * 9).truncatingRemainder(dividingBy: W + 60) - 30, y: sy + 9 + Double(i % 2) * 8, width: 26 + f * 3, height: 3.5), cornerRadius: 1.75), with: .color(.white.opacity(0.5))) }
         // 낚싯줄과 자석 바늘
         let tp = tip
         var line = Path()
@@ -259,13 +209,10 @@ final class FishingPlay: ToyModel {
         let x = Double(p.x), y = Double(p.y)
         switch phase {
         case .began:
-            if y < sy - 4 {                                               // 물 위: 해·갈매기·곰이 대답한다
-                let q = clamp(u * 0.1, 38, 60), b = onBoat(-1.15, -1.6)
+            if y < sy - 4 {                                               // 물 위: 곰이 대답한다
+                let b = onBoat(-1.15, -1.6)
                 if hypot(x - b.x, y - b.y) < bk * 1.5 { bear.cheer(); S.boing(PENTA[5], 0.4); Haptic.buzz(5); sparks.hearts(x, y - 24, n: 1); return }
-                if hypot(x - gullX, y - sy * 0.36) < q * 1.1 { gullHop = 0; S.glass(PENTA[9] * 2, 0.3); S.glass(PENTA[7] * 2, 0.25); Haptic.buzz(4); sparks.add(5, gullX, y - 24, vy: -50, life: 1); return }
-                if hypot(x - sunAt.x, y - sunAt.y) < q * 1.1 { sunT = 0; S.bell(PENTA[8], 0.25); Haptic.buzz(4); sparks.burst(x, y, n: 8, kind: 0, speed: 130, colors: [.mustard, .white]); return }
             }
-            if y > H - bk * 1.6 { weed = 0 }
             fingers[id] = (x, y); hookT = clamp(y, sy + 10, H - 24)
             S.drop(PENTA[3], 0.3); Haptic.buzz(4)
             for _ in 0..<3 { sparks.add(2, hookX + Double.random(in: -10...10), max(hookY, sy + 8), vy: -50, life: 0.9) }

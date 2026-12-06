@@ -1,18 +1,17 @@
 import SwiftUI
 
-/// 크게 작게: 풀밭 한가운데 곰 친구 하나와 나무 밀대(세로 화면은 가로로, 전화 가로 화면은 세로로) 하나. 밀대를 끌면 그 자리에서 바로 바뀐다.
+/// 크게 작게: 곰 친구 하나와 나무 밀대(세로 화면은 가로로, 전화 가로 화면은 세로로) 하나. 밀대를 끌면 그 자리에서 바로 바뀐다.
 /// 밀대 양 끝에는 그림이 있다(작은 곰↔큰 곰, 달팽이↔토끼, 작은 북↔큰 북). 그림 단추 셋으로 놀이를 고른다:
-/// 크다↔작다(곰이 커지고 작아지며 소리도 낮아지고 높아진다), 빠르다↔느리다(걸음과 지나가는 풍경이 빨라지고 느려진다),
+/// 크다↔작다(곰이 커지고 작아지며 소리도 낮아지고 높아진다), 빠르다↔느리다(걸음과 발밑을 지나가는 자갈이 빨라지고 느려진다),
 /// 큰 소리↔작은 소리(북소리와 소리 물결이 커지고 작아진다). 밀대가 끝에 닿으면 "커요", "작아요" 하고 말해 준다.
 final class OppositesPlay: ToyModel {
     private static let ends: [(lo: (String, String), hi: (String, String))] = [
         (("작아요", "small"), ("커요", "big")), (("느려요", "slow"), ("빨라요", "fast")), (("작은 소리", "quiet"), ("큰 소리", "loud"))]
     private static let modes: [(String, String)] = [("크게 작게", "big and small"), ("빠르게 느리게", "fast and slow"), ("큰 소리 작은 소리", "loud and quiet")]
     private static let tint: [UInt32] = [0xe8604a, 0x4fa3dc, 0xf5c93a]
-    private struct Deco { var kind: K?; var x: Double, y: Double, k: Double; var row: Int; var hue = 0 }
 
     private var clock = Clock(), sparks = Sparks(), taps = QcTaps()
-    private var W = 0.0, H = 0.0, laidFor = CGSize.zero, deco: [Deco] = []
+    private var W = 0.0, H = 0.0
     private var u: Double { Qc.unit(W, H) }
     private var mode = 0, vals = [0.5, 0.4, 0.5], size = QcSpring(0.5)
     private var grabs: Set<Int> = [], lastQ = 6, endSaid = 0, lastSound = 0.0, idle = 0.0
@@ -42,23 +41,7 @@ final class OppositesPlay: ToyModel {
     private var ir: Double { wide ? min(30, H * 0.075) : clamp(W * 0.066, 24, 40) }               // 끝 그림 반지름
     private func value(_ p: CGPoint) -> Double { clamp(wide ? 0.5 - (p.y - H * 0.52) / span : (p.x - W / 2) / span + 0.5, 0, 1) }
     private func pitch(_ x: Double) -> Double { 620 * pow(2, -2.3 * x) }   // 클수록 낮은 목소리
-    private var loop: Double { max(W, 500) + 360 }                         // 풍경이 한 바퀴 도는 길이
-
-    private func lay() {
-        laidFor = CGSize(width: W, height: H); deco = []
-        let f = feet, k = bk, far: [K] = [.tree, .house, .pine, .windmill, .tree, .cabin, .pine, .tree]
-        let n = Int(loop / (big ? 190 : 150))
-        for i in 0..<n { deco.append(Deco(kind: far[i % far.count], x: (Double(i) + 0.3) * loop / Double(n), y: hz + 4, k: min(k * 0.42, 40) * (i % 3 == 0 ? 1.15 : 1), row: 0)) }
-        deco.append(Deco(kind: .tree, x: wide ? f.x - k * 3.2 : max(k * 1.15, W * 0.17), y: f.y - k * 0.35, k: k * 0.95, row: 1))      // 키를 견줄 나무
-        if big { deco.append(Deco(kind: .house, x: W * 0.86, y: f.y - k * 0.4, k: 80, row: 1)); deco.append(Deco(kind: .sheep, x: W * 0.74, y: f.y + 60, k: 42, row: 2)); deco.append(Deco(kind: .pine, x: W + 150, y: f.y - k * 0.3, k: 90, row: 1)) }
-        deco.append(Deco(kind: .mushroom, x: wide ? f.x + k * 2.6 : min(W - k * 0.6, W * 0.87), y: f.y + k * 0.25, k: k * 0.42, row: 2))  // 키를 견줄 버섯
-        let m = big ? 26 : 12, bottom = (wide ? H : at(0).y - hr * 2) - f.y
-        for i in 0..<m {
-            let fx = (Double(i) * 0.618 + 0.05).truncatingRemainder(dividingBy: 1), fy = (Double(i) * 0.37 + 0.21).truncatingRemainder(dividingBy: 1)
-            deco.append(Deco(kind: nil, x: fx * loop, y: f.y + 14 + fy * max(20, bottom - 20), k: clamp(u * 0.036, 14, 22), row: 2, hue: i))
-        }
-        deco.sort { ($0.row, $0.y) < ($1.row, $1.y) }
-    }
+    private var loop: Double { max(W, 500) + 360 }                         // 발밑 자갈이 한 바퀴 도는 길이
 
     private func set(_ x: Double) {
         vals[mode] = x
@@ -80,7 +63,6 @@ final class OppositesPlay: ToyModel {
     func tick(_ date: Date, _ size: CGSize) {
         let first = W == 0
         W = Double(size.width); H = Double(size.height)
-        if laidFor != size { lay() }
         if first, Qc.demo > 0 { mode = (Qc.demo - 1) % 3; vals = Qc.demo > 3 ? [0.05, 0.1, 0.1] : [1, 0.9, 1]; self.size.x = vals[0]; hit = 0.1 }   // (확인용) 1…3 끝까지 민 모습, 4…6 반대쪽
         let dt = clock.step(date); sparks.tick(dt); taps.tick(dt)
         hop += dt; hit += dt; poke += dt; idle += dt
@@ -97,7 +79,7 @@ final class OppositesPlay: ToyModel {
                 sparks.add(6, feet.x + (Int(walk) % 2 == 0 ? -1 : 1) * bk * 0.45, feet.y, vx: -40 - v * 140, vy: -20, life: 0.5, size: 0.5 + v * 0.4)
             }
         } else {
-            let home = (dist / loop).rounded() * loop                    // 풍경이 제자리로 스르르 돌아온다
+            let home = (dist / loop).rounded() * loop                    // 자갈이 제자리로 스르르 돌아온다
             dist += (home - dist) * min(1, dt * 3)
             if mode == 2 { beat += dt; if beat > 0.5 { beat = 0; drum() } }
         }
@@ -139,42 +121,15 @@ final class OppositesPlay: ToyModel {
         }
     }
 
-    private func meadow(_ ctx: GraphicsContext, _ T: Double) {
-        let y = hz, f = feet
-        ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .linearGradient(
-            Gradient(colors: [Color(hex: 0xc4e6f4), Color(hex: 0xf4f9f1)]), startPoint: CGPoint(x: 0, y: -BLEED * 0.3), endPoint: CGPoint(x: 0, y: y)))
-        let sunP = wide ? CGPoint(x: W * 0.72, y: H * 0.2) : CGPoint(x: W * 0.84, y: chipAt(0).y + kr * 2.6)
-        Qc.sun(ctx, sunP.x, sunP.y, u * 0.05, t: T)
-        for i in 0..<(big ? 5 : 3) {
-            let sp = W + 360, x = sp - (T * (6 + Double(i) * 3) + dist * 0.12 + Double(i) * sp * 0.39).truncatingRemainder(dividingBy: sp) - 180
-            Qc.cloud(ctx, x, (wide ? H * 0.14 : chipAt(0).y + kr * 1.9) + H * 0.06 * Double(i % 3), u * (0.045 - 0.007 * Double(i % 3)), 0.85)
-        }
-        Qc.hill(ctx, W, H, y: y + 4, amp: u * 0.17, phase: 1.0 + dist * 0.0012, Color(hex: 0xc9ebc8), bumps: 1.3)
-        Qc.hill(ctx, W, H, y: y + 4, amp: u * 0.08, phase: 4.0 + dist * 0.0028, Color(hex: 0xb2e2b6), bumps: 2.2)
-        drawDeco(ctx, T, row: 0)
-        ctx.fill(Path(CGRect(x: -BLEED, y: y, width: W + BLEED * 2, height: H - y + BLEED)), with: .linearGradient(
-            Gradient(colors: [Color(hex: 0xa7ddae), Color(hex: 0x8fd29c)]), startPoint: CGPoint(x: 0, y: y), endPoint: CGPoint(x: 0, y: H)))
-        var path = Path()                                                // 곰이 선 흙길(옆으로 길게)
-        path.addRoundedRect(in: CGRect(x: -BLEED, y: f.y - bk * 0.2, width: W + BLEED * 2, height: bk * 0.62), cornerSize: CGSize(width: 20, height: 20))
-        ctx.fill(path, with: .color(Color(hex: 0xead9b0, opacity: 0.85)))
+    /// 조용한 바탕과 곰이 선 바닥. 발밑 자갈은 걸음 빠르기를 보여 준다.
+    private func ground(_ ctx: GraphicsContext) {
+        let f = feet
+        Backdrops.plain(ctx, W, H, 0xc4e6f4, floor: 0xa7ddae, floorY: hz / H)
         for i in 0..<10 {                                                // 길 위 자갈(걸으면 지나간다)
             let sp = loop, x = sp - (dist + Double(i) * sp / 10).truncatingRemainder(dividingBy: sp) - 180
             ctx.fill(ellipsePath(x, f.y + bk * (0.02 + 0.3 * Double(i % 3) / 2), bk * 0.07, bk * 0.03), with: .color(Color(hex: 0xcfb98a)))
         }
     }
-    private func drawDeco(_ ctx: GraphicsContext, _ T: Double, row: Int) {
-        let par = row == 0 ? 0.35 : 1.0
-        for (i, d) in deco.enumerated() where d.row == row {
-            var x = (d.x - dist * par).truncatingRemainder(dividingBy: loop); if x < -180 { x += loop }; if x > loop - 180 { x -= loop }
-            guard x > -160, x < W + 160 else { continue }
-            if let kind = d.kind {
-                if row == 0 { var g = ctx; g.opacity = 0.75; g.thing(kind, x, d.y, k: d.k, t: T, shadow: false) }
-                else { Qc.contact(ctx, x, d.y + 2, d.k * 0.9, 0.2); ctx.thing(kind, x, d.y, k: d.k, t: T + Double(i), shadow: false) }
-            } else if d.hue % 3 == 0 { Qc.flower(ctx, x, d.y, d.k, [Color.white, Color(hex: 0xf9d862), Color(hex: 0xf0a9b4), Color(hex: 0xc9b6f0)][d.hue % 4], t: T) }
-            else { Qc.tuft(ctx, x, d.y, d.k * 1.1, Color(hex: 0x6fc088), t: T) }
-        }
-    }
-
     private func drawBear(_ ctx: GraphicsContext, _ T: Double) {
         let f = feet, x = clamp(size.x, -0.08, 1.12)
         let k = bk * (mode == 0 ? 0.42 + 0.88 * x : 0.95) * (0.8 + 0.2 * min(1.2, swap.x))
@@ -302,11 +257,9 @@ final class OppositesPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T
-        meadow(ctx, T)
-        drawDeco(ctx, T, row: 1)
+        ground(ctx)
         taps.draw(ctx)
         drawBear(ctx, T)
-        drawDeco(ctx, T, row: 2)
         drawSlider(ctx, T)
         drawChips(ctx, T)
         sparks.draw(ctx)

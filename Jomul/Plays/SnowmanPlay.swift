@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 눈사람: 눈밭에서 작은 눈덩이를 땅을 따라 끌면 데굴데굴 구르며 커지고(뽀드득 소리, 눈 위에 자국) ,
+/// 눈사람: 작은 눈덩이를 땅을 따라 끌면 데굴데굴 구르며 커지고(뽀드득 소리, 눈 위에 자국) ,
 /// 다른 눈덩이 위에 놓으면 쌓인다(큰 것이 아래면 든든하고, 아니면 흔들흔들 — 그래도 된다).
 /// 셋을 쌓으면 당근 코·모자·목도리·나뭇가지 팔이 나오고, 다 달아 주면 눈을 뜨고 손을 흔든다.
 final class SnowmanPlay: ToyModel {
@@ -8,13 +8,10 @@ final class SnowmanPlay: ToyModel {
     private struct Item { var kind: Int; var x = 0.0, y = 0.0; var done = false; var t = 9.0 }                                   // 0 당근, 1 모자, 2 목도리, 3·4 팔
     private struct Grab { var ball = -1; var item = -1; var step = 0.0; var track = -1 }
 
-    private var clock = Clock(), sparks = Sparks(), bunny = QeFriend(.bunny, hat: 2, tint: .coral, scarf: true)
+    private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
     private var wide: Bool { W > H * 1.1 }
-    private var fk: Double { clamp(u * 0.1, 36, 56) }
-    private var bunnyAt: (x: Double, y: Double) { (W * (wide ? 0.9 : 0.84), gy - (wide ? H * 0.2 : H * 0.15)) }
-    private var smoke = 0.0, shake = 9.0
     private var balls: [Ball] = [], items: [Item] = [], snow: [Int] = []   // snow: 아래·가운데·위
     private var tracks: [(x0: Double, x1: Double, w: Double)] = []
     private var grabs: [Int: Grab] = [:]
@@ -41,15 +38,12 @@ final class SnowmanPlay: ToyModel {
             if Qe.demo > 0 {   // (확인용) 1: 셋을 쌓고 꾸미는 중, 2: 다 꾸민 눈사람
                 balls = [Ball(x: W / 2, r: rmax, y: gy - rmax), Ball(x: W / 2, r: rmax * 0.8, y: gy - rmax * 2.4, on: 0), Ball(x: W / 2, r: rmax * 0.62, y: gy - rmax * 3.5, on: 1)]
                 snow = [0, 1, 2]; phase = Qe.demo; items = (0..<5).map { Item(kind: $0, x: home($0).x, y: home($0).y, done: Qe.demo == 2 || $0 < 2) }
-                if Qe.demo == 2 { doneT = 0.6; bunny.cheer() }
+                if Qe.demo == 2 { doneT = 0.6 }
             }
         }
-        let dt = clock.step(date); sparks.tick(dt); bunny.tick(dt); shake += dt
+        let dt = clock.step(date); sparks.tick(dt)
         if Qe.demo == 2 { doneT = min(doneT, 1.5) }
         for i in items.indices { items[i].t += dt }
-        if let g = grabs.values.first { let p = g.ball >= 0 ? (balls[g.ball].x, balls[g.ball].y) : (items[g.item].x, items[g.item].y); bunny.watch(p.0, p.1, from: bunnyAt.x, bunnyAt.y, k: fk) }
-        smoke += dt
-        if smoke > 0.9 { smoke = 0; let c = cabin; sparks.add(6, c.x + c.k * 0.55, c.y - c.k * 2.3, vx: 8, vy: -26, life: 2.2, size: 0.8) }   // 굴뚝 연기
         for _ in 0..<2 {
             for i in balls.indices where !held(i) {
                 let b = balls[i].on
@@ -76,8 +70,6 @@ final class SnowmanPlay: ToyModel {
         default: return (m.x + (kind == 3 ? -1.4 : 1.4) * m.r, m.y - m.r * 0.25, m.r * 0.9)
         }
     }
-
-    private var cabin: (x: Double, y: Double, k: Double) { let q = clamp(u * 0.11, 40, 64); return (W * (wide ? 0.2 : 0.2), H * 0.56 + q * 0.5, q * 0.62) }
 
     // MARK: 그리기
     private func piece(_ d: Pen, _ kind: Int) {
@@ -120,54 +112,15 @@ final class SnowmanPlay: ToyModel {
         }
     }
 
-    /// 눈 내린 언덕: 먼 산, 눈 얹은 전나무, 불 켜진 오두막, 눈 둔덕
-    private func drawSnowland(_ ctx: GraphicsContext) {
-        let T = clock.T, q = clamp(u * 0.11, 40, 64) * (wide ? 1 : 1.3), pad = Qe.pad(W, H), hz = H * 0.56
-        Qe.sky(ctx, W, H, 0xa9cfea, 0xe9f3f9, to: hz)
-        ctx.fill(ellipsePath(W * 0.8, H * (wide ? 0.2 : 0.15), q * 0.5, q * 0.5), with: .color(Color(hex: 0xfdf6d8, opacity: 0.9)))                  // 겨울 해
-        ctx.fill(ellipsePath(W * 0.8, H * (wide ? 0.2 : 0.15), q * 0.95, q * 0.95), with: .color(Color(hex: 0xfdf6d8, opacity: 0.25)))
-        Qe.cloud(ctx, (W * 0.3 + T * 4).truncatingRemainder(dividingBy: W + 300) - 150, H * 0.24, q * 0.6, o: 0.8); Qe.cloud(ctx, (W * 0.9 + T * 2.5).truncatingRemainder(dividingBy: W + 300) - 150, H * 0.36, q * 0.4, o: 0.6)
-        var mt = Path()                                                                      // 먼 산
-        mt.move(to: CGPoint(x: -BLEED, y: hz + 20)); mt.addLine(to: CGPoint(x: W * 0.02, y: hz - q * 1.5)); mt.addLine(to: CGPoint(x: W * 0.3, y: hz - q * 3.0)); mt.addLine(to: CGPoint(x: W * 0.52, y: hz - q * 1.5))
-        mt.addLine(to: CGPoint(x: W * 0.72, y: hz - q * 2.5)); mt.addLine(to: CGPoint(x: W * 1.02, y: hz - q * 0.9)); mt.addLine(to: CGPoint(x: W + BLEED, y: hz + 20)); mt.closeSubpath()
-        ctx.fill(mt, with: .color(Color(hex: 0xc3d9ea)))
-        for (px, ph) in [(0.3, 3.0), (0.72, 2.5)] {
-            var cap = Path(); let x = W * px, y = hz - q * ph
-            cap.move(to: CGPoint(x: x, y: y)); cap.addLine(to: CGPoint(x: x + q * 0.75, y: y + q * 0.72)); cap.addLine(to: CGPoint(x: x + q * 0.28, y: y + q * 0.56)); cap.addLine(to: CGPoint(x: x, y: y + q * 0.8))
-            cap.addLine(to: CGPoint(x: x - q * 0.3, y: y + q * 0.56)); cap.addLine(to: CGPoint(x: x - q * 0.78, y: y + q * 0.72)); cap.closeSubpath()
-            ctx.fill(cap, with: .color(.white))
-        }
-        Qe.hill(ctx, W, H, y: hz, amp: q * 0.4, len: W * 0.3, phase: 2, Color(hex: 0xe3eef6))
-        for (i, x) in (pad ? [0.05, 0.36, 0.5, 0.64, 0.95] : [0.5, 0.66]).enumerated() { Qe.pine(ctx, W * x, hz + q * 0.2, q * (0.5 + 0.1 * Double(i % 2)), t: T, snow: true, c: 0x6fb3a0, shadow: false) }
-        // 오두막: 창에 불이 켜져 있고 굴뚝에서 연기가 난다
-        let c = cabin, d = ctx.pen(c.x, c.y, k: c.k)
-        d.r(0.38, -2.3, 0.34, 0.8, 0.04, Color(hex: 0x9a6a44)); d.r(-1.1, -1.25, 2.2, 1.25, 0.08, Color(hex: 0xc48a5a))
-        for y in [-0.95, -0.62, -0.3] { d.r(-1.1, y, 2.2, 0.06, 0, .black.opacity(0.1)) }
-        d.p([(-1.4, -1.15), (0, -2.25), (1.4, -1.15)], Color(hex: 0x9a5a44)); d.p([(-1.4, -1.15), (0, -2.25), (1.4, -1.15), (1.1, -1.15), (0, -1.98), (-1.1, -1.15)], .white)
-        d.r(0.32, -2.42, 0.46, 0.16, 0.08, .white)
-        d.r(-0.8, -0.95, 0.62, 0.56, 0.08, Color(hex: 0xffe08a)); d.r(-0.52, -0.95, 0.06, 0.56, 0, Color(hex: 0x9a6a44)); d.r(-0.8, -0.7, 0.62, 0.06, 0, Color(hex: 0x9a6a44))
-        d.r(0.2, -0.86, 0.5, 0.86, 0.08, Color(hex: 0x8a5a3c)); d.e(0.58, -0.42, 0.05, 0.05, .mustard)
-        ctx.fill(ellipsePath(c.x - c.k * 0.5, c.y - c.k * 0.66, c.k * 0.75, c.k * 0.6), with: .color(Color(hex: 0xffe08a, opacity: 0.16 + 0.05 * sin(T * 2.3))))
-        // 가까운 눈밭과 둔덕, 눈 얹은 전나무
-        Qe.hill(ctx, W, H, y: hz + q * 0.75, amp: q * 0.22, len: W * 0.42, phase: 4.2, Color(hex: 0xf3f8fc), Color(hex: 0xe1ecf4))
-        Qe.pine(ctx, W * (wide ? 0.06 : 0.05), hz + q * 1.7, q * 0.95 * (1 + Qe.squash(shake, amp: 0.05)), t: T + (shake < 0.8 ? sin(shake * 20) * 3 : 0), snow: shake > 0.8)
-        Qe.pine(ctx, W * (wide ? 0.97 : 0.99), hz + q * 1.3, q * 0.8, t: T + 1, snow: true)
-        if pad || wide { Qe.pine(ctx, W * 0.33, hz + q * 1.1, q * 0.62, t: T + 2, snow: true) }
-        for i in 0..<5 { let f = Double(i); ctx.fill(ellipsePath(W * (0.1 + 0.2 * f) + sin(f * 3) * 30, gy + (H - gy) * (0.2 + 0.5 * (f * 0.618).truncatingRemainder(dividingBy: 1)), q * (0.9 + 0.3 * sin(f)), q * 0.16), with: .color(Color(hex: 0xd3e2ee, opacity: 0.6))) }
-    }
-
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, !balls.isEmpty else { return }
         let T = clock.T
-        drawSnowland(ctx)
+        Backdrops.plain(ctx, W, H, 0xa9cfea, floor: 0xf3f8fc, floorY: 0.62)
         for t in tracks {   // 굴린 자국
             let h = min(t.w * 0.45, 22)
             ctx.fill(Path(roundedRect: CGRect(x: t.x0 - t.w * 0.5, y: gy - h * 0.55, width: t.x1 - t.x0 + t.w, height: h), cornerRadius: h / 2), with: .color(Color(hex: 0xd3e2ee)))
             ctx.fill(Path(roundedRect: CGRect(x: t.x0 - t.w * 0.5, y: gy - h * 0.55, width: t.x1 - t.x0 + t.w, height: h * 0.3), cornerRadius: h * 0.15), with: .color(Color(hex: 0xc3d5e3, opacity: 0.7)))
         }
-        // 지켜보는 토끼
-        let cheer = bunny.joy < 1.1 || phase == 2
-        bunny.draw(ctx, bunnyAt.x, bunnyAt.y, k: fk, armL: cheer ? 2.6 + sin(T * 9) * 0.15 : 0.42, armR: cheer ? 2.6 - sin(T * 9) * 0.15 : 0.42)
         for i in balls.indices where balls[i].on < 0 { Qe.shadow(ctx, balls[i].x, gy + 2, balls[i].r * (held(i) ? 0.7 : 1.0), o: held(i) ? 0.05 : 0.09) }
         if phase == 0, let g = grabs.values.first(where: { $0.ball >= 0 }), balls[g.ball].r >= r0 * 1.25 {   // 든 눈덩이를 올릴 수 있는 자리가 빛난다
             for j in balls.indices where j != g.ball && !covered(j) && balls[j].r >= r0 * 1.25 { Qe.glow(ctx, balls[j].x, balls[j].y - balls[j].r * 1.1, balls[j].r * 0.9, .mustard, t: T, o: 0.6) }
@@ -196,12 +149,6 @@ final class SnowmanPlay: ToyModel {
             if it.done, it.kind == 1, phase == 2 { g.rotate(by: .radians(sin(doneT * 4) * 0.08)); g.translateBy(x: 0, y: -abs(sin(doneT * 4)) * q.k * 0.12) }   // 모자가 들썩
             g.volume(CGRect(x: -q.k * 1.1, y: -q.k * 1.1, width: q.k * 2.2, height: q.k * 2.2)) { l in piece(Pen(g: l, k: q.k), it.kind) }
         }
-        // 내리는 눈(화면 맨 앞)
-        for i in 0..<(Qe.pad(W, H) ? 34 : 20) {
-            let f = Double(i), x = (f * 0.618 + sin(T * 0.4 + f) * 0.025).truncatingRemainder(dividingBy: 1) * W
-            let y = (f * 0.37 + T * 0.035 * (1 + f.truncatingRemainder(dividingBy: 3))).truncatingRemainder(dividingBy: 1) * H * 0.98, r = 2.5 + f.truncatingRemainder(dividingBy: 3) * 1.2
-            ctx.fill(ellipsePath(x, y, r, r), with: .color(.white.opacity(0.9)))
-        }
         sparks.draw(ctx)
     }
 
@@ -219,7 +166,7 @@ final class SnowmanPlay: ToyModel {
         guard balls[j].on >= 0 else { Cheer.good(0); return }
         snow = [balls[j].on, j, i]; phase = 1   // 셋이 쌓였다
         items = (0..<5).map { Item(kind: $0, x: home($0).x, y: H + ps * 2) }
-        Cheer.good(2); bunny.cheer(); sparks.burst(b.x, balls[j].y, n: 10, colors: [.white, .sky])
+        Cheer.good(2); sparks.burst(b.x, balls[j].y, n: 10, colors: [.white, .sky])
     }
 
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {
@@ -232,10 +179,7 @@ final class SnowmanPlay: ToyModel {
             let hit = balls.indices.filter { hypot(x - balls[$0].x, y - balls[$0].y) < max(balls[$0].r * 1.3, 38) }
                 .min { hypot(x - balls[$0].x, y - balls[$0].y) < hypot(x - balls[$1].x, y - balls[$1].y) }
             guard let i = hit else {
-                let q = clamp(u * 0.11, 40, 64)
-                if hypot(x - bunnyAt.x, y - (bunnyAt.y - fk * 1.5)) < fk * 1.3 { bunny.cheer(); S.boing(PENTA[6], 0.4); Haptic.buzz(5); sparks.hearts(x, y - 24, n: 1) }   // 토끼: 간질간질
-                else if hypot(x - W * (wide ? 0.06 : 0.05), y - (H * 0.56 + q * 0.4)) < q * 1.4 { shake = 0; S.crunch(0.5); Haptic.buzz(5); for _ in 0..<8 { sparks.add(3, x + Double.random(in: -30...30), y - 20, vx: Double.random(in: -30...30), vy: -20, life: 0.9, c: .white, size: 1.2) } }   // 전나무: 눈이 후두둑
-                else { S.crunch(0.25); puff(x, y); if y > H * 0.6 { sparks.add(3, x, y, vy: -90, life: 0.5, c: .white, size: 1.3) } }
+                S.crunch(0.25); puff(x, y); if y > H * 0.6 { sparks.add(3, x, y, vy: -90, life: 0.5, c: .white, size: 1.3) }
                 return
             }
             if self.phase > 0 || covered(i) || held(i) {   // 쌓인 눈덩이는 흔들리기만
@@ -270,7 +214,7 @@ final class SnowmanPlay: ToyModel {
             items[g.item].done = true; items[g.item].t = 0
             for j in balls.indices { balls[j].wob = 0 }
             let n = items.filter { $0.done }.count
-            Cheer.good(n); puff(it.x, it.y); bunny.cheer()
+            Cheer.good(n); puff(it.x, it.y)
             if n == 5 { self.phase = 2; doneT = 0; Cheer.win(&sparks, t.x, t.y) }
         }
     }

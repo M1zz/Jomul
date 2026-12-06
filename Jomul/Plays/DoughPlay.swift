@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 찰흙 찍기: 공작 탁자를 위에서 내려다본 그림. 도마 위 찰흙 덩이를 손가락으로 문지르면 눌린 쪽으로 넓게 퍼진다(뿌직 소리와 손자국).
 /// 모양 틀(별·하트·동그라미·곰)을 골라 편 찰흙을 톡 누르면 틀이 꾹 찍히고 모양이 오븐 판으로 튀어 나온다. 찰흙 통을 누르면 색이 바뀐다.
-/// 판에 여섯 개가 모이면 다 같이 춤추고, 새 덩이가 놓인다. 탁자 건너편의 곰이 내내 지켜보며 좋아한다.
+/// 판에 여섯 개가 모이면 다 같이 춤추고, 새 덩이가 놓인다.
 final class DoughPlay: ToyModel {
     private struct Cut { var kind: Int; var c: Int; var x: Double, y: Double; var slot: Int; var t = 0.0 }
     private struct Hole { var kind: Int; var x: Double, y: Double; var a = 1.0 }          // 판 가운데 기준
@@ -11,7 +11,7 @@ final class DoughPlay: ToyModel {
 
     private static let colors: [Color] = [.coral, .mustard, .sky, .sage]
     private static let cutterTint: [Color] = [.mustard, .coral, .sky, .plum]
-    private var clock = Clock(), sparks = Sparks(), bear = QeFriend(.bear)
+    private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
     private var rad = [Double](repeating: 0.42, count: 40)   // 가운데에서 가장자리까지(R의 배수), 방향마다 하나
@@ -33,8 +33,6 @@ final class DoughPlay: ToyModel {
     private var br: Double { clamp(u * 0.088, 33, 50) }       // 틀·통 반지름
     private var ss: Double { wide ? min((H - tableY) * 0.24, span * 0.105, 104) : min(W * 0.15, 100) }   // 오븐 판 한 칸
     private var flat: Double { clamp((rad.reduce(0, +) / Double(rad.count) - 0.42) / 0.36, 0, 1) }
-    private var bk: Double { min(clamp(u * 0.115, 40, 64), (tableY - H * 0.03) / 1.3) }
-    private var bearAt: (x: Double, y: Double) { (wide ? cx : W / 2, tableY + bk * 1.42) }
 
     private func slot(_ i: Int) -> (x: Double, y: Double) {
         if wide { return (fx(0.86) + (Double(i % 2) - 0.5) * ss, cy + (Double(i / 2) - 1) * ss) }
@@ -64,9 +62,9 @@ final class DoughPlay: ToyModel {
                 let a = Double(i) * 1.05 + 0.3, hx = cos(a) * R * 0.5, hy = sin(a) * R * 0.5
                 holes.append(Hole(kind: i % 4, x: hx, y: hy)); cuts.append(Cut(kind: i % 4, c: (color + i / 2) % 4, x: cx + hx, y: cy + hy, slot: i, t: 3))
             }
-            if Qe.demo >= 2 { doneT = 0.5; bear.cheer() }
+            if Qe.demo >= 2 { doneT = 0.5 }
         }
-        let dt = clock.step(date); sparks.tick(dt); bear.tick(dt)
+        let dt = clock.step(date); sparks.tick(dt)
         shake += dt; stampT += dt; plop += dt
         for i in 0..<4 { tapCut[i] += dt; tapPot[i] += dt }
         for i in dents.indices { dents[i].t += dt }
@@ -75,13 +73,12 @@ final class DoughPlay: ToyModel {
             let before = cuts[i].t
             cuts[i].t += dt
             if before < 0.6, cuts[i].t >= 0.6 {   // 오븐 판에 톡 내려앉는다
-                S.wood(PENTA[cuts[i].slot + 2], 0.7); Haptic.buzz(5); bear.cheer()
+                S.wood(PENTA[cuts[i].slot + 2], 0.7); Haptic.buzz(5)
                 let s = slot(cuts[i].slot)
                 sparks.burst(s.x, s.y, n: 5, kind: 0, speed: 90, colors: [.white, Self.colors[cuts[i].c]])
                 if cuts[i].slot == 5 { doneT = 0; Cheer.win(&sparks, slot(2).x, slot(2).y) }
             }
         }
-        if let f = fingers.values.first { bear.watch(f.x, f.y, from: bearAt.x, bearAt.y, k: bk) }
         if doneT >= 0 { doneT += dt; if doneT > 3.2 { fresh() } }
     }
 
@@ -143,36 +140,8 @@ final class DoughPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        let T = clock.T, pad = Qe.pad(W, H), ty = tableY
-        // 벽과 건너편에서 지켜보는 곰
-        ctx.fill(Path(Qe.full(W, H)), with: .color(Color(hex: 0xf3e6cf)))
-        Qe.wallpaper(ctx, W, -BLEED, ty, kind: 1, c: .white, o: 0.3, step: 44)
-        if pad {
-            Qe.window(ctx, CGRect(x: W * 0.14, y: ty * 0.22, width: ty * 0.62, height: ty * 0.5), t: T, curtain: .sage)
-            Qe.shelf(ctx, W * 0.82, ty * 0.62, ty * 0.8)
-            ctx.thing(.cake, W * 0.76, ty * 0.62, k: ty * 0.1, t: T, shadow: false); ctx.thing(.gift, W * 0.88, ty * 0.62, k: ty * 0.09, t: T, shadow: false)
-        }
-        let cheer = bear.joy < 1.1, b = bearAt
-        bear.draw(ctx, b.x, b.y, k: bk, armL: cheer ? 2.5 : 0.5, armR: cheer ? 2.5 : 0.5, shadow: false, feet: false)
-        // 탁자(나무 널) · 깔개
-        ctx.fill(Path(CGRect(x: -BLEED, y: ty, width: W + BLEED * 2, height: H - ty + BLEED)), with: .color(Color(hex: 0xe7c794)))
-        var x = -BLEED, n = 0
-        while x < W + BLEED {
-            if n % 2 == 0 { ctx.fill(Path(CGRect(x: x, y: ty, width: 86, height: H - ty + BLEED)), with: .color(.white.opacity(0.07))) }
-            ctx.fill(Path(CGRect(x: x, y: ty, width: 2.5, height: H - ty + BLEED)), with: .color(Color(hex: 0x9a744a, opacity: 0.16)))
-            x += 86; n += 1
-        }
-        ctx.fill(Path(CGRect(x: -BLEED, y: ty, width: W + BLEED * 2, height: 9)), with: .color(.white.opacity(0.38)))
-        if !cheer { for s in [-1.0, 1.0] { ctx.fill(ellipsePath(b.x + s * bk * 0.72, ty + 2, bk * 0.24, bk * 0.17), with: .color(Color(hex: 0x8a5c38))) } }   // 탁자 모서리에 올린 손
-        let mat = Qe.box(cx, cy, R * 2.75, R * 2.5)
-        ctx.fill(Path(roundedRect: mat.offsetBy(dx: 0, dy: 3), cornerRadius: 22), with: .color(.black.opacity(0.08)))
-        ctx.fill(Path(roundedRect: mat, cornerRadius: 22), with: .color(Color(hex: 0xcfe6dc)))
-        var m = ctx
-        m.clip(to: Path(roundedRect: mat, cornerRadius: 22))
-        var sx = mat.minX + 18
-        while sx < mat.maxX { m.fill(Path(CGRect(x: sx, y: mat.minY, width: 10, height: mat.height)), with: .color(.white.opacity(0.4))); sx += 34 }
-        ctx.stroke(Path(roundedRect: mat.insetBy(dx: 9, dy: 9), cornerRadius: 15), with: .color(.white.opacity(0.6)), style: StrokeStyle(lineWidth: 3, dash: [1, 9], dashPhase: 0))
-        if pad { drawProps(ctx); drawTable(ctx) }
+        let T = clock.T
+        Backdrops.plain(ctx, W, H, 0xe7c794)                                  // 탁자 한 색
         // 오븐 판과 빈 자리
         let s0 = slot(0), s5 = slot(5)
         let tray = CGRect(x: min(s0.x, s5.x) - ss * 0.64, y: min(s0.y, s5.y) - ss * 0.6, width: abs(s5.x - s0.x) + ss * 1.28, height: abs(s5.y - s0.y) + ss * 1.2)
@@ -238,65 +207,6 @@ final class DoughPlay: ToyModel {
         sparks.draw(ctx)
     }
 
-    /// 탁자 위 소품(큰 화면에서만): 밀대와 굴러다니는 찰흙 알
-    /// 큰 화면의 넓은 탁자: 밀가루 자국, 밀가루 그릇과 나무 숟가락, 과자 접시, 뿌림 가루 그릇, 행주
-    private func drawTable(_ ctx: GraphicsContext) {
-        let mx = (W - span) / 2
-        guard mx > 110 else { return }
-        let r = min(mx * 0.36, 70), lx = mx * 0.52, rx = W - mx * 0.52
-        for j in 0..<9 {                                                     // 밀가루 자국
-            let x = j % 2 == 0 ? Qg.rnd(j, 0.618) * mx * 1.3 : W - Qg.rnd(j, 0.618) * mx * 1.3, y = tableY + 60 + Qg.rnd(j, 0.371) * (H - tableY - 120), k = r * (0.5 + Qg.rnd(j, 0.27) * 0.6)
-            ctx.fill(ellipsePath(x, y, k, k * 0.6, Double(j)), with: .radialGradient(Gradient(colors: [.white.opacity(0.4), .white.opacity(0)]), center: CGPoint(x: x, y: y), startRadius: 0, endRadius: k))
-        }
-        // 행주(체크무늬)와 밀가루 그릇, 숟가락
-        let by = cy - R * 1.72
-        var tw = ctx; tw.translateBy(x: lx + r * 0.2, y: by + r * 0.3); tw.rotate(by: .radians(-0.22))
-        let towel = CGRect(x: -r * 1.25, y: -r * 1.0, width: r * 2.5, height: r * 2.0)
-        tw.fill(Path(roundedRect: towel.offsetBy(dx: 0, dy: 4), cornerRadius: 10), with: .color(.black.opacity(0.07))); tw.fill(Path(roundedRect: towel, cornerRadius: 10), with: .color(Color(hex: 0xfbf6ea)))
-        var tc = tw; tc.clip(to: Path(roundedRect: towel, cornerRadius: 10))
-        var q = towel.minX + 10; while q < towel.maxX { tc.fill(Path(CGRect(x: q, y: towel.minY, width: 9, height: towel.height)), with: .color(Color(hex: 0xef8d7a, opacity: 0.35))); q += 30 }
-        q = towel.minY + 10; while q < towel.maxY { tc.fill(Path(CGRect(x: towel.minX, y: q, width: towel.width, height: 9)), with: .color(Color(hex: 0xef8d7a, opacity: 0.35))); q += 30 }
-        func bowl(_ x: Double, _ y: Double, _ r: Double, _ c: UInt32, _ fill: UInt32) {
-            ctx.fill(ellipsePath(x + 3, y + 8, r * 1.04, r * 1.0), with: .color(.black.opacity(0.12)))
-            ctx.fill(ellipsePath(x, y + 4, r, r * 0.97), with: .color(Qb.dark(c, 0.25))); ctx.fill(ellipsePath(x, y, r, r * 0.97), with: .color(Color(hex: c)))
-            ctx.fill(ellipsePath(x, y + r * 0.03, r * 0.82, r * 0.8), with: .color(Qb.dark(c, 0.18))); ctx.fill(ellipsePath(x, y + r * 0.08, r * 0.78, r * 0.74), with: .color(Color(hex: fill)))
-            ctx.fill(ellipsePath(x - r * 0.5, y - r * 0.62, r * 0.3, r * 0.1, -0.5), with: .color(.white.opacity(0.5)))
-        }
-        bowl(lx, by, r, 0x8fb8e0, 0xfdfaf2)
-        ctx.fill(ellipsePath(lx - r * 0.15, by, r * 0.45, r * 0.34), with: .color(.white.opacity(0.9)))
-        var sp = ctx; sp.translateBy(x: lx + r * 0.2, y: by + r * 0.12); sp.rotate(by: .radians(-0.7))
-        Qe.wood(sp, CGRect(x: 0, y: -r * 0.09, width: r * 1.5, height: r * 0.18), radius: r * 0.09, .maple, grain: false, under: 3); sp.fill(ellipsePath(0, 0, r * 0.26, r * 0.2), with: .color(.maple))
-        // 다 구운 과자 접시
-        let py = cy + R * 1.85, cook = Color(hex: 0xe9b96e), dark = Color(hex: 0xc99548)
-        ctx.fill(ellipsePath(lx + 3, py + 7, r * 1.12, r * 1.08), with: .color(.black.opacity(0.1)))
-        ctx.fill(ellipsePath(lx, py, r * 1.1, r * 1.06), with: .color(Color(hex: 0xfdfaf2))); ctx.stroke(ellipsePath(lx, py, r * 0.8, r * 0.77), with: .color(Color(hex: 0xbfd6e6)), lineWidth: 3)
-        let d = ctx.pen(lx, py, k: r)
-        d.star(-0.36, -0.26 + 0.05, 0.36, dark, 0.2); d.star(-0.36, -0.26, 0.36, cook, 0.2)
-        d.e(0.4, -0.08, 0.31, 0.31, dark); d.e(0.4, -0.13, 0.31, 0.31, cook); d.e(0.4, -0.13, 0.11, 0.11, Color(hex: 0xfdfaf2))
-        Qg.heart(ctx, lx - r * 0.02, py + r * 0.47, r * 0.33, dark); Qg.heart(ctx, lx - r * 0.02, py + r * 0.42, r * 0.33, cook)
-        // 뿌림 가루 그릇
-        let sy2 = cy + R * 1.8
-        bowl(rx, sy2, r * 0.8, 0xf2a0b0, 0xfdfaf2)
-        for j in 0..<16 {
-            let a = Qg.rnd(j, 0.618) * TAU, rr = sqrt(Qg.rnd(j, 0.371)) * r * 0.5, col = Self.colors[j % 4]
-            ctx.fill(Path(roundedRect: Qe.box(rx + cos(a) * rr, sy2 + r * 0.06 + sin(a) * rr * 0.9, 9, 4.5), cornerRadius: 2.2).applying(CGAffineTransform(translationX: -(rx + cos(a) * rr), y: -(sy2 + r * 0.06 + sin(a) * rr * 0.9)).concatenating(CGAffineTransform(rotationAngle: a * 3)).concatenating(CGAffineTransform(translationX: rx + cos(a) * rr, y: sy2 + r * 0.06 + sin(a) * rr * 0.9))), with: .color(col))
-        }
-        for j in 0..<5 { let x = rx - r * 1.2 + Qg.rnd(j, 0.53) * r * 0.9, y = sy2 + r * 0.9 + Qg.rnd(j, 0.29) * r * 0.5; ctx.fill(ellipsePath(x, y, 4.5, 2.6, Double(j)), with: .color(Self.colors[(j + 1) % 4])) }
-    }
-
-    private func drawProps(_ ctx: GraphicsContext) {
-        let k = br * 0.9
-        var g = ctx
-        g.translateBy(x: wide ? W * 0.94 : W * 0.9, y: cy + R * 0.1); g.rotate(by: .radians(1.36))
-        g.fill(Path(roundedRect: CGRect(x: -k * 2.6, y: -k * 0.16 + 5, width: k * 5.2, height: k * 0.32), cornerRadius: k * 0.16), with: .color(.black.opacity(0.1)))
-        g.fill(Path(roundedRect: CGRect(x: -k * 2.6, y: -k * 0.16, width: k * 5.2, height: k * 0.32), cornerRadius: k * 0.16), with: .color(.coral))
-        Qe.wood(g, CGRect(x: -k * 1.7, y: -k * 0.42, width: k * 3.4, height: k * 0.84), radius: k * 0.4, .maple, under: 5)
-        let spots: [(Double, Double)] = wide ? [(-2.9, 0.9), (-2.75, -0.2), (-3.0, -0.95)] : [(-1.85, 0.75), (-1.95, -0.2), (-1.8, -0.95)]
-        for (i, q) in spots.enumerated() {
-            let x = cx + q.0 * R, y = cy + q.1 * R, r = k * (0.34 + Double(i) * 0.07), c = Self.colors[(color + i + 1) % 4]
-            Qe.shadow(ctx, x, y + r, r * 1.1); Qe.solid(ctx, ellipsePath(x, y, r, r * 0.92), c, under: r * 0.3); Qe.shine(ctx, x - r * 0.3, y - r * 0.4, r * 0.25, r * 0.13)
-        }
-    }
     /// 과자 틀: 도톰한 띠. 고른 틀은 들려서 살랑거린다
     private func drawCutter(_ ctx: GraphicsContext, _ i: Int) {
         let q = tool(i, pot: false), on = i == cutter, T = clock.T, tint = Self.cutterTint[i]
@@ -357,7 +267,7 @@ final class DoughPlay: ToyModel {
         if holes.contains(where: { hypot(cx + $0.x - x, cy + $0.y - y) < cs * 1.7 }) { Cheer.nope(); shake = 0; return }   // 이미 찍은 자리
         holes.append(Hole(kind: cutter, x: x - cx, y: y - cy))
         cuts.append(Cut(kind: cutter, c: color, x: x, y: y, slot: cuts.count))
-        stampT = 0; stampAt = CGPoint(x: x, y: y); stampKind = cutter; bear.gasp()
+        stampT = 0; stampAt = CGPoint(x: x, y: y); stampKind = cutter
         S.thock(); S.pop(); Haptic.buzz(9)
         sparks.burst(x, y, n: 6, kind: 0, speed: 120, colors: [Self.colors[color], .white])
     }
@@ -373,9 +283,6 @@ final class DoughPlay: ToyModel {
                     color = i; tapPot[i] = 0; plop = 0.12; S.squish(0.7); S.glass(PENTA[i + 4], 0.4); Haptic.buzz(5)
                     sparks.burst(cx, cy, n: 8, kind: 3, speed: 130, colors: [Self.colors[i]]); return
                 }
-            }
-            if hypot(x - bearAt.x, y - (bearAt.y - bk * 2)) < bk * 0.9, y < tableY + 6 {   // 곰: 간질간질
-                bear.cheer(); S.boing(PENTA[5], 0.4); Haptic.buzz(5); sparks.hearts(x, y - 24, n: 1); return
             }
             if let i = cuts.indices.first(where: { cuts[$0].t > 0.6 && hypot(x - slot(cuts[$0].slot).x, y - slot(cuts[$0].slot).y) < ss * 0.5 }) {   // 판 위의 모양: 폴짝
                 cuts[i].t = 0.6; S.boing(PENTA[4 + cuts[i].slot], 0.4); Haptic.buzz(4); return

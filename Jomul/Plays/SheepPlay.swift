@@ -9,9 +9,8 @@ final class SheepPlay: ToyModel {
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
     private var wide: Bool { Qg.wide(W, H) }
-    private var pad: Bool { Qe.pad(W, H) }
     private var k: Double { clamp(u * 0.078, 27, 47) }
-    private var hz: Double { H * (wide ? 0.16 : 0.13) }                    // 풀밭이 시작되는 높이(그 위는 먼 하늘과 언덕)
+    private var hz: Double { H * (wide ? 0.16 : 0.13) }                    // 양이 다니는 풀밭의 위쪽 끝
     private var top: Double { hz + k * 2.4 }
     private var demoed = false
     private var flock: [Sheep] = []
@@ -136,13 +135,7 @@ final class SheepPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, s = u
-        // 먼 하늘과 언덕, 헛간. 그 아래로는 내려다본 풀밭
-        Qg.skyHills(ctx, W, H, hz: hz, t: T, clouds: false)
-        let bk = clamp(s * 0.1, 34, 56), bx = W * (wide ? 0.5 : 0.84)
-        Qg.cottage(ctx, bx, hz + bk * 0.1, bk, wall: 0xd9705a, roof: 0x8a5c4a, t: T, smoke: false)
-        let bd = ctx.pen(bx, hz + bk * 0.1, k: bk); bd.r(-0.2, -0.5, 0.4, 0.5, 0.04, Color(hex: 0xfdf3e0)); bd.l([(-0.18, -0.46), (0.18, -0.04)], Color(hex: 0xd9705a), 0.05); bd.l([(0.18, -0.46), (-0.18, -0.04)], Color(hex: 0xd9705a), 0.05)
-        Qe.tree(ctx, bx - bk * 1.5, hz + bk * 0.14, bk * 0.6, t: T, shadow: false); Qe.tree(ctx, W * (wide ? 0.2 : 0.1), hz + bk * 0.12, bk * 0.7, t: T, leaf: 0x7ccf9f, shadow: false)
-        Qg.meadow(ctx, W, H, top: hz + bk * 0.1, t: T, tufts: pad ? 34 : 20)
+        Backdrops.plain(ctx, W, H, 0xb5e4b2)
         // 우리: 짚 바닥, 울타리, 문, 등
         let straw = Path(roundedRect: pen.insetBy(dx: -k * 0.2, dy: -k * 0.2), cornerRadius: k * 0.6)
         ctx.fill(straw.offsetBy(dx: 0, dy: 3), with: .color(.black.opacity(0.06)))

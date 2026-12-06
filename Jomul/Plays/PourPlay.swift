@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// 물 붓기: 욕실. 욕조에 걸친 나무 선반 위에 그릇들(컵, 구멍 난 컵, 깔때기)이 있고, 벽에는 큰 수도꼭지와 물레방아가 달려 있다.
+/// 물 붓기: 욕조에 걸친 나무 선반 위에 그릇들(컵, 구멍 난 컵, 깔때기)이 있고, 그 위로 큰 수도꼭지와 물레방아가 달려 있다.
 /// 수도꼭지를 누르면 물이 나오고, 그릇을 끌어 밑에 대면 물이 찬다. 컵을 다른 그릇이나 물레방아 위로 가져가면 기울어 붓는다.
 /// 구멍 난 컵은 비처럼 새고, 깔때기는 한 줄기로 흘려보내고, 물레방아는 물을 맞으면 돌며 종소리를 내고 물을 아래로 흘려보낸다.
-/// 욕조에 뜬 오리가 지켜본다. 물은 높이와 방울로만 흉내 낸다.
+/// 물은 높이와 방울로만 흉내 낸다.
 final class PourPlay: ToyModel {
     private struct Cup { var kind: Int; var paint: Int; var x = 0.0, y = 0.0, tx = 0.0, ty = 0.0; var level = 0.0, tilt = 0.0, acc = 0.0; var held: Int?; var air = false; var land = 9.0, joy = 9.0 }
     private struct Drop { var x: Double, y: Double, vx: Double, vy: Double; var src: Int }   // src: 나온 그릇(-1 수도꼭지·손끝, -2 물레방아를 지난 물)
@@ -26,11 +26,10 @@ final class PourPlay: ToyModel {
     private var knobAt: CGPoint { CGPoint(x: spout.x, y: pipeY - clamp(u * 0.095, 36, 52) * 0.8) }
     private var wr: Double { min(u * 0.14, 84) }
     private var wheel: CGPoint { wide ? CGPoint(x: fx(0.89), y: restY - wr - u * 0.07) : CGPoint(x: fx(0.79), y: H * 0.53) }
-    private var duck: CGPoint { CGPoint(x: fx(wide ? 0.55 : 0.6) + sin(clock.T * 0.5) * u * 0.05, y: waterY + 6 + sin(clock.T * 1.7) * 3) }
     private var cups: [Cup] = []
     private var drops: [Drop] = []
     private var tapRun = 0.0, tapAcc = 0.0, tapFingers: Set<Int> = [], knob = 0.0, knobTap = 9.0
-    private var wheelA = 0.0, wheelV = 0.0, wheelStep = 0, gurgle = 0.0, quack = 9.0, played = false
+    private var wheelA = 0.0, wheelV = 0.0, wheelStep = 0, gurgle = 0.0, played = false
 
     private func amount(_ kind: Int) -> Double { kind == 2 ? 0.07 : 0.02 }     // 방울 하나가 채우는 높이(깔때기는 얕다)
     private func emit(_ x: Double, _ y: Double, _ vx: Double, _ vy: Double, _ src: Int) {
@@ -52,7 +51,7 @@ final class PourPlay: ToyModel {
         }
         if Qe.demo == 2 { cups[0].level = max(cups[0].level, 0.5) }
         let grav = H * 2.2
-        knobTap += dt; quack += dt
+        knobTap += dt
         // 수도꼭지
         if !tapFingers.isEmpty { tapRun = max(tapRun, 1.5) }
         tapRun = max(0, tapRun - dt); knob += ((tapRun > 0 ? 1 : 0) - knob) * min(1, dt * 8)
@@ -135,40 +134,10 @@ final class PourPlay: ToyModel {
 
     // MARK: 그리기
 
-    /// 욕실: 타일 벽, 창, 욕조와 물, 나무 선반
-    private func drawRoom(_ ctx: GraphicsContext) {
-        let T = clock.T, pad = Qe.pad(W, H), ts = clamp(u * 0.16, 62, 92)
-        ctx.fill(Path(Qe.full(W, H)), with: .color(Color(hex: 0xdcedf2)))
-        var tint = Path(), grout = Path(), x0 = fx(0.5) - ceil((fx(0.5) + BLEED) / ts) * ts, row = 0, y = restY - ceil((restY + BLEED) / ts) * ts
-        while y < restY {                                           // 타일: 줄눈과 드문드문 물든 타일
-            var x = x0 + (row % 2 == 0 ? 0 : ts / 2), col = 0
-            while x < W + BLEED {
-                if (row * 7 + col * 3) % 11 == 0 { tint.addRoundedRect(in: CGRect(x: x + 3, y: y + 3, width: ts - 6, height: ts - 6), cornerSize: CGSize(width: 8, height: 8)) }
-                grout.addRect(CGRect(x: x - 1.5, y: y, width: 3, height: ts)); x += ts; col += 1
-            }
-            grout.addRect(CGRect(x: -BLEED, y: y - 1.5, width: W + BLEED * 2, height: 3)); y += ts; row += 1
-        }
-        ctx.fill(tint, with: .color(Color(hex: 0xc3e2ea, opacity: 0.8))); ctx.fill(grout, with: .color(.white.opacity(0.55)))
-        // 창과 수건(넓은 화면에는 선반과 화분도)
-        let wy = H * (wide ? 0.12 : 0.13), wh = min(H * (wide ? 0.26 : 0.17), ts * 2.2), ww = min(span * (wide ? 0.2 : 0.34), ts * 2.6)
-        let wx = wide ? fx(0.52) : fx(0.7)
-        Qe.window(ctx, CGRect(x: wx - ww / 2, y: wy, width: ww, height: wh), t: T, curtain: Color(hex: 0xf2a0b0))
-        if pad || wide {
-            let sx = wide ? fx(0.3) : fx(0.28), sy = wy + wh * 0.8
-            Qe.shelf(ctx, sx, sy, ts * 1.9)
-            Qe.plant(ctx, sx - ts * 0.5, sy, ts * 0.26, t: T, pot: .mustard)
-            let b = ctx.pen(sx + ts * 0.42, sy, k: ts * 0.3)                    // 비누 병
-            b.r(-0.42, -1.3, 0.84, 1.3, 0.22, Color(hex: 0xf2a0b0)); b.r(-0.14, -1.7, 0.28, 0.45, 0.08, .cream); b.r(-0.14, -1.75, 0.6, 0.16, 0.08, .cream); b.e(-0.2, -1.0, 0.07, 0.2, .white.opacity(0.5))
-        }
-        if pad {                                                      // 수건걸이
-            let tx = wide ? fx(0.74) : fx(0.2), ty = wide ? wy + wh * 0.5 : H * 0.56, tw = ts * 1.1
-            ctx.fill(Path(roundedRect: CGRect(x: tx - tw * 0.7, y: ty - 5, width: tw * 1.4, height: 10), cornerRadius: 5), with: .color(Color(hex: 0xaab4bd)))
-            var towel = Path()
-            towel.move(to: CGPoint(x: tx - tw * 0.5, y: ty - 6)); towel.addLine(to: CGPoint(x: tx + tw * 0.5, y: ty - 6)); towel.addLine(to: CGPoint(x: tx + tw * 0.5 + sin(T * 1.2) * 2, y: ty + tw * 1.25))
-            towel.addLine(to: CGPoint(x: tx - tw * 0.5 + sin(T * 1.2) * 2, y: ty + tw * 1.25)); towel.closeSubpath()
-            Qe.solid(ctx, towel, Color(hex: 0xfbe07a), under: 5)
-            for f in [0.72, 0.84] { ctx.fill(Path(CGRect(x: tx - tw * 0.5, y: ty + tw * 1.25 * f, width: tw, height: tw * 0.07)), with: .color(.white.opacity(0.7))) }
-        }
+    /// 욕조의 물과 그 위에 걸친 나무 선반
+    private func drawTub(_ ctx: GraphicsContext) {
+        let T = clock.T
+        Backdrops.plain(ctx, W, H, 0xdcedf2)
         // 욕조 안쪽과 물
         ctx.fill(Path(CGRect(x: -BLEED, y: restY, width: W + BLEED * 2, height: H - restY + BLEED)), with: .color(Color(hex: 0xf6fbfc)))
         ctx.fill(Path(CGRect(x: -BLEED, y: restY, width: W + BLEED * 2, height: (waterY - restY) * 0.9)), with: .linearGradient(Gradient(colors: [.black.opacity(0.1), .black.opacity(0.02)]), startPoint: CGPoint(x: 0, y: restY), endPoint: CGPoint(x: 0, y: waterY)))
@@ -179,14 +148,6 @@ final class PourPlay: ToyModel {
         wave.addLine(to: CGPoint(x: W + BLEED, y: H + BLEED)); wave.closeSubpath()
         ctx.fill(wave, with: .linearGradient(Gradient(colors: [Color(hex: 0x9ad6ee), Color(hex: 0x6dbde2)]), startPoint: CGPoint(x: 0, y: waterY), endPoint: CGPoint(x: 0, y: H)))
         for i in 0..<7 { let f = Double(i); ctx.fill(ellipsePath(fx(0.08 + 0.14 * f) + sin(T * 0.8 + f) * 10, waterY + (H - waterY) * (0.35 + 0.3 * (f * 0.618).truncatingRemainder(dividingBy: 1)), u * 0.055, 2.5), with: .color(.white.opacity(0.45))) }
-        // 물에 뜬 오리와 거품
-        let dk = duck, hop = quack < 0.5 ? abs(sin(quack * 12)) * 12 * (1 - quack / 0.5) : 0, k = clamp(u * 0.07, 28, 40)
-        ctx.fill(ellipsePath(dk.x, dk.y + 3, k * 1.3, k * 0.22), with: .color(.white.opacity(0.5)))
-        ctx.thing(.duck, dk.x, dk.y + k * 0.25 - hop, k: k, t: T, a: quack < 0.5 ? quack * 2 : 0, flip: !played || tapRun > 0 ? false : sin(T * 0.25) > 0, sy: 1 + Qe.squash(quack, amp: 0.14), shadow: false)
-        for i in 0..<5 {
-            let f = Double(i), bx = fx(wide ? 0.18 : 0.14) + f * k * 0.5 + sin(T + f) * 3, by = waterY + 2 + sin(T * 1.7 + f * 2) * 2.5, r = k * (0.2 + 0.08 * sin(f * 2.2))
-            ctx.fill(ellipsePath(bx, by - r * 0.5, r, r), with: .color(.white.opacity(0.85))); ctx.fill(ellipsePath(bx - r * 0.3, by - r * 0.8, r * 0.25, r * 0.15), with: .color(.white))
-        }
         // 선반(욕조에 걸친 나무 널)
         let th = clamp(H * 0.04, 22, 34)
         ctx.fill(Path(CGRect(x: -BLEED, y: restY + th, width: W + BLEED * 2, height: 9)), with: .color(.black.opacity(0.1)))
@@ -243,7 +204,7 @@ final class PourPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, !cups.isEmpty else { return }
-        drawRoom(ctx)
+        drawTub(ctx)
         drawTap(ctx)
         drawWheel(ctx)
         for i in cups.indices where cups[i].held == nil { drawCup(ctx, cups[i]) }
@@ -303,9 +264,6 @@ final class PourPlay: ToyModel {
                 cups[i].held = id; cups[i].land = 0.05; S.pop(); Haptic.buzz(5); carry(i, p)
             } else if hypot(p.x - wheel.x, p.y - wheel.y) < max(48, wr * 1.2) {
                 wheelV = clamp(wheelV + (p.x >= wheel.x ? 3 : -3), -9, 9); S.tick(5); Haptic.buzz(4)
-            } else if hypot(p.x - duck.x, p.y - (duck.y - u * 0.04)) < max(44, u * 0.1) {       // 오리: 꽥
-                quack = 0; S.boing(PENTA[7], 0.5); S.boing(PENTA[5], 0.3); Haptic.buzz(6)
-                for j in 0..<5 { sparks.add(3, duck.x + Double(j - 2) * 9, waterY, vx: Double(j - 2) * 30, vy: -130, life: 0.5, c: .white, size: 0.7) }
             } else {                                         // 빈 곳을 누르면 손끝에서 물방울이 똑똑
                 for _ in 0..<6 { emit(p.x + Double.random(in: -8...8), p.y - u * 0.05, Double.random(in: -40...40), Double.random(in: -160...(-40)), -1) }
                 S.drop(PENTA[6], 0.3); Haptic.buzz(3)

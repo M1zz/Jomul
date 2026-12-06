@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 조각 퍼즐: 나무 쟁반에 그림이 4조각(다음엔 6, 9조각)으로 나뉘어 있다. 조각마다 꼭지가 달렸고, 쟁반 바닥에는 그림이 흐릿하게 비친다.
 /// 조각을 끌어 제자리 가까이 가면 스르르 바로 서며 자석처럼 끌리고, 놓으면 딸깍 들어간다. 다 맞추면 그림이 살아난다
-/// (동물이 눈을 깜빡이고 움직이고, 누르면 대답한다). 틀린 자리에 놓아도 그냥 거기 놓일 뿐이다. 옆에서 고양이가 구경한다.
+/// (동물이 눈을 깜빡이고 움직이고, 누르면 대답한다). 틀린 자리에 놓아도 그냥 거기 놓일 뿐이다.
 final class PuzzlePlay: ToyModel {
     private struct Piece {
         var col: Int, row: Int
@@ -19,7 +19,7 @@ final class PuzzlePlay: ToyModel {
     private var pieces: [Piece] = [], order: [Int] = [], fingers: [Int: (i: Int, dx: Double, dy: Double)] = [:]
     private var pics = Array(0..<6).shuffled(), round = 0, pic = 0, cols = 2, rows = 2
     private var doneT = -1.0, aliveT = 0.0, joy = 9.0, idle = 0.0, hint = -1, hintT = 9.0, trayWig = 9.0
-    private var cat = N2.Spring(), catJoy = 9.0, eye: CGPoint?
+    private var eye: CGPoint?
 
     private var wide: Bool { W > H * 1.15 }
     private var side: Double { wide ? min(H * 0.74, W * 0.42, 500) : min(W * 0.84, H * 0.44, 500) }
@@ -33,7 +33,6 @@ final class PuzzlePlay: ToyModel {
     private var cw: Double { side / Double(cols) }
     private var ch: Double { side / Double(rows) }
     private func homeOf(_ p: Piece) -> CGPoint { CGPoint(x: tray.minX + (Double(p.col) + 0.5) * cw, y: tray.minY + (Double(p.row) + 0.5) * ch) }
-    private var catPt: CGPoint { CGPoint(x: tray.maxX - side * 0.16, y: tray.minY - side * 0.045) }
 
     /// 흩어 놓을 자리들과 그 칸 크기
     private func slots(_ n: Int) -> (pts: [CGPoint], size: Double) {
@@ -94,9 +93,8 @@ final class PuzzlePlay: ToyModel {
             if N2.demo == 2 || (10..<20).contains(N2.demo) { for i in pieces.indices { pieces[i].home = true; let h = homeOf(pieces[i]); pieces[i].x = h.x; pieces[i].y = h.y; pieces[i].a = 0 }; doneT = 0.8; settle = 1 }
         } else if changed { scatter(fly: false) }
         let dt = clock.step(date); sparks.tick(dt)
-        joy += dt; hintT += dt; trayWig += dt; catJoy += dt; idle += dt
+        joy += dt; hintT += dt; trayWig += dt; idle += dt
         settle = clamp(settle + (doneT > 0.7 ? dt * 1.4 : -dt * 2.2), 0, 1)                     // 다 맞추면 쟁반이 가운데로 내려온다
-        cat.step(dt, k: 240, d: 9)
         for i in pieces.indices {
             pieces[i].snapT += dt; pieces[i].wig += dt
             if pieces[i].delay > 0 { pieces[i].delay -= dt; if pieces[i].delay <= 0 { S.wood(PENTA[(i * 2) % 10] * 0.5, 0.35) }; continue }
@@ -120,7 +118,7 @@ final class PuzzlePlay: ToyModel {
             doneT += dt; aliveT += dt
             if doneT > 5.5, joy > 1.2, N2.demo == 0 { round += 1; deal(false) }
         } else if !pieces.isEmpty, pieces.allSatisfy({ $0.home && $0.snapT > 0.35 }) {
-            doneT = 0; aliveT = 0; catJoy = 0; cat.v = -9
+            doneT = 0; aliveT = 0
             Cheer.win(&sparks, tray.midX, tray.midY); N2.voice([0, 3, 2, 1, 6, 5][pic])
         } else if idle > 6, fingers.isEmpty, let i = pieces.indices.filter({ !pieces[$0].home }).randomElement() {   // 가만히 있으면 귀띔
             idle = 2; hint = i; hintT = 0; pieces[i].wig = 0; S.glass(PENTA[6], 0.2)
@@ -215,34 +213,8 @@ final class PuzzlePlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         if N2.demo == 99 { N2.iconSheet(ctx, W, H, clock.T); return }
-        let T = clock.T, t = tray, s = side, pad = N2.pad(W, H), fr = s * 0.055
-        // 방: 벽, 걸레받이, 마룻바닥, 둥근 깔개
-        let fy = max(H * 0.1, trayAt(0).minY - fr - s * (wide ? 0.06 : 0.12))
-        Backdrops.room(ctx, W, H, wall: 0xf3e9dc, floor: 0xe4c79b, floorY: fy / H)
-        for j in 0..<14 { let y = fy + pow(Double(j) / 13, 1.4) * (H + BLEED - fy); ctx.fill(Path(CGRect(x: -BLEED, y: y, width: W + BLEED * 2, height: 2)), with: .color(Color(hex: 0xc9a777, opacity: 0.35))) }
-        ctx.fill(Path(CGRect(x: -BLEED, y: fy - 12, width: W + BLEED * 2, height: 12)), with: .color(Color(hex: 0xfbf6ec)))
-        for j in 0..<9 { ctx.fill(ellipsePath(W * (0.06 + Double(j) * 0.11), fy * (j % 2 == 0 ? 0.42 : 0.68), 5, 5), with: .color(Color(hex: 0xe8d6c2))) }
-        if pad || wide {                                                // 벽에 걸린 그림과 장난감 선반
-            let k = min(fy * 0.34, 54.0)
-            if k > 16 {
-                for (j, x) in [W * 0.14, W * 0.86].enumerated() {
-                    let r = CGRect(x: x - k * 0.9, y: fy * 0.5 - k * 0.6, width: k * 1.8, height: k * 1.25)
-                    N2.plank(ctx, r, rad: 5, 0xddb987, thick: 3, grain: 0)
-                    ctx.fill(Path(roundedRect: r.insetBy(dx: k * 0.14, dy: k * 0.14), cornerRadius: 3), with: .color(Color(hex: j == 0 ? 0xcfe9f2 : 0xfde9c4)))
-                    N2.head(ctx, j == 0 ? 8 : 4, r.midX, r.midY + k * 0.08, r: k * 0.33, T: T, seed: Double(j) * 3)
-                }
-            }
-        }
-        let rugW = wide ? min(W * 0.98, s * 3.0) : min(W * 1.2, s * 2.1), rugH = wide ? s * 1.42 : (H - fy) * (pad ? 0.8 : 1.02), rcy = wide ? t.midY + s * 0.03 : fy + (H - fy) * (pad ? 0.47 : 0.53)
-        ctx.fill(Path(roundedRect: CGRect(x: W / 2 - rugW / 2, y: rcy - rugH / 2, width: rugW, height: rugH), cornerRadius: s * 0.3), with: .color(Color(hex: 0xa9d6cf)))
-        ctx.stroke(Path(roundedRect: CGRect(x: W / 2 - rugW / 2, y: rcy - rugH / 2, width: rugW, height: rugH).insetBy(dx: 12, dy: 12), cornerRadius: s * 0.27), with: .color(Color(hex: 0xfbf6ec, opacity: 0.8)), style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [2, 16]))
-        // 구경하는 고양이(쟁반 뒤에 앉아 있다)
-        let cp = catPt, cr = clamp(s * 0.085, 22, 40), cj = catJoy < 1.2
-        let target = fingers.values.first.map { CGPoint(x: pieces[$0.i].x, y: pieces[$0.i].y) } ?? eye
-        for sg in [-1.0, 1.0] { ctx.fill(ellipsePath(cp.x + sg * cr * 0.7, cp.y + cr * 0.55, cr * 0.3, cr * 0.24), with: .color(shade(N2.furs[2], -0.1))) }
-        ctx.volume(CGRect(x: cp.x - cr, y: cp.y - cr * 2, width: cr * 2, height: cr * 2)) { l in
-            N2.head(l, 2, cp.x, cp.y - cr * 0.55 + cat.x * cr * 0.1 + sin(T * 2) * 1.2, r: cr, T: T, look: N2.look(cp, target, reach: 220), mouth: cj ? 0.8 : 0, joy: cj ? 1 : 0, tilt: cj ? sin(catJoy * 12) * 0.12 : sin(T * 0.9) * 0.04)
-        }
+        let T = clock.T, t = tray, s = side, fr = s * 0.055
+        Backdrops.plain(ctx, W, H, 0xf3e9dc)
         // 쟁반
         var tg = ctx; tg.translateBy(x: t.midX, y: t.midY); tg.rotate(by: .radians(N2.wob(trayWig, 0.5, 26) * 0.025)); tg.translateBy(x: -t.midX, y: -t.midY)
         N2.shadow(tg, t.midX, t.maxY + fr + 8, s * 0.56, 0.12)
@@ -327,7 +299,7 @@ final class PuzzlePlay: ToyModel {
             let i = f.i, h = homeOf(pieces[i])
             pieces[i].held = false
             if hypot(pieces[i].x - h.x, pieces[i].y - h.y) < max(cw, ch) * 0.5 {         // 딸깍
-                pieces[i].home = true; pieces[i].snapT = 0; catJoy = 0.5; cat.v = -6; hint = -1
+                pieces[i].home = true; pieces[i].snapT = 0; hint = -1
                 let n = pieces.filter { $0.home }.count
                 S.knock(.wood, 0.9); S.thock(); S.glass(PENTA[min(9, n + 1)], 0.5); Haptic.buzz(9)
                 for j in 0..<6 { let a = Double(j) / 6 * TAU; sparks.add(0, h.x + cos(a) * cw * 0.4, h.y + sin(a) * ch * 0.4, vx: cos(a) * 90, vy: sin(a) * 90 - 60, life: 0.6, size: 0.7) }
@@ -339,8 +311,6 @@ final class PuzzlePlay: ToyModel {
         }
     }
     private func tapElse(_ p: CGPoint) {
-        let cp = catPt
-        if hypot(p.x - cp.x, p.y - (cp.y - 20)) < 50 { catJoy = 0; cat.v = -10; S.mew(); sparks.hearts(cp.x, cp.y - 60, n: 1); Haptic.buzz(6); return }
         S.wood(PENTA[clamp(Int(p.x / max(1, W) * 5), 0, 9)] * 0.5, 0.3); Haptic.buzz(3); sparks.add(0, p.x, p.y, vy: -90, life: 0.5, size: 0.6)
     }
 }

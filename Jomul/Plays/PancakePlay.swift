@@ -188,10 +188,7 @@ final class PancakePlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, started else { return }
         let T = clock.T, cy = counterY, k = k, PR = PR
-        N1.room(ctx, W, H, floorY: cy + 30, wall: 0xfdf3dc, tint: 0xf8e4b8, floor: 0xd9c2a0, pattern: 3, plank: false)
-        let wx = tall ? W / 2 - 70 - (pad ? 0 : 6) : W * 0.3
-        N1.window(ctx, CGRect(x: wx, y: max(H * 0.1, cy - k * 2.9), width: min(140, u * 0.34), height: min(120, u * 0.3)), sky: (0xfbe3b0, 0xfdf3e0), t: T)
-        if pad { N1.shelf(ctx, W / 2 + 150, cy - k * 2.9, 220); for (i, c) in [Color.coral, .sage, .mustard].enumerated() { N1.rr(ctx, W / 2 + 180 + Double(i) * 60, cy - k * 2.9 - 50, 40, 50, 10, c.opacity(0.85)) }; N1.plant(ctx, W / 2 - 330, cy, k: 60, t: T) }
+        Backdrops.plain(ctx, W, H, 0xfdf3dc)
         cat.draw(ctx, catSeat.x, cy, k: k * 0.92, t: T)
         if onCat >= 0 { pancake(ctx, CGPoint(x: catHead.x, y: catHead.y + cat.hop.x * k * 0.1), cakeR * 0.8, catCake, flip: 0, squashY: 0.34) }
         if phase == 1, !stack.isEmpty, hintT > 6 { N1.glow(ctx, face.x, face.y, k * 1.3, t: T, col: .white) }

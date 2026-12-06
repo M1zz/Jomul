@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 개구리 잡기: 연못 연잎 위로 개구리가 폴짝 올라와 개굴 운다. 톡 치면 포물선을 그리며 물가의 나무통으로 뛰어든다.
 /// 놓친 개구리는 풍덩 들어갔다가 다른 연잎으로 다시 나온다(잃는 것은 없다). 통이 가득 차면 다 같이 손을 흔들고
-/// 차례로 연못에 돌아가 새 판이 열린다. 물을 치면 물결, 빈 연잎은 출렁, 통을 두드리면 안의 개구리가 폴짝, 잠자리는 휙 달아난다.
+/// 차례로 연못에 돌아가 새 판이 열린다. 물을 치면 물결, 빈 연잎은 출렁, 통을 두드리면 안의 개구리가 폴짝.
 final class FrogsPlay: ToyModel {
     /// st: 0 물속, 1 연잎으로 올라오는 중, 2 앉아 있음, 3 풍덩, 4 통으로 뛰는 중, 5 통 안, 6 연못으로 돌아가는 중
     private struct Frog {
@@ -20,10 +20,9 @@ final class FrogsPlay: ToyModel {
 
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
-    private var frogs: [Frog] = [], pads: [Pad] = [], rings: [Ring] = [], lilies: [CGPoint] = []
-    private var party = -1.0, round = 0, caught = 0, bucketWob = 9.0, netWob = 9.0, bushWob = 9.0
+    private var frogs: [Frog] = [], pads: [Pad] = [], rings: [Ring] = []
+    private var party = -1.0, round = 0, caught = 0, bucketWob = 9.0
     private var fingers: [Int: CGPoint] = [:]
-    private var flyOff = [CGPoint](repeating: .zero, count: 2)
     private let demo = Int(ProcessInfo.processInfo.environment["JOMUL_DEMO"] ?? "") ?? 0
     private var demoDone = false
 
@@ -51,24 +50,15 @@ final class FrogsPlay: ToyModel {
     }
     private func sit(_ pd: Pad) -> CGPoint { CGPoint(x: pd.x, y: pd.y - fr * pd.s * 0.7 + abs(N2.wob(pd.bob, 0.6, 16)) * 4) }
     private func hash(_ i: Int) -> Double { let v = sin(Double(i) * 12.9898 + 4.1) * 43758.5453; return v - floor(v) }
-    private func flyPos(_ i: Int, _ T: Double) -> CGPoint {
-        let a = T * 0.33 + Double(i) * 2.6, cx = (W - bankW) * 0.5, cy = horizon + (H - bankH - horizon) * (i == 0 ? 0.3 : 0.62)
-        return CGPoint(x: cx + cos(a) * (W - bankW) * 0.36 + cos(a * 2.7) * 18 + flyOff[i].x, y: cy + sin(a * 1.7) * fr * 1.5 + sin(T * 5 + Double(i)) * 3 + flyOff[i].y)
-    }
 
     /// 연잎을 엇갈린 줄로 놓는다(먼 줄은 조금 작게). 판마다 조금씩 자리가 다르다.
     private func layout() {
         let x0 = pr + 12, x1 = W - bankW - pr - (wide ? 34 : 12)
         let y0 = horizon + fr * 2.7, y1 = wide ? H - pr * 0.6 - 8 : H - bankH - pr * 0.85
         let n = clamp(Int((x1 - x0) / (pr * 2.35)) + 1, 2, 5), rows = clamp(Int((y1 - y0) / (fr * 3.1)) + 1, 2, 4)
-        pads = []; lilies = []
+        pads = []
         for r in 0..<rows {
             let odd = r % 2 == 1, m = odd ? n - 1 : n, fy = Double(r) / Double(rows - 1)
-            if odd {                                                     // 엇갈린 줄의 빈 끝자리에는 연꽃
-                let yy = y0 + (y1 - y0) * fy
-                if big || r % 4 == 1 { lilies.append(CGPoint(x: x0 - pr * 0.1, y: yy + fr * 0.3)) }
-                if big || r % 4 == 3 || rows < 4 { lilies.append(CGPoint(x: x1 + pr * 0.1, y: yy - fr * 0.2)) }
-            }
             for j in 0..<m {
                 let fx = (Double(j) + (odd ? 0.5 : 0)) / Double(n - 1), h1 = hash(r * 7 + j + round * 13), h2 = hash(r * 11 + j * 3 + round * 5 + 2)
                 pads.append(Pad(x: x0 + (x1 - x0) * fx + (h1 - 0.5) * pr * 0.3, y: y0 + (y1 - y0) * fy + (h2 - 0.5) * fr * 0.5, s: 0.86 + 0.14 * fy, rot: 0.6 + h1 * 2.2))
@@ -95,11 +85,10 @@ final class FrogsPlay: ToyModel {
         if frogs.count != cap { fresh() }
         if changed { layout() }
         let dt = clock.step(date); sparks.tick(dt)
-        bucketWob += dt; netWob += dt; bushWob += dt
+        bucketWob += dt
         for i in pads.indices { pads[i].bob += dt }
         for i in rings.indices { rings[i].t += dt }
         rings.removeAll { $0.t > 1.3 }
-        for i in 0..<2 { let k = exp(-dt * 1.4); flyOff[i] = CGPoint(x: flyOff[i].x * k, y: flyOff[i].y * k) }
         if demo > 0, !demoDone, clock.T > 0.3 { demoDone = true; stage() }
         var out = frogs.filter { $0.st == 1 || $0.st == 2 }.count
         for i in frogs.indices {
@@ -210,15 +199,6 @@ final class FrogsPlay: ToyModel {
             if k > 0 { ribbit(Int.random(in: 0..<7), 0.35); sparks.hearts(base.x, rimY - fr * 1.6, n: 1) }
             return
         }
-        for i in 0..<(big ? 2 : 1) {                                         // 잠자리
-            let q = flyPos(i, clock.T)
-            if hypot(p.x - q.x, p.y - q.y) < 52 {
-                let d = max(1, hypot(q.x - p.x, q.y - p.y) + 1), a = Double.random(in: -0.6...0.6)
-                flyOff[i] = CGPoint(x: (q.x - p.x) / d * 60 + cos(a) * 110 * (Bool.random() ? 1 : -1), y: -90 + sin(a) * 40)
-                S.glass(PENTA[8] * 2, 0.3); S.tick(4); Haptic.buzz(4); sparks.add(0, q.x, q.y, vy: -60, life: 0.5, c: .white, size: 0.6)
-                return
-            }
-        }
         if let i = pads.indices.first(where: { abs(p.x - pads[$0].x) < pr * pads[$0].s && abs(p.y - pads[$0].y) < pr * pads[$0].s * 0.55 }) {   // 빈 연잎: 출렁
             pads[i].bob = 0; ripple(pads[i].x, pads[i].y, 1.3); S.wood(PENTA[i % 10], 0.3); S.drop(PENTA[3], 0.15); Haptic.buzz(4)
             return
@@ -228,7 +208,6 @@ final class FrogsPlay: ToyModel {
             ripple(p.x, p.y, 1); S.drop(PENTA[Int.random(in: 3...8)], 0.32); Haptic.buzz(4)
             for j in 0..<4 { sparks.add(3, p.x, p.y, vx: (Double(j) - 1.5) * 34, vy: -120 - Double(j % 2) * 40, life: 0.5, c: .white.opacity(0.9), size: 0.8) }
         } else {
-            if p.y > horizon { netWob = 0 } else { bushWob = 0 }
             S.tick(Int.random(in: 0...4)); S.crunch(0.12); Haptic.buzz(3)
             sparks.add(0, p.x, p.y, vy: -80, life: 0.5, c: Qb.c(0xfff3a8), size: 0.6)
         }
@@ -369,44 +348,12 @@ final class FrogsPlay: ToyModel {
         let waving = party >= 0 && party < 2.6 && f.st == 5, flying = q.top
         if waving { open = 0.55 + 0.3 * sin(party * 9 + f.seed) }
         if flying { open = 0.8; puff = 0 }
-        var target = fingers.values.min { hypot($0.x - q.x, $0.y - q.y) < hypot($1.x - q.x, $1.y - q.y) }
-        if target == nil { target = flyPos(0, T) }
+        let target = fingers.values.min { hypot($0.x - q.x, $0.y - q.y) < hypot($1.x - q.x, $1.y - q.y) }
         let happy = waving || f.poke < 0.5 || (f.st == 5 && f.t < 0.7)
         Self.art(g, q.x, q.y, q.r, skin: f.c, sx: q.sx, sy: q.sy, rot: q.rot, ext: q.ext, puff: f.st == 2 || f.st == 5 ? puff : 0, open: open,
                  wave: waving ? party + 0.01 : 0, look: N2.look(CGPoint(x: q.x, y: q.y), target, reach: 220), shut: N2.blink(T, f.seed + 1), joy: happy)
     }
 
-    private func reeds(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ k: Double, _ T: Double, n: Int = 3, seed: Int = 0, wob: Double = 0) {
-        for j in 0..<n {
-            let h = hash(seed * 9 + j), sway = sin(T * 0.9 + h * 6) * k * 0.07 + wob * k * 0.14
-            let bx = x + (Double(j) - Double(n - 1) / 2) * k * 0.2, top = CGPoint(x: bx + sway + (h - 0.5) * k * 0.3, y: y - k * (0.7 + h * 0.5))
-            var p = Path(); p.move(to: CGPoint(x: bx, y: y)); p.addQuadCurve(to: top, control: CGPoint(x: bx, y: y - k * 0.5))
-            ctx.stroke(p, with: .color(Qb.c(j % 2 == 0 ? 0x6fae6a : 0x8cc47c)), style: StrokeStyle(lineWidth: max(3, k * 0.06), lineCap: .round))
-            guard j % 2 == 0 else { continue }
-            var g = ctx; g.translateBy(x: top.x, y: top.y); g.rotate(by: .radians(sway / k * 2))
-            g.fill(Path(roundedRect: CGRect(x: -k * 0.06, y: -k * 0.04, width: k * 0.12, height: k * 0.3), cornerRadius: k * 0.06), with: .color(Qb.c(0x9a6a48)))
-            g.fill(Path(roundedRect: CGRect(x: -k * 0.04, y: -k * 0.02, width: k * 0.035, height: k * 0.24), cornerRadius: k * 0.02), with: .color(.white.opacity(0.25)))
-        }
-    }
-    private func flower(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ k: Double, _ hex: UInt32, _ T: Double) {
-        let sway = sin(T * 1.2 + x) * k * 0.08
-        var st = Path(); st.move(to: CGPoint(x: x, y: y)); st.addQuadCurve(to: CGPoint(x: x + sway, y: y - k), control: CGPoint(x: x, y: y - k * 0.5))
-        ctx.stroke(st, with: .color(Qb.c(0x6fae6a)), style: StrokeStyle(lineWidth: max(2.5, k * 0.1), lineCap: .round))
-        ctx.fill(ellipsePath(x + k * 0.2, y - k * 0.35, k * 0.22, k * 0.1, -0.5), with: .color(Qb.c(0x7cbc74)))
-        for j in 0..<5 { let a = Double(j) * TAU / 5 + T * 0.2; ctx.fill(ellipsePath(x + sway + cos(a) * k * 0.2, y - k + sin(a) * k * 0.2, k * 0.16, k * 0.16), with: .color(Qb.c(hex))) }
-        ctx.fill(ellipsePath(x + sway, y - k, k * 0.13, k * 0.13), with: .color(Qb.c(0xfbe08a)))
-    }
-    /// 물 위에 뜬 연꽃
-    private func lotus(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ k: Double, _ T: Double) {
-        let yy = y + sin(T * 1.1 + x * 0.05) * 1.5
-        ctx.fill(ellipsePath(x, yy + k * 0.2, k * 1.05, k * 0.42), with: .color(Qb.c(0x2f7f9a, 0.2)))
-        ctx.fill(ellipsePath(x, yy + k * 0.1, k, k * 0.4), with: .color(Qb.c(0x58ad8c)))
-        for (a, c) in [(-1.1, 0xf6b6c8), (1.1, 0xf6b6c8), (-0.55, 0xf9c9d6), (0.55, 0xf9c9d6), (0.0, 0xfde0e8)] as [(Double, UInt32)] {
-            var g = ctx; g.translateBy(x: x, y: yy); g.rotate(by: .radians(a))
-            g.fill(ellipsePath(0, -k * 0.42, k * 0.22, k * 0.46), with: .color(Qb.c(c)))
-        }
-        ctx.fill(ellipsePath(x, yy - k * 0.04, k * 0.16, k * 0.1), with: .color(Qb.c(0xfbe08a)))
-    }
     private func padArt(_ ctx: GraphicsContext, _ pd: Pad, _ T: Double) {
         let rx = pr * pd.s, dip = abs(N2.wob(pd.bob, 0.6, 16)) * 4, y = pd.y + sin(T * 1.1 + pd.rot * 5) * 1.5 + dip
         ctx.fill(ellipsePath(pd.x, y + rx * 0.1, rx * 1.05, rx * 0.44), with: .color(Qb.c(0x2f7f9a, 0.22)))
@@ -419,31 +366,15 @@ final class FrogsPlay: ToyModel {
         for j in 1..<7 { let a = 0.2 + Double(j) * (TAU - 0.4) / 7; g.stroke(Path { $0.move(to: CGPoint(x: cos(a) * rx * 0.14, y: sin(a) * rx * 0.14)); $0.addLine(to: CGPoint(x: cos(a) * rx * 0.78, y: sin(a) * rx * 0.78)) }, with: .color(Qb.c(0x4a9e80, 0.6)), style: StrokeStyle(lineWidth: max(2, rx * 0.045), lineCap: .round)) }
         g.fill(ellipsePath(-rx * 0.35, -rx * 0.45, rx * 0.3, rx * 0.16, -0.5), with: .color(.white.opacity(0.18)))
     }
-    private func dragonfly(_ ctx: GraphicsContext, _ i: Int, _ T: Double) {
-        let p = flyPos(i, T), p0 = flyPos(i, T - 0.05), dir = p.x >= p0.x ? 1.0 : -1.0, k = clamp(fr * 0.42, 14, 20)
-        ctx.fill(ellipsePath(p.x, p.y + fr * 1.3, k * 0.9, k * 0.18), with: .color(Qb.c(0x2f7f9a, 0.14)))
-        var g = ctx; g.translateBy(x: p.x, y: p.y); g.scaleBy(x: dir, y: 1); g.rotate(by: .radians(-0.12))
-        let flap = sin(T * 46 + Double(i))
-        for s in [-1.0, 1.0] { for w in [0.0, 1.0] {
-            var q = g; q.translateBy(x: k * (0.15 - w * 0.45), y: 0); q.rotate(by: .radians(s * (0.9 + flap * 0.35) + w * s * 0.25)); q.scaleBy(x: 1, y: s)
-            q.fill(ellipsePath(0, -k * 0.75, k * 0.24, k * 0.75), with: .color(.white.opacity(0.7)))
-            q.stroke(ellipsePath(0, -k * 0.75, k * 0.24, k * 0.75), with: .color(Qb.c(0x8fd0e0, 0.9)), lineWidth: 1.5)
-        } }
-        let col: UInt32 = i == 0 ? 0xe8604a : 0x4fa3dc
-        g.stroke(Path { $0.move(to: CGPoint(x: -k * 0.2, y: 0)); $0.addLine(to: CGPoint(x: -k * 1.7, y: k * 0.12)) }, with: .color(Qb.c(col)), style: StrokeStyle(lineWidth: k * 0.2, lineCap: .round))
-        g.fill(ellipsePath(0, 0, k * 0.4, k * 0.27), with: .color(Qb.dark(col, 0.1)))
-        g.fill(ellipsePath(k * 0.5, -k * 0.03, k * 0.27, k * 0.26), with: .color(Qb.c(col)))
-        g.fill(ellipsePath(k * 0.6, -k * 0.1, k * 0.1, k * 0.11), with: .color(.ink)); g.fill(ellipsePath(k * 0.57, -k * 0.14, k * 0.04, k * 0.04), with: .color(.white))
-    }
 
-    private func bankPath(_ off: Double) -> Path {
+    private func bankPath() -> Path {
         var p = Path()
         if wide {
-            let xb = W - bankW - off
+            let xb = W - bankW
             p.move(to: CGPoint(x: xb + 34, y: horizon - 8)); p.addQuadCurve(to: CGPoint(x: xb + 6, y: H + BLEED), control: CGPoint(x: xb - 44, y: horizon + (H - horizon) * 0.55))
             p.addLine(to: CGPoint(x: W + BLEED, y: H + BLEED)); p.addLine(to: CGPoint(x: W + BLEED, y: horizon - 8))
         } else {
-            let yb = H - bankH - off
+            let yb = H - bankH
             p.move(to: CGPoint(x: -BLEED, y: yb + 16)); p.addQuadCurve(to: CGPoint(x: W + BLEED, y: yb + 10), control: CGPoint(x: W * 0.4, y: yb - 30))
             p.addLine(to: CGPoint(x: W + BLEED, y: H + BLEED)); p.addLine(to: CGPoint(x: -BLEED, y: H + BLEED))
         }
@@ -452,37 +383,8 @@ final class FrogsPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, !pads.isEmpty else { return }
-        let T = clock.T, hz = horizon, fr = fr, full = CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)
-        // 하늘과 먼 숲
-        ctx.fill(Path(full), with: .linearGradient(Gradient(colors: [Qb.c(0xcdeaf3), Qb.c(0xf4f9e8)]), startPoint: CGPoint(x: 0, y: -BLEED * 0.2), endPoint: CGPoint(x: 0, y: hz)))
-        for j in 0..<3 { let x = W * (0.2 + 0.3 * Double(j)) + (W * 0.7) * ((T * 0.004 + Double(j) * 0.37).truncatingRemainder(dividingBy: 1)) - W * 0.3, y = hz * (0.42 + 0.14 * Double(j % 2)), k = fr * 0.5
-            for (dx, dy, rr) in [(-1.0, 0.1, 0.8), (0.0, -0.25, 1.0), (1.0, 0.1, 0.75)] { ctx.fill(ellipsePath(x + dx * k, y + dy * k, k * rr, k * rr * 0.7), with: .color(.white.opacity(0.75))) } }
-        var x = -BLEED, j = 0
-        while x < W + BLEED { let h = hash(j + 40), rr = fr * (1.3 + h * 1.5); ctx.fill(ellipsePath(x, hz - rr * 0.25, rr, rr * 0.9), with: .color(Qb.c(j % 2 == 0 ? 0xbfe2bc : 0xcbe9c4))); x += rr * 1.15; j += 1 }
-        x = -BLEED; j = 0
-        while x < W + BLEED { let h = hash(j + 90), rr = fr * (0.7 + h * 0.7); ctx.fill(ellipsePath(x, hz + 2, rr, rr * 0.75), with: .color(Qb.c(j % 2 == 0 ? 0xa3d49e : 0x97cc96))); x += rr * 1.3; j += 1 }
-        // 물
-        ctx.fill(Path(CGRect(x: -BLEED, y: hz, width: W + BLEED * 2, height: H - hz + BLEED)), with: .linearGradient(
-            Gradient(colors: [Qb.c(0xb9e6ec), Qb.c(0x7fcadd), Qb.c(0x5eb2d2)]), startPoint: CGPoint(x: 0, y: hz), endPoint: CGPoint(x: 0, y: H)))
-        ctx.fill(Path(CGRect(x: -BLEED, y: hz, width: W + BLEED * 2, height: fr * 0.5)), with: .linearGradient(
-            Gradient(colors: [Qb.c(0x6fae9a, 0.4), Qb.c(0x6fae9a, 0)]), startPoint: CGPoint(x: 0, y: hz), endPoint: CGPoint(x: 0, y: hz + fr * 0.5)))
-        let nGl = clamp(Int(W * H / 8000), 24, 110)
-        for i in 0..<nGl {
-            let hx = hash(i * 3), hy = hash(i * 3 + 1), y = hz + 12 + (H - hz) * hy, w = (12 + 26 * hash(i * 3 + 2)) * (0.5 + hy)
-            let gx = -40 + (W + 80) * (hx + T * 0.006 * (1 + hy)).truncatingRemainder(dividingBy: 1)
-            ctx.fill(Path(roundedRect: CGRect(x: gx - w / 2, y: y, width: w, height: 2.5 + 2 * hy), cornerRadius: 2), with: .color(.white.opacity(0.2 + 0.12 * sin(T * 1.3 + Double(i)))))
-        }
-        for i in 0..<(big ? 4 : 2) {                                         // 물속을 지나가는 물고기 그림자
-            let dir = i % 2 == 0 ? 1.0 : -1.0, e = (T * 0.022 * (1 + Double(i) * 0.3) + hash(i + 7)).truncatingRemainder(dividingBy: 1)
-            let fx = dir > 0 ? -80 + (W - bankW + 160) * e : W - bankW + 80 - (W - bankW + 160) * e, fy = hz + (H - bankH - hz) * (0.25 + 0.6 * hash(i + 3)) + sin(T + Double(i)) * 6
-            var g = ctx; g.translateBy(x: fx, y: fy); g.scaleBy(x: dir, y: 1)
-            g.fill(ellipsePath(0, 0, fr * 0.6, fr * 0.2), with: .color(Qb.c(0x2f6f8f, 0.16)))
-            g.fill(Pen(g: g, k: fr).path([(-0.5, 0), (-0.95, -0.2 + sin(T * 6) * 0.06), (-0.95, 0.2 + sin(T * 6) * 0.06)]), with: .color(Qb.c(0x2f6f8f, 0.16)))
-        }
-        // 먼 물가의 부들과 연꽃
-        let nR = max(3, Int((W - bankW) / (fr * 4.2)))
-        for i in 0..<nR { let h = hash(i + 20); reeds(ctx, (W - bankW) * (Double(i) + 0.2 + h * 0.6) / Double(nR), hz + fr * 0.25, fr * (1.5 + h * 0.5), T, n: 3 + i % 2, seed: i, wob: N2.wob(bushWob, 0.7, 14)) }
-        for (i, p) in lilies.enumerated() { lotus(ctx, p.x, p.y, fr * (0.52 + 0.1 * Double(i % 2)), T) }
+        let T = clock.T, hz = horizon, fr = fr
+        Backdrops.plain(ctx, W, H, 0xcdeaf3, floor: 0x7fcadd, floorY: hz / H)                 // 하늘 색 하나와 물 색 하나
         for r in rings {
             for k in 0..<2 {
                 let t = r.t - Double(k) * 0.22; guard t > 0 else { continue }
@@ -496,35 +398,9 @@ final class FrogsPlay: ToyModel {
             padArt(ctx, pads[i], T)
             for f in frogs where f.pad == i && !(f.st == 1 && f.t < 0.21) { drawFrog(ctx, f, T) }
         }
-        // 물가: 모래 띠, 풀밭, 풀과 꽃
-        ctx.fill(bankPath(12), with: .color(.white.opacity(0.4)))
-        ctx.fill(bankPath(7), with: .color(Qb.c(0xf0e2b6)))
-        ctx.fill(bankPath(0), with: .linearGradient(Gradient(colors: [Qb.c(0xa9d88e), Qb.c(0x86c47a)]), startPoint: CGPoint(x: 0, y: wide ? hz : H - bankH), endPoint: CGPoint(x: 0, y: H)))
-        let b = base, rx = bw / 2, ry = bw * 0.1, nw = N2.wob(netWob, 0.7, 13)
-        let gx0 = wide ? W - bankW + 20 : 0.0, gx1 = W, gy0 = wide ? hz + 20 : H - bankH + 26, gy1 = H - 6
-        for i in 0..<(big ? 26 : 12) {
-            let tx = gx0 + (gx1 - gx0) * hash(i * 5 + 1), ty = gy0 + (gy1 - gy0) * hash(i * 5 + 2)
-            if abs(tx - b.x) < rx + 10, ty > rimY - 10, ty < b.y + 6 { continue }
-            for q in -1...1 { ctx.stroke(Path { $0.move(to: CGPoint(x: tx + Double(q) * 4, y: ty)); $0.addLine(to: CGPoint(x: tx + Double(q) * 9 + nw * 3, y: ty - 11 + Double(abs(q)) * 3)) }, with: .color(Qb.c(0x74b56e, 0.9)), style: StrokeStyle(lineWidth: 3, lineCap: .round)) }
-        }
-        let cols: [UInt32] = [0xfffaf0, 0xf6b6c8, 0xfbe08a, 0xc9b8f0]
-        if wide {
-            let bx = W - bankW * 0.5
-            for s in [-1.0, 0.0, 1.0] { ctx.fill(ellipsePath(bx + s * fr * 1.3 + bankW * 0.12, hz + fr * 0.9 - abs(s) * fr * 0.2, fr * 1.3, fr * 1.05), with: .color(Qb.c(s == 0 ? 0x8cc884 : 0x7cbc7a))) }   // 덤불
-            for (i, q) in [(-0.3, 0.42), (0.28, 0.5), (0.4, 0.36), (-0.12, 0.52)].enumerated() { flower(ctx, bx + bankW * q.0, hz + (rimY - hz) * q.1 + fr * 1.2, fr * 0.8, cols[i % 4], T) }
-            reeds(ctx, W - fr * 0.5, rimY + fr * 0.6, fr * 2.4, T, n: 4, seed: 31, wob: nw)
-            reeds(ctx, W - bankW + fr * 0.9, H - fr * 0.1, fr * 1.5, T, n: 3, seed: 37, wob: nw)
-            if big { net(ctx, bx - bankW * 0.22, b.y + fr * 1.6, fr * 2.4, nw); reeds(ctx, W - bankW * 0.3, H - fr * 0.6, fr * 2.2, T, n: 5, seed: 41, wob: nw); flower(ctx, bx + bankW * 0.3, b.y + fr * 1.8, fr * 0.9, cols[1], T); flower(ctx, bx - bankW * 0.05, b.y + fr * 2.6, fr * 0.8, cols[2], T) }
-        } else {
-            let left = b.x - rx
-            reeds(ctx, fr * 0.6, H - bankH * 0.42, fr * 2.5, T, n: 4, seed: 31, wob: nw)
-            net(ctx, left * 0.62, b.y + fr * 0.2, min(fr * 2.5, left * 0.9), nw)
-            flower(ctx, left * 0.2 + fr * 0.6, b.y + fr * 0.1, fr * 0.8, cols[1], T); flower(ctx, W - fr * 0.5, b.y - fr * 0.5, fr * 0.9, cols[0], T)
-            if big {
-                reeds(ctx, W - fr * 1.2, H - bankH * 0.5, fr * 2.6, T, n: 5, seed: 37, wob: nw)
-                for (i, q) in [(0.12, 0.6), (0.24, 0.86), (0.8, 0.82), (0.9, 0.62), (0.7, 0.55), (0.36, 0.5)].enumerated() { flower(ctx, W * q.0, H - bankH + bankH * q.1, fr * (0.75 + 0.1 * Double(i % 3)), cols[i % 4], T) }
-            }
-        }
+        // 물가(통이 놓이는 자리)
+        ctx.fill(bankPath(), with: .color(Qb.c(0xa9d88e)))
+        let b = base, rx = bw / 2, ry = bw * 0.1
         // 나무통: 뒤 안쪽, 개구리, 앞
         let bwob = N2.wob(bucketWob, 0.5, 20)
         Qb.shadow(ctx, b.x, b.y - ry * 0.3, rx * 1.05, o: 0.2, flat: 0.2)
@@ -547,24 +423,10 @@ final class FrogsPlay: ToyModel {
             }
             l.stroke(Path { $0.move(to: CGPoint(x: b.x - rx, y: rimY)); $0.addQuadCurve(to: CGPoint(x: b.x + rx, y: rimY), control: CGPoint(x: b.x, y: rimY + ry * 2)) }, with: .color(Qb.lite(Qb.beech, 0.45)), style: StrokeStyle(lineWidth: max(3, fr * 0.12), lineCap: .round))
         }
-        // 날아가는 개구리와 잠자리
+        // 날아가는 개구리
         for f in frogs where f.st == 4 || (f.st == 6 && f.t >= f.wait) { drawFrog(ctx, f, T) }
-        for i in 0..<(big ? 2 : 1) { dragonfly(ctx, i, T) }
         if demo == 9 { var g = ctx; g.translateBy(x: W / 2 - 150, y: H / 2 - 150); g.scaleBy(x: 3, y: 3); g.fill(ellipsePath(50, 90, 46, 10), with: .color(Qb.c(0x8fc67c))); Play.frogs.icon(g, T) }
         sparks.draw(ctx)
-    }
-
-    /// 풀밭에 기대어 놓은 잠자리채
-    private func net(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ k: Double, _ wob: Double) {
-        var g = ctx; g.translateBy(x: x, y: y); g.rotate(by: .radians(-0.5 + wob * 0.08))
-        g.volume(CGRect(x: -k * 0.6, y: -k * 1.5, width: k * 1.2, height: k * 1.5)) { l in
-            l.stroke(Path { $0.move(to: .zero); $0.addLine(to: CGPoint(x: 0, y: -k * 0.75)) }, with: .color(Qb.c(Qb.oak)), style: StrokeStyle(lineWidth: max(5, k * 0.09), lineCap: .round))
-            l.fill(ellipsePath(0, -k * 1.02, k * 0.36, k * 0.3), with: .color(.white.opacity(0.45)))
-            var m = l; m.clip(to: ellipsePath(0, -k * 1.02, k * 0.36, k * 0.3))
-            for j in -3...3 { m.stroke(Path { $0.move(to: CGPoint(x: Double(j) * k * 0.12, y: -k * 1.4)); $0.addLine(to: CGPoint(x: Double(j) * k * 0.12, y: -k * 0.6)) }, with: .color(.white.opacity(0.7)), lineWidth: 1.5)
-                m.stroke(Path { $0.move(to: CGPoint(x: -k * 0.4, y: -k * 1.02 + Double(j) * k * 0.11)); $0.addLine(to: CGPoint(x: k * 0.4, y: -k * 1.02 + Double(j) * k * 0.11)) }, with: .color(.white.opacity(0.7)), lineWidth: 1.5) }
-            l.stroke(ellipsePath(0, -k * 1.02, k * 0.36, k * 0.3), with: .color(Qb.c(Qb.sky)), lineWidth: max(4, k * 0.07))
-        }
     }
 }
 

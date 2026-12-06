@@ -1019,17 +1019,6 @@
         }
       }
     },
-    "단추를 누르고 있으면 트럼펫 소리가 나요." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold the buttons down to play the trumpet."
-          }
-        }
-      }
-    },
     "단추를 누르면 춤, 떼면 얼음!" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3997,17 +3986,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wooden xylophone"
-          }
-        }
-      }
-    },
-    "트럼펫" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trumpet"
           }
         }
       }

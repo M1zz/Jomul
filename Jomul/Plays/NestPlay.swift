@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 포개는 컵 — 크기가 다른 컵 다섯. 컵을 다른 컵 속으로 끌어다 놓으면 "톡" 하고 포개지고,
 /// 컵 위쪽으로 가져가면 뒤집혀서 탑으로 쌓인다. 탑을 누르면 와르르 무너지고, 포갠 컵을 누르면 다시 튀어나온다.
-/// 다섯을 하나로 포개거나 다섯 층 탑을 쌓으면 환호. 인형 선반 아래 깔개 위에서 논다.
+/// 다섯을 하나로 포개거나 다섯 층 탑을 쌓으면 환호.
 final class NestPlay: ToyModel {
     private struct Cup { var paint: QaPaint; var x = 0.0, y = 0.0, f = 0.0, spin = 0.0, hop = 9.0 }   // y는 컵 바닥, f는 뒤집힌 정도
     private struct Pile {
@@ -114,32 +114,8 @@ final class NestPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        let T = clock.T, fy = floorY
-        // 놀이방 인형 선반 아래: 별무늬 벽, 선반과 시계, 마루와 깔개
-        Qa.wall(ctx, W, H, floorY: fy, hex: 0xf8e6d0, pattern: 3, tint: 0xf3cfa6, strength: 0.55)
-        Qa.wainscot(ctx, W, floorY: fy, height: min(96, H * 0.1), hex: 0xfaf1e2)
-        Qa.planks(ctx, W, H, floorY: fy, hex: 0xdfc08f)
-        if pad {
-            Qa.shelf(ctx, W * 0.24, H * 0.17, 340, items: [(.bear, -0.62, 40), (.train, -0.05, 34), (.duck, 0.6, 30)], t: T)
-            Qa.window(ctx, CGRect(x: W * 0.64, y: H * 0.09, width: 250, height: W > H ? 210 : 280), t: T, curtain: 0xa9c8e8)
-            Qa.shelf(ctx, W * 0.77, H * (W > H ? 0.43 : 0.42), 280, items: [(.robot, -0.5, 36), (.gift, 0.1, 30), (.ball, 0.62, 24)], t: T)
-            Qa.wallClock(ctx, W * 0.5, H * 0.13, 44, t: T)
-            Qa.picture(ctx, CGRect(x: W * 0.12, y: H * 0.25, width: 120, height: 104), kind: 0, tilt: 0.03); Qa.picture(ctx, CGRect(x: W * 0.12 + 144, y: H * 0.26, width: 88, height: 104), kind: 1, tilt: -0.04)
-            Qa.basket(ctx, W * 0.08, fy + 30, 68, t: T, toys: [.ball, .rocket]); Qa.plant(ctx, W * 0.94, fy + 30, 72, t: T, pot: 0x9fc6d8)
-            Qa.books(ctx, W * 0.8, fy + 26, 54, [0xe8806a, 0x8fbfe6, 0xf5d36a, 0x8fd0bc])
-        } else if wide {
-            Qa.shelf(ctx, W * 0.24, H * 0.27, W * 0.3, items: [(.bear, -0.6, H * 0.065), (.train, 0.0, H * 0.055), (.duck, 0.62, H * 0.05)], t: T)
-            Qa.wallClock(ctx, W * 0.56, H * 0.2, H * 0.085, t: T)
-            Qa.picture(ctx, CGRect(x: W * 0.72, y: H * 0.11, width: W * 0.1, height: H * 0.22), kind: 0, tilt: 0.03); Qa.picture(ctx, CGRect(x: W * 0.85, y: H * 0.14, width: W * 0.075, height: H * 0.2), kind: 1, tilt: -0.04)
-            Qa.plant(ctx, W * 0.97, fy + 10, H * 0.13, t: T, pot: 0x9fc6d8)
-        } else {
-            Qa.shelf(ctx, W * 0.36, H * 0.215, W * 0.56, items: [(.bear, -0.62, W * 0.085), (.train, 0.0, W * 0.07), (.duck, 0.64, W * 0.06)], t: T)
-            Qa.wallClock(ctx, W * 0.83, H * 0.165, W * 0.085, t: T)
-            Qa.picture(ctx, CGRect(x: W * 0.1, y: H * 0.28, width: W * 0.22, height: H * 0.1), kind: 0, tilt: 0.03); Qa.picture(ctx, CGRect(x: W * 0.37, y: H * 0.29, width: W * 0.15, height: H * 0.09), kind: 1, tilt: -0.04)
-            Qa.plant(ctx, W * 0.9, fy + 10, W * 0.13, t: T, pot: 0x9fc6d8); Qa.basket(ctx, W * 0.12, fy + 10, W * 0.1, t: T, toys: [.ball])
-        }
-        let rugY = pad ? H * (W > H ? 0.72 : 0.76) + 30 : wide ? H * 0.87 : (fy + H) / 2 + H * 0.02
-        Qa.rug(ctx, W / 2, rugY, pad ? 540 : W * (wide ? 0.52 : 0.6), pad ? 165 : wide ? H * 0.17 : (H - fy) * 0.44, [0xa9c8e8, 0xf6ecd8, 0xcddff0, 0xf6ecd8])
+        let T = clock.T
+        Backdrops.plain(ctx, W, H, 0xf8e6d0, floor: 0xdfc08f, floorY: floorY / H)
         let order = piles.sorted { a, b in
             if (a.drag != nil) != (b.drag != nil) { return b.drag != nil }
             return base(a).y < base(b).y

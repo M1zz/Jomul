@@ -17,7 +17,6 @@ final class FloatModel: ObservableObject, ToyModel {
     private let G = 2200.0
 
     private var form = OtForm.tall
-    private var pal = QeFriend(.bear), pal2 = QeFriend(.bunny)
     private var sparks = Sparks(), bub = Sparks()
     private var demoT = 0.0
 
@@ -27,8 +26,6 @@ final class FloatModel: ObservableObject, ToyModel {
     private var bottom: Double { form == .pad ? H * 0.8 : H * 0.9 }
     private var baseLevel: Double { form == .pad ? bottom - 430 : H * 0.47 }
     private var rimY: Double { baseLevel - u * (form == .wide ? 1.15 : 1.9) }
-    private var shelfY: Double { form == .pad ? H * 0.25 : (form == .tall ? H * 0.255 : H * 0.265) }
-    private var palK: Double { form == .pad ? 44 : (form == .tall ? 30 : 25) }
     private func half(_ i: Int) -> Double { u * items[i].t.size / 2 }
     /// 물에 잠긴 비율(0…1)
     private func sunk(_ i: Int) -> Double { clamp((items[i].t.y + half(i) - surface) / (half(i) * 2), 0, 1) }
@@ -56,7 +53,7 @@ final class FloatModel: ObservableObject, ToyModel {
         guard dt > 0, W > 0 else { return }
         T += dt
         wave *= pow(0.25, dt)
-        pal.tick(dt); pal2.tick(dt); sparks.tick(dt); bub.tick(dt)
+        sparks.tick(dt); bub.tick(dt)
         if Ot.demo > 0 { demo(dt) }
 
         var displaced = 0.0
@@ -69,9 +66,9 @@ final class FloatModel: ObservableObject, ToyModel {
                 if f >= 1, items[i].t.mat.density < 1 { items[i].deep = true }
                 items[i].wet = f > 0; continue
             }
-            // 눌러 넣은 것이 솟아오르면 물방울이 튀고 친구가 좋아한다
+            // 눌러 넣은 것이 솟아오르면 물방울이 튄다
             if items[i].deep, f < 0.75 {
-                items[i].deep = false; pal.cheer(); pal2.cheer(); S.pop()
+                items[i].deep = false; S.pop()
                 for k in 0..<6 { sparks.add(3, items[i].t.x + Double(k - 3) * 6, surface - 4, vx: Double(k - 3) * 40, vy: -260 - Double(k % 3) * 60, life: 0.7, c: Color(hex: 0x8fd3ea)) }
             }
             // 가라앉는 것은 보글보글
@@ -91,7 +88,6 @@ final class FloatModel: ObservableObject, ToyModel {
                 rings.append(Ring(x: t.x, v: power)); wave = min(12, wave + power * 9)
                 for _ in 0..<Int(4 + power * 8) { sparks.add(3, t.x + Double.random(in: -h...h), surface - 2, vx: Double.random(in: -150...150), vy: -Double.random(in: 180...420) * (0.5 + power * 0.5), life: 0.7, c: Color(hex: 0x8fd3ea)) }
                 items[i].land = 0
-                if power > 0.5 { pal.gasp(); pal2.gasp() }
             }
             items[i].wet = f > 0
             if t.y + h > bottom {
@@ -130,37 +126,11 @@ final class FloatModel: ObservableObject, ToyModel {
 
     // MARK: 그림
 
-    private func room(_ ctx: GraphicsContext) {
-        Prop.tiles(ctx, W, wainY: form == .pad ? H * 0.3 : H * 0.36, toY: bottom + 12, step: form == .pad ? 86 : 64)
-        let sy = shelfY
-        switch form {
-        case .tall:
-            Qb.window(ctx, CGRect(x: W * 0.08, y: H * 0.1, width: W * 0.34, height: H * 0.16), T: T, curtain: Qb.sky)
-            Qb.shelf(ctx, x: W * 0.74, y: sy, w: W * 0.4, th: 11)
-            Prop.duck(ctx.pen(W * 0.62, sy, k: 24))
-        case .wide:
-            Qb.window(ctx, CGRect(x: W * 0.05, y: H * 0.07, width: W * 0.16, height: H * 0.22), T: T, curtain: Qb.sky)
-            Qb.shelf(ctx, x: W * 0.84, y: sy, w: W * 0.26, th: 10)
-            Prop.duck(ctx.pen(W * 0.76, sy, k: 20))
-            Prop.towel(ctx.pen(W * 0.42, H * 0.08, k: 30), .coral)
-        case .pad:
-            Qb.window(ctx, CGRect(x: W * 0.5 - 150, y: H * 0.07, width: 300, height: 210), T: T, curtain: Qb.sky)
-            Qb.shelf(ctx, x: W * 0.82, y: sy, w: 250, th: 13); Prop.duck(ctx.pen(W * 0.82 - 70, sy, k: 34)); Ot.jar(ctx, W * 0.82 + 10, sy, k: 56, Qb.pink); Ot.jar(ctx, W * 0.82 + 72, sy, k: 44, Qb.sage)
-            Prop.towel(ctx.pen(W * 0.17, H * 0.1, k: 60), .coral)
-            Qb.picture(ctx, CGRect(x: W * 0.17 - 60, y: H * 0.19, width: 120, height: 100), 3, T: T)
-        }
-    }
-
     private func wavy(_ x: Double) -> Double { let amp = 1.5 + wave; return surface + sin(x / 34 + T * 2.2) * amp + sin(x / 13 - T * 3.1) * amp * 0.35 }
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        room(ctx)
-        if form == .pad {
-            pal.draw(ctx, tx1 + 74, bottom + 34, k: palK); pal2.draw(ctx, tx0 - 74, bottom + 34, k: palK)
-        } else { pal.draw(ctx, W * (form == .tall ? 0.8 : 0.88), shelfY, k: palK, shadow: false) }
-        // 받침대(물통이 놓인 선반)
-        Ot.bench(ctx, W, H, y: bottom + 12, top: 0xf3dfbd, front: 0xddb987, slab: 18)
+        Backdrops.plain(ctx, W, H, 0xeaf5f1)
         // 물통: 유리 뒤판
         let top = rimY, tank = CGRect(x: tx0, y: top, width: tx1 - tx0, height: bottom + 8 - top)
         Qb.shadow(ctx, (tx0 + tx1) / 2, bottom + 14, (tx1 - tx0) * 0.52, o: 0.1, flat: 0.03)
@@ -229,8 +199,6 @@ final class FloatModel: ObservableObject, ToyModel {
 
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {
         let x = Double(p.x), y = Double(p.y)
-        pal.watch(x, y, from: form == .pad ? tx1 + 74 : W * 0.8, form == .pad ? bottom : shelfY, k: palK)
-        pal2.watch(x, y, from: tx0 - 74, bottom, k: palK)
         switch phase {
         case .began:
             var hit: Int?

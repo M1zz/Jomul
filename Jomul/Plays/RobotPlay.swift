@@ -15,7 +15,7 @@ final class RobotPlay: ToyModel {
     private var on = false, onT = 0.0, beat = 0, flash = 9.0, press = 9.0
     private var seen: Set<Int> = []
     private var x = 0.0, lift = 0.0, tilt = 0.0
-    private var look = CGPoint.zero, wake = 9.0, tapSide = [0.0, 0.0, 0.0], tapT = [9.0, 9.0, 9.0], poke = 9.0
+    private var look = CGPoint.zero, wake = 9.0, tapSide = [0.0, 0.0, 0.0], tapT = [9.0, 9.0, 9.0]
 
     private var wide: Bool { W > H * 1.2 }
     private var k: Double { min(W * 0.2, H * (wide ? 0.128 : 0.112), 100) }
@@ -37,7 +37,7 @@ final class RobotPlay: ToyModel {
             if Qe.demo == 1 { on = true; onT = 2 } else { off[0] = gap * 0.42; drags[-1] = (0, 0, off[0]) }
         }
         let dt = clock.step(date); sparks.tick(dt)
-        flash += dt; press += dt; wake += dt; poke += dt
+        flash += dt; press += dt; wake += dt
         look.x *= 1 - min(1, dt * 0.8); look.y *= 1 - min(1, dt * 0.8)
         for s in 0..<3 {
             bump[s] += dt; tapT[s] += dt
@@ -174,65 +174,9 @@ final class RobotPlay: ToyModel {
         }
     }
 
-    /// 톱니바퀴 소품
-    private func gear(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ r: Double, _ a: Double, _ c: Color) {
-        var g = ctx
-        g.translateBy(x: x, y: y); g.rotate(by: .radians(a))
-        for i in 0..<8 { var t = g; t.rotate(by: .radians(Double(i) / 8 * TAU)); t.fill(Path(roundedRect: CGRect(x: -r * 0.2, y: -r * 1.2, width: r * 0.4, height: r * 0.5), cornerRadius: r * 0.1), with: .color(c)) }
-        g.fill(ellipsePath(0, 0, r * 0.9, r * 0.9), with: .color(c)); g.fill(ellipsePath(0, 0, r * 0.62, r * 0.62), with: .color(.white.opacity(0.18))); g.fill(ellipsePath(0, 0, r * 0.26, r * 0.26), with: .color(Color(hex: 0xcbd8e4)))
-    }
-    /// 공방: 벽의 연장판·선반·창, 마룻바닥, 조립대
+    /// 바탕(벽과 바닥 색)과 로봇이 서는 조립대
     private func drawRoom(_ ctx: GraphicsContext) {
-        let T = clock.T, pad = Qe.pad(W, H), fy = floorY, q = clamp(u * 0.11, 40, 62)
-        Qe.room(ctx, W, H, floorY: fy, wall: 0xdbe7f0, floor: 0xd9c4a0, plank: 58)
-        Qe.wallpaper(ctx, W, -BLEED, fy - 14, kind: 0, c: .white, o: 0.28, step: 64)
-        ctx.fill(ellipsePath(W / 2, baseY - k * 2.9, k * 3.3, k * 3.5), with: .radialGradient(Gradient(colors: [.white.opacity(on ? 0.55 : 0.32), .white.opacity(0)]), center: CGPoint(x: W / 2, y: baseY - k * 2.9), startRadius: k, endRadius: k * 3.4))
-        let side = wide || pad ? min(W / 2 - k * 2.2, q * 5.2) : W * 0.19          // 로봇 양옆 벽의 가운데까지 거리
-        let lx = wide || pad ? W / 2 - k * 2.2 - side * 0.5 : W * 0.17, rx = W - lx
-        // 세로 전화기: 벽 소품을 위로 올리고, 맨 윗줄 화살 단추에 닿지 않는 높이에서 끝낸다
-        let narrow = !wide && !pad, limit = narrow ? baseY - 4.2 * k - chev.r * 1.5 - 12 : fy
-        let top = wide ? H * 0.2 : H * (pad ? 0.17 : 0.055)
-        // 왼쪽: 구멍판에 걸린 연장
-        let bw = wide || pad ? min(side * 0.74, q * 3.6) : W * 0.27, bh = min(q * 3.9, fy - top - q * 0.9, limit - top)
-        let board = CGRect(x: lx - bw / 2, y: top, width: bw, height: bh)
-        ctx.fill(Path(roundedRect: board.offsetBy(dx: 0, dy: 4), cornerRadius: 12), with: .color(.black.opacity(0.07)))
-        ctx.fill(Path(roundedRect: board, cornerRadius: 12), with: .color(Color(hex: 0xf1e2c4)))
-        var holes = Path(), hy = board.minY + 14
-        while hy < board.maxY - 8 { var hx = board.minX + 14; while hx < board.maxX - 8 { holes.addEllipse(in: CGRect(x: hx - 2.5, y: hy - 2.5, width: 5, height: 5)); hx += 22 }; hy += 22 }
-        ctx.fill(holes, with: .color(Color(hex: 0xc9b48c, opacity: 0.7)))
-        let tk = min(bw * 0.3, bh * 0.2), sway = sin(T * 1.2) * 0.03 + (poke < 0.8 ? sin(poke * 18) * 0.25 * (1 - poke / 0.8) : 0)
-        let wr = Pen(g: ctx.pen(lx - bw * 0.2, board.minY + bh * 0.16, k: tk).turned(0, 0, sway).g, k: tk)      // 렌치
-        wr.l([(0, 0.3), (0, 2.5)], Color(hex: 0x9aa9b8), 0.34); wr.e(0, 0.25, 0.46, 0.46, Color(hex: 0x9aa9b8)); wr.p([(-0.17, -0.3), (0.17, -0.3), (0.14, 0.3), (-0.14, 0.3)], Color(hex: 0xf1e2c4)); wr.e(0, 2.5, 0.12, 0.12, Color(hex: 0xf1e2c4))
-        let sd = Pen(g: ctx.pen(lx + bw * 0.22, board.minY + bh * 0.14, k: tk).turned(0, 0, -sway * 0.8).g, k: tk)   // 드라이버
-        sd.l([(0, 1.2), (0, 2.6)], Color(hex: 0x9aa9b8), 0.16); sd.r(-0.24, 0, 0.48, 1.3, 0.2, .coral); sd.r(-0.24, 0.9, 0.48, 0.16, 0, .black.opacity(0.12)); sd.e(-0.08, 0.3, 0.06, 0.2, .white.opacity(0.4))
-        // 오른쪽: 선반 위의 톱니바퀴와 기름통, 그 아래 설계도
-        let sy = top + q * 1.25, sw = wide || pad ? min(side * 0.78, q * 3.8) : W * 0.3
-        Qe.shelf(ctx, rx, sy, sw)
-        let spin = on ? onT * 2.4 : T * 0.12
-        gear(ctx, rx - sw * 0.22, sy - q * 0.52, q * 0.42, spin, .mustard); gear(ctx, rx + sw * 0.16, sy - q * 0.4, q * 0.31, -spin * 1.35 + 0.3, .sage)
-        if fy - sy > q * 3.3 {
-            let pr = CGRect(x: rx - sw * 0.42, y: sy + q * 0.75, width: sw * 0.84, height: min(q * 2.3, fy - sy - q * 1.5, limit - sy - q * 0.75))
-            ctx.fill(Path(roundedRect: pr.offsetBy(dx: 0, dy: 3), cornerRadius: 6), with: .color(.black.opacity(0.07)))
-            ctx.fill(Path(roundedRect: pr, cornerRadius: 6), with: .color(Color(hex: 0x7fb3d9)))
-            let b = ctx.pen(pr.midX, pr.maxY - pr.height * 0.14, k: min(pr.width, pr.height) * 0.2), wh = Color.white.opacity(0.85)
-            b.g.stroke(Path(roundedRect: CGRect(x: -b.k * 0.75, y: -b.k * 2.0, width: b.k * 1.5, height: b.k * 1.3), cornerRadius: b.k * 0.25), with: .color(wh), lineWidth: 3)
-            b.g.stroke(Path(roundedRect: CGRect(x: -b.k * 0.95, y: -b.k * 3.3, width: b.k * 1.9, height: b.k * 1.15), cornerRadius: b.k * 0.3), with: .color(wh), lineWidth: 3)
-            for s in [-1.0, 1.0] { b.e(s * 0.38, -2.75, 0.13, 0.13, wh); b.l([(s * 0.4, -0.7), (s * 0.4, 0)], wh, 0.16) }
-            for (i, c) in [(pr.minX + 10, pr.minY + 10), (pr.maxX - 10, pr.minY + 10)].enumerated() { ctx.fill(ellipsePath(c.0, c.1, 4.5, 4.5), with: .color(i == 0 ? .coral : .mustard)) }
-        }
-        if pad || (wide && lx - bw / 2 > q * 3.4) {   // 넓은 화면: 창과 화분, 연장통
-            let wx = wide ? max(q * 1.9, lx - bw / 2 - q * 2.3) : W * 0.5
-            if wide { Qe.window(ctx, CGRect(x: wx - q * 1.3, y: top + q * 0.2, width: q * 2.6, height: q * 2.5), t: T, curtain: .mustard) }
-            Qe.plant(ctx, wide ? wx : lx - bw * 0.1, fy + q * 0.25, q * 0.7, t: T, pot: .sage)
-        }
-        if pad {
-            let tx = rx + sw * 0.1, ty = fy + q * 0.4                         // 연장통
-            Qe.shadow(ctx, tx, ty, q * 1.3)
-            Qe.wood(ctx, CGRect(x: tx - q * 1.1, y: ty - q * 1.0, width: q * 2.2, height: q * 1.0), radius: 10, .coral, grain: false, under: 0)
-            ctx.fill(Path(roundedRect: CGRect(x: tx - q * 1.18, y: ty - q * 1.12, width: q * 2.36, height: q * 0.3), cornerRadius: 8), with: .color(Color(hex: 0xc94a36)))
-            ctx.stroke(Path { $0.addArc(center: CGPoint(x: tx, y: ty - q * 1.1), radius: q * 0.42, startAngle: .radians(.pi), endAngle: .radians(0), clockwise: false) }, with: .color(Color(hex: 0x9aa9b8)), style: StrokeStyle(lineWidth: 7, lineCap: .round))
-            ctx.fill(Path(roundedRect: CGRect(x: tx - q * 0.22, y: ty - q * 0.7, width: q * 0.44, height: q * 0.26), cornerRadius: 5), with: .color(.mustard))
-        }
+        Backdrops.plain(ctx, W, H, 0xdbe7f0, floor: 0xd9c4a0, floorY: floorY / H)
         // 조립대(둥근 발판)
         let py = baseY + k * 0.08, pw = min(k * 2.1, W * 0.44)
         ctx.fill(ellipsePath(W / 2, py + k * 0.3, pw * 1.06, k * 0.5), with: .color(.black.opacity(0.1)))
@@ -315,8 +259,8 @@ final class RobotPlay: ToyModel {
                 return
             }
             let yy = (baseY - py) / k
-            guard yy > -0.4, yy < 6.2, abs(px - W / 2 - x) < max(chev.dx + chev.r * 1.4, k * 2.2) else {   // 방 안 다른 데: 연장이 달그락
-                poke = 0; S.tick(3); S.wood(PENTA[Int(px / max(1, W) * 5) + 3], 0.3); Haptic.buzz(3)
+            guard yy > -0.4, yy < 6.2, abs(px - W / 2 - x) < max(chev.dx + chev.r * 1.4, k * 2.2) else {   // 빈 데: 톡 소리와 반짝이
+                S.tick(3); S.wood(PENTA[Int(px / max(1, W) * 5) + 3], 0.3); Haptic.buzz(3)
                 sparks.add(0, px, py, vy: -60, life: 0.5, size: 0.6); return
             }
             let s = yy > 3.3 ? 0 : yy > 1.4 ? 1 : 2

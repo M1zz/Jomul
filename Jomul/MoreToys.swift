@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 빙글 톱니 — 하나를 돌리면 맞물린 톱니가 반대로 돈다. 작은 톱니일수록 빨리 돈다.
-/// 작업실 벽의 나무판에 톱니 넷이 박혀 있다. 톱니 가운데 얼굴은 돌지 않고 도는 쪽을 보다가, 빨리 돌면 신이 난다. 작업대의 고양이가 구경한다.
+/// 빈 바탕 위의 나무판에 톱니 넷이 박혀 있다. 톱니 가운데 얼굴은 돌지 않고 도는 쪽을 보다가, 빨리 돌면 신이 난다.
 final class GearsModel: ObservableObject, ToyModel {
     private let teeth = [22, 13, 9, 16]
     private let dirs = [-0.85, 0.55, -1.0]          // 다음 톱니가 붙는 방향
@@ -13,21 +13,16 @@ final class GearsModel: ObservableObject, ToyModel {
     private var holds: [Int: (gear: Int, ang: Double, at: Double)] = [:]
     private var lastTooth = 0, lastTick = 0.0
     private var W = 0.0, H = 0.0, T = 0.0, speed = 0.0, lastA = 0.0, fizz = 0.0
-    private var form = OtForm.tall
     private var board = CGRect.zero
     private var lastDate: Date?
-    private var pal = QeFriend(.cat, tint: .coral, scarf: true), pal2 = QeFriend(.bear, hat: 4, tint: .sky)
     private var sparks = Sparks()
 
     private func r(_ i: Int) -> Double { Double(teeth[i]) * m }
-    private var benchY: Double { form == .pad ? H * 0.8 : (form == .tall ? H * 0.86 : H * 0.84) }
-    private var palK: Double { form == .pad ? 46 : (form == .tall ? 30 : 30) }
-    private var palX: Double { form == .tall ? W * 0.8 : (form == .pad ? W * 0.78 : W * 0.9) }
 
     private func layout(_ size: CGSize) {
         let w = Double(size.width), h = Double(size.height)
         guard w > 0, h > 0, w != W || h != H else { return }
-        W = w; H = h; form = Ot.form(W, H)
+        W = w; H = h
         let turn = H > W ? Double.pi / 2 : 0
         var px = [0.0], py = [0.0]
         for i in 0..<3 {
@@ -42,9 +37,9 @@ final class GearsModel: ObservableObject, ToyModel {
             let rr = Double(teeth[i]) + 1.5
             x0 = min(x0, px[i] - rr); x1 = max(x1, px[i] + rr); y0 = min(y0, py[i] - rr); y1 = max(y1, py[i] + rr)
         }
-        // 톱니가 들어갈 칸: 아래 작업대와 친구 자리를 비운다. 아이패드에서는 이 하나의 크기를 묶어 손에 맞춘다
+        // 톱니가 들어갈 칸. 아이패드에서는 이 하나의 크기를 묶어 손에 맞춘다
         let area: CGRect
-        switch form {
+        switch Ot.form(W, H) {
         case .tall: area = CGRect(x: W * 0.05, y: H * 0.09, width: W * 0.9, height: H * 0.66)
         case .wide: area = CGRect(x: W * 0.04, y: H * 0.05, width: W * 0.76, height: H * 0.74)
         case .pad: area = CGRect(x: W * 0.08, y: H * 0.14, width: W * 0.84, height: H * 0.56)
@@ -59,7 +54,7 @@ final class GearsModel: ObservableObject, ToyModel {
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
         guard dt > 0 else { return }
-        T += dt; pal.tick(dt); pal2.tick(dt); sparks.tick(dt)
+        T += dt; sparks.tick(dt)
         if Ot.demo > 0, T > 0.5, T < 0.6 { w = 9 }               // (확인용) 휙 돌린다
         if holds.isEmpty { a += w * dt; w *= pow(0.3, dt) }
         speed += ((a - lastA) / dt - speed) * min(1, dt * 12); lastA = a
@@ -80,22 +75,6 @@ final class GearsModel: ObservableObject, ToyModel {
         }
     }
 
-    private func room(_ ctx: GraphicsContext) {
-        Ot.wall(ctx, W, H, 0xd5e2ee, to: benchY)
-        switch form {
-        case .tall: break
-        case .wide:
-            Qb.shelf(ctx, x: W * 0.9, y: H * 0.36, w: W * 0.16, th: 10)
-            Ot.jar(ctx, W * 0.86, H * 0.36, k: 40, Qb.coral); Ot.jar(ctx, W * 0.93, H * 0.36, k: 32, Qb.mustard)
-        case .pad:
-            Qb.bunting(ctx, CGPoint(x: -20, y: H * 0.05), CGPoint(x: W + 20, y: H * 0.05), sag: 46, n: 15, size: 30, T: T)
-            Qb.window(ctx, CGRect(x: W * 0.06, y: H * 0.09, width: 200, height: 170), T: T, curtain: Qb.mustard)
-            Qb.shelf(ctx, x: W * 0.83, y: H * 0.19, w: 230, th: 13)
-            Ot.jar(ctx, W * 0.83 - 60, H * 0.19, k: 60, Qb.coral); Ot.jar(ctx, W * 0.83 + 4, H * 0.19, k: 48, Qb.mustard); Qb.knick(ctx, 1, W * 0.83 + 70, H * 0.19, k: 44, T: T)
-        }
-        Ot.bench(ctx, W, H, y: benchY)
-    }
-
     private func gearPath(_ i: Int, _ ang: Double) -> Path {
         let n = teeth[i], rad = r(i), pitch = TAU / Double(n)
         var p = Path()
@@ -113,15 +92,13 @@ final class GearsModel: ObservableObject, ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        room(ctx)
+        Backdrops.plain(ctx, W, H, 0xd5e2ee)
         // 톱니가 박힌 나무판
         ctx.fill(Path(roundedRect: board.offsetBy(dx: 0, dy: 8), cornerRadius: 30), with: .color(Qb.c(0x3a2640, 0.14)))
         Qe.wood(ctx, board, radius: 30, Color(hex: 0xf3dfbd), under: 7)
         for (sx, sy) in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)] {
             Qb.ball(ctx, board.minX + 22 + (board.width - 44) * sx, board.minY + 22 + (board.height - 44) * sy, 7, 0xb9c0c8, shine: false)
         }
-        pal.draw(ctx, palX, benchY, k: palK)
-        if form == .pad { pal2.draw(ctx, W * 0.2, benchY, k: palK) }
         for i in 0..<4 {
             let rad = r(i), ang = c[i] + k[i] * a, tint = tints[i], path = gearPath(i, ang)
             ctx.fill(path.offsetBy(dx: 4, dy: 8), with: .color(Qb.c(0x3a2640, 0.18)))
@@ -150,13 +127,9 @@ final class GearsModel: ObservableObject, ToyModel {
 
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {
         let x = Double(p.x), y = Double(p.y), now = CACurrentMediaTime()
-        pal.watch(x, y, from: palX, benchY, k: palK); pal2.watch(x, y, from: W * 0.2, benchY, k: palK)
         switch phase {
         case .began:
-            guard let i = (0..<4).first(where: { hypot(x - cx[$0], y - cy[$0]) < r($0) + m + 10 }) else {
-                if hypot(x - palX, y - (benchY - palK * 1.3)) < palK * 1.7 { pal.cheer(); S.mew(); Haptic.buzz(5) }
-                return
-            }
+            guard let i = (0..<4).first(where: { hypot(x - cx[$0], y - cy[$0]) < r($0) + m + 10 }) else { return }
             holds[id] = (i, atan2(y - cy[i], x - cx[i]), now)
             w = 0
             S.tick(i); Haptic.buzz(4)
@@ -173,7 +146,6 @@ final class GearsModel: ObservableObject, ToyModel {
         case .ended:
             if let h = holds.removeValue(forKey: id), now - h.at > 0.1 { w = 0 }
             w = clamp(w, -14, 14)
-            if abs(w) > 7 { pal.cheer(); pal2.cheer() }
         }
     }
 }
@@ -189,17 +161,16 @@ struct GearsToy: View {
 }
 
 /// 딩동 종 — 큰 종은 낮게, 작은 종은 높게 운다. 손가락으로 죽 훑으면 차례로 울린다.
-/// 음악 방의 나무 틀에 색색 종이 걸려 있고, 아래에서 토끼가 듣다가 여러 개를 잇달아 울리면 폴짝 뛴다.
+/// 빈 바탕 위의 나무 틀에 색색 종만 걸려 있다.
 final class BellsModel: ObservableObject, ToyModel {
     private var ang = [Double](repeating: 0, count: 8), vel = [Double](repeating: 0, count: 8), hit = [Double](repeating: 9, count: 8)
     private var last: [Int: Int] = [:]
-    private var W = 0.0, H = 0.0, T = 0.0
+    private var W = 0.0, H = 0.0
     private var form = OtForm.tall
     private var lastDate: Date?
     private let tints: [UInt32] = [0xe8604a, 0xf28a3a, 0xf5c93a, 0x4fb8a0, 0x4fa3dc, 0x9a7fd0, 0xef9fb8, 0x8fbf7a]
-    private var pal = QeFriend(.bunny, tint: .plum, scarf: true), pal2 = QeFriend(.cat, tint: .sage, scarf: true)
     private var sparks = Sparks()
-    private var run = 0.0, demoT = 0.0, demoN = 0
+    private var demoT = 0.0, demoN = 0
 
     // 틀과 종의 자리: 세로 전화는 두 단(3+2), 가로 전화는 한 줄, 아이패드는 두 단(4+4)에 여덟 개
     private var n: Int { form == .pad ? 8 : 5 }
@@ -212,15 +183,12 @@ final class BellsModel: ObservableObject, ToyModel {
     private func x(_ i: Int) -> Double { let s = spot(i); return rx0 + 16 + (rackW - 32) * (Double(s.col) + 0.5) / Double(cols[s.row]) }
     private func size(_ i: Int) -> Double { min((rackW - 32) / Double(cols[0]) * 0.8, H * 0.24, 132) * (1 - Double(i) * (form == .pad ? 0.04 : 0.065)) }
     private func rope(_ i: Int) -> Double { min(H * 0.04, 40) + Double(spot(i).col) * min(H * 0.014, 12) }
-    private var palK: Double { form == .pad ? 46 : (form == .wide ? 27 : 34) }
-    private var palX: Double { form == .pad ? W / 2 - 110 : W / 2 }
-    private var palY: Double { floorY + (H - floorY) * (form == .wide ? 0.7 : 0.5) }
 
     func tick(_ date: Date, _ size: CGSize) {
         W = Double(size.width); H = Double(size.height); form = Ot.form(W, H)
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
-        T += dt; pal.tick(dt); pal2.tick(dt); sparks.tick(dt); run = max(0, run - dt * 1.6)
+        sparks.tick(dt)
         for i in 0..<8 { vel[i] += (-70 * ang[i] - 2.4 * vel[i]) * dt; ang[i] += vel[i] * dt; hit[i] += dt }
         if Ot.demo > 0 {                                         // (확인용) 차례로 울린다
             demoT += dt
@@ -235,36 +203,15 @@ final class BellsModel: ObservableObject, ToyModel {
         let y = beamY(spot(i).row) + rope(i) + size(i) * 0.5
         sparks.add(5, x(i) + Double.random(in: -10...10), y - size(i) * 0.5, vx: Double.random(in: -30...30), vy: -70, life: 1.2)
         for k in 0..<3 { sparks.add(0, x(i), y, vx: Double(k - 1) * 110, vy: -170 - Double(k % 2) * 60, life: 0.7, c: Qb.c(tints[i]), size: 0.75) }
-        pal.watch(x(i), y, from: palX, palY, k: palK); pal2.watch(x(i), y, from: W / 2 + 110, palY, k: palK)
-        run += 1
-        if run > 4.5 { run = 0; pal.cheer(); pal2.cheer() }
     }
 
     private func bell(at p: CGPoint) -> Int? {
         (0..<n).first { let b = beamY(spot($0).row); return abs(Double(p.x) - x($0)) < size($0) * 0.62 && Double(p.y) > b && Double(p.y) < b + rope($0) + size($0) * 1.35 }
     }
 
-    private func room(_ ctx: GraphicsContext) {
-        Qb.room(ctx, W, H, wall: 0xdde8f6, floor: 0xe9d3ad, floorY: floorY, pattern: 4)
-        Qb.rug(ctx, W / 2, floorY + (H - floorY) * 0.55, min(rackW * 0.46, 330), (H - floorY) * 0.34, Qb.pink)
-        if form == .pad {
-            Qb.bunting(ctx, CGPoint(x: -20, y: H * 0.06), CGPoint(x: W + 20, y: H * 0.06), sag: 46, n: 15, size: 30, T: T)
-            Qb.picture(ctx, CGRect(x: W * 0.02, y: H * 0.22, width: 110, height: 140), 5, T: T)
-            Qb.picture(ctx, CGRect(x: W * 0.025, y: H * 0.4, width: 104, height: 90), 4, T: T)
-            Qb.picture(ctx, CGRect(x: W * 0.88, y: H * 0.24, width: 104, height: 130), 0, T: T)
-            Qb.picture(ctx, CGRect(x: W * 0.875, y: H * 0.42, width: 110, height: 92), 2, T: T)
-            Qb.plant(ctx, W * 0.07, floorY + 30, k: 86, T: T)
-            Qb.knick(ctx, 5, W * 0.93, floorY + 60, k: 70, T: T)
-        } else if form == .wide {
-            Qb.plant(ctx, W * 0.1, floorY + 16, k: 44, T: T); Qb.knick(ctx, 5, W * 0.9, floorY + 30, k: 40, T: T)
-        } else {
-            Qb.plant(ctx, W * 0.13, floorY + 24, k: 50, T: T); Qb.knick(ctx, 5, W * 0.86, floorY + 34, k: 46, T: T)
-        }
-    }
-
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        room(ctx)
+        Backdrops.plain(ctx, W, H, 0xdde8f6)
         // 나무 틀: 양쪽 기둥과 단마다 가로대
         let px = [rx0 + 8, rx0 + rackW - 8], topY = beamY(0) - 26
         for x in px {
@@ -315,8 +262,6 @@ final class BellsModel: ObservableObject, ToyModel {
                 d.blush(0, 0.14, 0.5)
             }
         }
-        pal.draw(ctx, palX, palY, k: palK)
-        if form == .pad { pal2.draw(ctx, W / 2 + 110, palY, k: palK) }
         sparks.draw(ctx)
     }
 
@@ -326,8 +271,6 @@ final class BellsModel: ObservableObject, ToyModel {
             let b = bell(at: p)
             last[id] = b ?? -1
             if let b { ring(b, Double(p.x) < x(b) ? 1 : -1) }
-            else if hypot(Double(p.x) - palX, Double(p.y) - (palY - palK * 1.3)) < palK * 1.8 { pal.cheer(); S.boing(PENTA[6], 0.4); Haptic.buzz(5) }
-            else { pal.watch(Double(p.x), Double(p.y), from: palX, palY, k: palK) }
         case .moved:
             guard let prev = last[id] else { return }
             let b = bell(at: p) ?? -1

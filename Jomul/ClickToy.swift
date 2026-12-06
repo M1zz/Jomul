@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 3. 딸깍 판 — 불 켜는 스위치 셋, 꾹 단추, 드르륵 다이얼, 종, 또르르 구슬이 한 나무판에 달려 있다.
-/// 작업실 벽에 세워 둔 판 앞에서 곰이 구경하다가, 불을 셋 다 켜면 좋아서 뛴다. 여러 손가락으로 한꺼번에 만질 수 있다.
+/// 빈 바탕 위에 판만 있다. 불을 셋 다 켜면 종이 울리고 반짝이가 터진다. 여러 손가락으로 한꺼번에 만질 수 있다.
 final class ClickModel: ObservableObject, ToyModel {
     private var W = 0.0, H = 0.0, T = 0.0
     private var form = OtForm.tall
@@ -20,13 +20,10 @@ final class ClickModel: ObservableObject, ToyModel {
     private var swing = 0.0, swingV = 0.0, dingAge = 9.0
     // 구슬
     private var bead = QbSpring(), idx = 0, beadHeld = false
-    private var pal = QeFriend(.bear, hat: 4, tint: .coral), pal2 = QeFriend(.bunny, tint: .sky, scarf: true)
     private var sparks = Sparks()
     private var demoN = 0
 
     private var benchY: Double { form == .pad ? H * 0.8 : (form == .tall ? H * 0.9 : H * 0.88) }
-    private var palK: Double { form == .pad ? 46 : (form == .tall ? 32 : 30) }
-    private var palX: Double { form == .tall ? W * 0.8 : (form == .pad ? board.maxX + (W - board.maxX) * 0.5 : W * 0.905) }
 
     private func layout(_ size: CGSize) {
         let w = Double(size.width), h = Double(size.height)
@@ -54,7 +51,7 @@ final class ClickModel: ObservableObject, ToyModel {
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
         guard dt > 0, W > 0 else { return }
-        T += dt; pal.tick(dt); pal2.tick(dt); sparks.tick(dt); popAge += dt; dingAge += dt
+        T += dt; sparks.tick(dt); popAge += dt; dingAge += dt
         for i in 0..<3 { lever[i].step(on[i] ? 1 : 0, dt, k: 420, c: 22); lit[i] += ((on[i] ? 1 : 0) - lit[i]) * min(1, dt * 14) }
         depth.step(held ? 1 : 0, dt, k: 520, c: 20)
         dialAng.step(turns, dt, k: 520, c: 30)
@@ -79,10 +76,10 @@ final class ClickModel: ObservableObject, ToyModel {
         if on[i] {
             S.glass(notes[i], 0.7)
             for k in 0..<5 { let a = Double(k) / 5 * TAU; sparks.add(0, c.x, c.y, vx: cos(a) * 130, vy: sin(a) * 130 - 60, life: 0.5, c: Qb.c(lamps[i]), size: 0.7) }
-            // 셋 다 켜면 종이 울리고 친구가 좋아한다
+            // 셋 다 켜면 종이 울리고 반짝이가 터진다
             if on.allSatisfy({ $0 }) {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) { S.bell(1046.5) }
-                pal.cheer(); pal2.cheer(); sparks.burst(cells[0].midX, cells[0].midY, n: 14, speed: 220)
+                sparks.burst(cells[0].midX, cells[0].midY, n: 14, speed: 220)
             }
         }
     }
@@ -133,29 +130,15 @@ final class ClickModel: ObservableObject, ToyModel {
         }
     }
 
-    private func room(_ ctx: GraphicsContext) {
-        Ot.wall(ctx, W, H, 0xf3e3ef, to: benchY)
-        if form == .pad {
-            Qb.bunting(ctx, CGPoint(x: -20, y: H * 0.05), CGPoint(x: W + 20, y: H * 0.05), sag: 44, n: 15, size: 30, T: T)
-            Qb.picture(ctx, CGRect(x: W * 0.02, y: H * 0.24, width: 100, height: 120), 4, T: T); Qb.picture(ctx, CGRect(x: W - W * 0.02 - 100, y: H * 0.22, width: 100, height: 90), 3, T: T)
-        }
-        if form == .wide { Qb.picture(ctx, CGRect(x: W * 0.86, y: H * 0.1, width: 76, height: 64), 3, T: T) }
-        Ot.bench(ctx, W, H, y: benchY)
-        if form == .tall { Ot.jar(ctx, W * 0.13, benchY, k: 46, Qb.mustard); Ot.jar(ctx, W * 0.26, benchY, k: 36, Qb.sage); Qb.knick(ctx, 2, W * 0.46, benchY, k: 40, T: T) }
-    }
-
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        room(ctx)
-        if form != .tall { pal.draw(ctx, palX, benchY, k: palK) }
-        if form == .pad { pal2.draw(ctx, board.minX * 0.5, benchY, k: palK) }
+        Backdrops.plain(ctx, W, H, 0xf3e3ef)
         // 나무판
         ctx.fill(Path(roundedRect: board.offsetBy(dx: 0, dy: 8), cornerRadius: 30), with: .color(Qb.c(0x3a2640, 0.16)))
         Qe.wood(ctx, board, radius: 30, Color(hex: 0xddb987), under: 7)
         let tints: [UInt32] = [0xfdf3da, 0xfbe1da, 0xdcefe8, 0xfff0c2, 0xdde9f7]
         for i in 0..<5 { plate(ctx, cells[i], tints[i]) }
         drawSwitches(ctx); drawDome(ctx); drawDial(ctx); drawBell(ctx); drawBead(ctx)
-        if form == .tall { pal.draw(ctx, palX, benchY, k: palK) }
         sparks.draw(ctx)
     }
 
@@ -269,12 +252,10 @@ final class ClickModel: ObservableObject, ToyModel {
 
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {
         let x = Double(p.x), y = Double(p.y)
-        pal.watch(x, y, from: palX, benchY, k: palK); pal2.watch(x, y, from: board.minX * 0.5, benchY, k: palK)
         switch phase {
         case .began:
             guard let c = cells.firstIndex(where: { $0.contains(p) }) else {
-                if hypot(x - palX, y - (benchY - palK * 1.3)) < palK * 1.7 { pal.cheer(); S.boing(PENTA[4], 0.4); Haptic.buzz(5) }
-                else if board.contains(p) { S.knock(.wood, 0.12) }
+                if board.contains(p) { S.knock(.wood, 0.12) }
                 return
             }
             owner[id] = c

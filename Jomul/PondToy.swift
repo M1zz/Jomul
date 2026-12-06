@@ -3,7 +3,7 @@ import SwiftUI
 /// 4. 퐁당 연못 — 물을 톡톡 두드리면 파문이 번지고 연잎이 밀려난다.
 /// 왼쪽 그릇의 돌을 집어 던지면 풍덩 가라앉고, 오른쪽 그릇의 밥을 뿌리면 물고기가 와서 먹는다.
 final class PondModel: ObservableObject, ToyModel {
-    struct Pad { var x: Double, y: Double, vx = 0.0, vy = 0.0, k: Double, rot: Double, vr = 0.0, ph: Double, dip = 9.0 }
+    struct Pad { var x: Double, y: Double, vx = 0.0, vy = 0.0, k: Double, rot: Double, vr = 0.0, ph: Double }
     struct Fish { var x: Double, y: Double, a: Double, sp = 30.0, col: Color, ph: Double }
     struct Ripple { var x: Double, y: Double, t = 0.0, v: Double }
     struct Stone { var x: Double, y: Double, vx: Double, vy: Double, t = 0.0, landed = false }
@@ -12,11 +12,9 @@ final class PondModel: ObservableObject, ToyModel {
 
     private var stones: [Stone] = [], pellets: [Pellet] = [], carry: [Int: Carry] = [:]
     private var form = OtForm.tall
-    private var pal = QeFriend(.bear, hat: 1, tint: .sage)
     private var sparks = Sparks()
-    private var frogHop = 9.0, frogMood = 9.0
     private var u: Double { min(W, H, 620) }                 // 연잎·물고기 크기의 기준(아이패드에서 더 커지지 않는다)
-    /// 물이 차 있는 자리: 전화에서는 화면 가득, 아이패드에서는 풀밭 둑을 넉넉히 두른다
+    /// 물이 차 있는 자리: 전화에서는 화면 가득, 아이패드에서는 둘레에 빈 바탕을 넉넉히 둔다
     private var wx0: Double { form == .pad ? 96 : 0 }
     private var wx1: Double { W - wx0 }
     private var wy0: Double { form == .pad ? 120 : 0 }
@@ -24,8 +22,6 @@ final class PondModel: ObservableObject, ToyModel {
     private var trayR: Double { clamp(min(W, H) * 0.11, 38, 60) }
     private var stoneTray: CGPoint { form == .pad ? CGPoint(x: W * 0.26, y: wy1 + 84) : CGPoint(x: trayR + 18, y: H - trayR - 40) }
     private var foodTray: CGPoint { form == .pad ? CGPoint(x: W * 0.74, y: wy1 + 84) : CGPoint(x: W - trayR - 18, y: H - trayR - 40) }
-    private var palK: Double { form == .pad ? 48 : (form == .tall ? 34 : 30) }
-    private var palAt: CGPoint { CGPoint(x: W / 2, y: form == .pad ? wy1 + 150 : H + palK * 0.95) }
 
     private func feed(_ x: Double, _ y: Double) {
         guard pellets.count < 30 else { return }
@@ -67,11 +63,9 @@ final class PondModel: ObservableObject, ToyModel {
         ripples.append(Ripple(x: x, y: y, v: v))
         let n = clamp(Int(x / W * Double(PENTA.count)), 0, PENTA.count - 1)
         S.drop(PENTA[n], v * (1 - 0.3 * y / H))
-        pal.watch(x, y, from: palAt.x, palAt.y, k: palK)
         for i in pads.indices {
             let dx = pads[i].x - x, dy = pads[i].y - y, d = hypot(dx, dy) + 20
             if d < u * 0.6 {
-                if i == 0, d < u * 0.4, frogHop > 0.6 { frogHop = 0; frogMood = 0; pads[0].dip = 0; S.boing(PENTA[2], 0.35) }   // 개구리가 놀라 폴짝
                 let f = 5200 * v / d
                 pads[i].vx += dx / d * f; pads[i].vy += dy / d * f
                 pads[i].vr += Double.random(in: -1.5...1.5) * v
@@ -88,7 +82,7 @@ final class PondModel: ObservableObject, ToyModel {
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
         guard dt > 0, ready else { return }
-        T += dt; pal.tick(dt); sparks.tick(dt); frogHop += dt; frogMood += dt
+        T += dt; sparks.tick(dt)
         if Ot.demo > 0, T > 1.2, T < 1.25, ripples.isEmpty { plink(pads[0].x + 60, pads[0].y + 30, 1); feed(W * 0.55, wy0 + (wy1 - wy0) * 0.5) }
         let pr = u * 0.11, m = 40.0
         for i in fish.indices {
@@ -102,7 +96,7 @@ final class PondModel: ObservableObject, ToyModel {
                 f.a += turn * min(1, dt * 4)
                 if f.sp < 120 { f.sp += (120 - f.sp) * 3 * dt }
                 if hypot(dx, dy) < u * 0.05 {
-                    pellets.remove(at: k); pal.cheer()
+                    pellets.remove(at: k)
                     sparks.add(1, f.x, f.y - 10, vx: 0, vy: -50, life: 0.9, c: .coral, size: 0.8)
                     ripples.append(Ripple(x: f.x, y: f.y, v: 0.3))
                     S.drop(1046, 0.22)
@@ -126,7 +120,6 @@ final class PondModel: ObservableObject, ToyModel {
             p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt
             p.vx *= damp; p.vy *= damp; p.vr *= damp
             let r = pr * p.k + 14
-            p.dip += dt
             if p.x < wx0 + r { p.x = wx0 + r; p.vx = abs(p.vx) * 0.5 }
             if p.x > wx1 - r { p.x = wx1 - r; p.vx = -abs(p.vx) * 0.5 }
             if p.y < wy0 + r { p.y = wy0 + r; p.vy = abs(p.vy) * 0.5 }
@@ -145,7 +138,7 @@ final class PondModel: ObservableObject, ToyModel {
                 stones[i].landed = true; stones[i].t = 0
                 plink(stones[i].x, stones[i].y, 1.7)
                 ripples.append(Ripple(x: stones[i].x, y: stones[i].y, t: -0.12, v: 1.3))
-                S.splash(0.8); Haptic.buzz(12); pal.gasp()
+                S.splash(0.8); Haptic.buzz(12)
                 for k in 0..<8 { let a = Double(k) / 8 * TAU; sparks.add(3, stones[i].x, stones[i].y, vx: cos(a) * 150, vy: sin(a) * 150 - 160, life: 0.55, c: .white.opacity(0.9), size: 1.1) }
             }
         }
@@ -154,58 +147,15 @@ final class PondModel: ObservableObject, ToyModel {
 
     // MARK: 그림
 
-    /// 물가 둑: 풀이 몽글몽글 물 위로 넘어온다
-    private func bank(_ ctx: GraphicsContext) {
-        let pad = form == .pad, lip = pad ? 30.0 : 20.0, g0 = Qb.c(0x8ed39d), g1 = Qb.c(0xa9dcae)
-        var p = Path()
-        p.addRect(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2))
-        var blobs = Path()
-        let step = pad ? 74.0 : 58.0
-        var x = wx0 - step
-        while x < wx1 + step {
-            for (y, s) in [(wy0, 1.0), (wy1, -1.0)] { let r = lip * (1.1 + 0.5 * Qg.rnd(Int(x) &+ (s > 0 ? 7 : 31), 0.37)); blobs.addEllipse(in: CGRect(x: x - step * 0.62, y: y - r + s * lip * 0.2 - (s < 0 ? 0 : 0), width: step * 1.24, height: r * 2)) }
-            x += step
-        }
-        var y = wy0 - step
-        while y < wy1 + step {
-            for (xx, s) in [(wx0, 1.0), (wx1, -1.0)] { let r = lip * (1.1 + 0.5 * Qg.rnd(Int(y) &+ (s > 0 ? 3 : 17), 0.53)); blobs.addEllipse(in: CGRect(x: xx - r + s * lip * 0.2, y: y - step * 0.62, width: r * 2, height: step * 1.24)) }
-            y += step
-        }
-        // 물 밖은 모두 풀밭
-        var outer = Path()
-        outer.addRect(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: wy0 + BLEED)); outer.addRect(CGRect(x: -BLEED, y: wy1, width: W + BLEED * 2, height: H - wy1 + BLEED))
-        outer.addRect(CGRect(x: -BLEED, y: -BLEED, width: wx0 + BLEED, height: H + BLEED * 2)); outer.addRect(CGRect(x: wx1, y: -BLEED, width: W - wx1 + BLEED, height: H + BLEED * 2))
-        ctx.fill(blobs.offsetBy(dx: 0, dy: 7), with: .color(Qb.c(0x14465a, 0.22)))
-        ctx.fill(blobs.offsetBy(dx: 0, dy: 3), with: .color(Qb.c(0x5bb98a)))
-        ctx.fill(blobs, with: .color(g0)); ctx.fill(outer, with: .color(g0))
-        // 그릇이 놓인 모래 자리와 친구 자리
-        if !pad {
-            for c in [stoneTray, foodTray] { ctx.fill(ellipsePath(c.x, c.y + 4, trayR * 1.5, trayR * 1.42), with: .color(Qb.c(0x5bb98a))); ctx.fill(ellipsePath(c.x, c.y, trayR * 1.5, trayR * 1.42), with: .color(g0)); ctx.fill(ellipsePath(c.x, c.y + 2, trayR * 1.22, trayR * 1.18), with: .color(Qb.c(0xf0dcae))) }
-            ctx.fill(ellipsePath(W / 2, H + palK * 0.2, palK * 2.2, palK * 1.5), with: .color(Qb.c(0x5bb98a))); ctx.fill(ellipsePath(W / 2, H + palK * 0.3, palK * 2.2, palK * 1.5), with: .color(g1))
-        } else {
-            for i in 0..<16 { let fx = Qg.rnd(i, 0.618) * W, top = i % 2 == 0; Qe.tuft(ctx, fx, top ? wy0 - 44 - Qg.rnd(i, 0.3) * 40 : wy1 + 60 + Qg.rnd(i, 0.3) * 110, 20, c: Qb.c(0x6fc98a), t: T) }
-            for (i, q) in [(0.08, 0.05), (0.9, 0.06), (0.5, 0.045), (0.05, 0.93), (0.95, 0.9), (0.42, 0.97), (0.6, 0.93)].enumerated() { Qe.flower(ctx, W * q.0, H * q.1, 20, c: [Color.white, .coral, .mustard, .plum][i % 4], t: T) }
-            Qe.bush(ctx, W * 0.14, wy0 - 10, 44); Qe.bush(ctx, W * 0.84, wy0 - 6, 38)
-            for c in [stoneTray, foodTray] { ctx.fill(ellipsePath(c.x, c.y + 4, trayR * 1.3, trayR * 1.2), with: .color(Qb.c(0xf0dcae))) }
-        }
-        // 부들과 물가의 돌
-        let reeds: [(Double, Double)] = pad ? [(wx0 + 30, wy0 + 50), (wx1 - 40, wy0 + 30), (wx1 - 30, wy1 - 40), (wx0 + 50, wy1 - 20)] : [(26, H * 0.5), (W - 24, H * 0.22), (W * 0.62, 30)]
-        for (i, q) in reeds.enumerated() {
-            let d = ctx.pen(q.0, q.1, k: pad ? 46 : 36)
-            for (j, a) in [-0.28, 0.05, 0.3].enumerated() {
-                let sw = sin(T * 1.2 + Double(i + j)) * 0.05, t = d.turned(Double(j - 1) * 0.16, 0.3, a + sw)
-                t.l([(0, 0), (0, -1.5)], Qb.c(0x3f9a70), 0.09); if j != 1 { t.r(-0.1, -1.56, 0.2, 0.5, 0.1, Qb.c(0x8a5f3c)) } else { t.e(0.14, -0.9, 0.12, 0.5, Qb.c(0x5bb98a), 0.2) }
-            }
-        }
-        for (i, q) in [(wx0 + 14.0, wy0 + (wy1 - wy0) * 0.8), (wx1 - 16, wy0 + (wy1 - wy0) * 0.55), (wx0 + (wx1 - wx0) * 0.3, wy0 + 14)].enumerated() {
-            Ot.thing(ctx, .stone, round: true, x: q.0, y: q.1, half: (pad ? 26 : 18) + Double(i) * 3)
-        }
-    }
-
     func draw(_ ctx: GraphicsContext) {
         guard ready else { return }
         let pr = u * 0.11
-        // 물: 가운데는 깊고 가장자리는 옅다
+        // 물: 가운데는 깊고 가장자리는 옅다. 아이패드에서는 빈 바탕 가운데 둥근 네모 못
+        let pad = form == .pad
+        Backdrops.plain(ctx, W, H, 0x8ed39d)
+        var ctx = ctx
+        let whole = ctx
+        if pad { ctx.clip(to: Path(roundedRect: CGRect(x: wx0, y: wy0, width: wx1 - wx0, height: wy1 - wy0), cornerRadius: 44)) }
         ctx.fill(Path(Qe.full(W, H)), with: .radialGradient(Gradient(colors: [Qb.c(0x5fb7dc), Qb.c(0x7fcbe4), Qb.c(0xa9e0e8)]), center: CGPoint(x: W * 0.5, y: (wy0 + wy1) / 2), startRadius: 0, endRadius: max(W, H) * 0.72))
         for (i, q) in [(0.22, 0.6, 0.2), (0.7, 0.34, 0.26), (0.55, 0.82, 0.16)].enumerated() {   // 바닥의 짙은 얼룩과 조약돌
             let x = wx0 + (wx1 - wx0) * q.0, y = wy0 + (wy1 - wy0) * q.1
@@ -242,10 +192,12 @@ final class PondModel: ObservableObject, ToyModel {
             sp.fill(ellipsePath(L * 0.5, L * 0.22, L * 0.24, L * 0.2), with: .color(n % 2 == 0 ? Color.coral.opacity(0.7) : .white.opacity(0.7)))
             for s in [-1.0, 1.0] { g.fill(ellipsePath(L * 0.66, s * L * 0.2, L * 0.075, L * 0.075), with: .color(.ink)) }
         }
-        bank(ctx)
+        ctx = whole
+        // 그릇이 놓인 모래 자리
+        for c in [stoneTray, foodTray] { ctx.fill(ellipsePath(c.x, c.y + (pad ? 4 : 2), trayR * (pad ? 1.3 : 1.22), trayR * (pad ? 1.2 : 1.18)), with: .color(Qb.c(0xf0dcae))) }
         // 연잎
         for (n, p) in pads.enumerated() {
-            let r = pr * p.k, bob = 1 + sin(T * 1.3 + p.ph) * 0.02 + Qe.squash(p.dip, amp: 0.06)
+            let r = pr * p.k, bob = 1 + sin(T * 1.3 + p.ph) * 0.02
             var g = ctx
             g.translateBy(x: p.x, y: p.y); g.rotate(by: .radians(p.rot + sin(T * 0.5 + p.ph) * 0.06)); g.scaleBy(x: bob, y: bob)
             func leaf(_ cx: Double, _ cy: Double, _ rr: Double) -> Path {
@@ -270,11 +222,6 @@ final class PondModel: ObservableObject, ToyModel {
                 g.fill(ellipsePath(-r * 0.2, 0, fr * 0.34, fr * 0.34), with: .color(Qb.c(Qb.mustard)))
             }
         }
-        // 큰 연잎에 앉은 개구리: 가까이 물을 치면 놀라 폴짝 뛴다
-        if let p = pads.first {
-            let R = pr * 0.34, hop = frogHop < 0.6 ? sin(frogHop / 0.6 * .pi) * R * 1.6 : 0
-            Qb.friend(ctx, 3, x: p.x, ground: p.y + R * 1.1, R: R, T: T, mood: frogMood < 0.9 ? .wow : .calm, hop: hop, armL: frogMood < 0.9 ? 1.6 : 0, armR: frogMood < 0.9 ? 1.6 : 0, seed: 2, shadow: false)
-        }
         for p in pellets {
             let y = p.y + sin(T * 2 + p.ph) * 1.5, r = u * 0.012 + 3
             ctx.fill(ellipsePath(p.x + 1, y + 3, r, r), with: .color(Qb.c(0x14465a, 0.2))); ctx.fill(ellipsePath(p.x, y, r, r), with: .color(Qb.c(0xc9965a))); ctx.fill(ellipsePath(p.x - 1.5, y - 1.5, r * 0.35, r * 0.35), with: .color(.white.opacity(0.5)))
@@ -293,7 +240,6 @@ final class PondModel: ObservableObject, ToyModel {
                 ctx.stroke(ellipsePath(r.x, r.y, rad, rad * 0.96), with: .color(.white.opacity(a * 0.85)), lineWidth: 4.5 - kk)
             }
         }
-        pal.draw(ctx, palAt.x, palAt.y, k: palK, shadow: form == .pad, feet: form == .pad)
         drawShore(ctx)
         sparks.draw(ctx)
     }
@@ -341,8 +287,7 @@ final class PondModel: ObservableObject, ToyModel {
         case .began:
             if onStones { carry[id] = Carry(stone: true, p: p, at: now, dropped: p); S.knock(.stone, 0.2); Haptic.buzz(8); return }
             if onFood { carry[id] = Carry(stone: false, p: p, at: now, dropped: p); S.tick(3); Haptic.buzz(4); return }
-            if hypot(x - palAt.x, y - (palAt.y - palK * 1.4)) < palK * 1.6 { pal.cheer(); S.boing(PENTA[4], 0.4); Haptic.buzz(5); return }
-            guard x > wx0 - 10, x < wx1 + 10, y > wy0 - 10, y < wy1 + 10 else { S.knock(.cork, 0.2); return }   // 풀밭: 톡
+            guard x > wx0 - 10, x < wx1 + 10, y > wy0 - 10, y < wy1 + 10 else { S.knock(.cork, 0.2); return }   // 물 밖: 톡
             trail[id] = p
             plink(x, y, 1)
             Haptic.buzz(6)

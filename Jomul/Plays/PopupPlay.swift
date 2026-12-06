@@ -106,9 +106,7 @@ final class PopupPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let u = u, box = boardR, T = clock.T
-        Qb.room(ctx, W, H, wall: 0xdfeee6, floor: 0xe6cba0, floorY: box.maxY - u * 0.015, pattern: 1)
-        if big { drawNursery(ctx, box, T) }
-        Qb.rug(ctx, W / 2, box.maxY + u * 0.03, box.width * 0.66, max(u * 0.07, min(u * 0.2, (H - box.maxY) * 0.75)), 0xf6c2b0)
+        Backdrops.plain(ctx, W, H, 0xdfeee6)
         Qb.shadow(ctx, W / 2, box.maxY + u * 0.012, box.width * 0.53, o: 0.2, flat: 0.045)
         // 지붕
         var roof = Path()
@@ -143,29 +141,6 @@ final class PopupPlay: ToyModel {
         for c in 0..<5 { drawDoor(ctx, c, T) }
         for c in 0..<5 { drawControl(ctx, c, T) }
         sparks.draw(ctx)
-    }
-
-    /// 넓은 화면의 남는 자리: 창, 액자, 선반, 화분, 바닥의 장난감
-    private func drawNursery(_ ctx: GraphicsContext, _ box: CGRect, _ T: Double) {
-        let u = u, fy = Double(box.maxY) - u * 0.015
-        if land {
-            let ww = u * 0.36
-            Qb.window(ctx, CGRect(x: W * 0.2 - ww / 2, y: H * 0.1, width: ww, height: ww * 0.8), T: T, curtain: 0xf6c2b0)
-            Qb.picture(ctx, CGRect(x: W * 0.5 - u * 0.1, y: H * 0.1, width: u * 0.2, height: u * 0.2), 1, T: T)
-            Qb.shelf(ctx, x: W * 0.8, y: H * 0.26, w: u * 0.46, th: u * 0.028)
-            Qb.knick(ctx, 0, W * 0.8 - u * 0.12, H * 0.26, k: u * 0.14); Qb.knick(ctx, 1, W * 0.8 + u * 0.08, H * 0.26, k: u * 0.09)
-            Qb.plant(ctx, Double(box.minX) - u * 0.2, fy + u * 0.07, k: u * 0.24, T: T)
-            Qb.knick(ctx, 5, Double(box.maxX) + u * 0.2, fy + u * 0.09, k: u * 0.3, T: T)
-        } else {
-            let side = (W - Double(box.width)) / 4, ww = min(u * 0.3, side * 1.25)
-            Qb.window(ctx, CGRect(x: side - ww / 2, y: H * 0.2, width: ww, height: ww * 1.3), T: T, curtain: 0xf6c2b0)
-            Qb.picture(ctx, CGRect(x: W - side - u * 0.13, y: H * 0.18, width: u * 0.22, height: u * 0.22), 1, T: T)
-            Qb.picture(ctx, CGRect(x: W - side - u * 0.1, y: H * 0.38, width: u * 0.18, height: u * 0.22), 0, frame: 0xfffaf0, T: T)
-            Qb.bunting(ctx, CGPoint(x: -20, y: H * 0.075), CGPoint(x: W + 20, y: H * 0.075), sag: u * 0.04, n: 13, size: u * 0.075, T: T)
-            Qb.plant(ctx, side, fy + u * 0.07, k: u * 0.24, T: T)
-            Qb.knick(ctx, 5, W - side, fy + u * 0.1, k: u * 0.3, T: T)
-            Qb.knick(ctx, 3, side + u * 0.1, fy + u * 0.2, k: u * 0.11)
-        }
     }
 
     /// 위가 둥근 문 모양

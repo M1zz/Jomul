@@ -1,32 +1,27 @@
 import SwiftUI
 
-/// 빨래 널기 — 뒷마당 빨랫줄. 바구니의 젖은 빨래를 끌어다 줄에 놓으면 집게 두 개가 딸깍 물고, 물이 똑똑 떨어지다 바람에 흔들린다.
-/// 해가 지나가며 마르면 팔랑팔랑 반짝인다: 톡 누르면 집게가 풀리고 저절로 개어져 걸상 위에 쌓인다. 양말은 짝 옆에 널면 딩.
-/// 해를 누르면 잠깐 더 빨리 마른다. 다 개면 토끼가 폴짝 뛰고 잔치.
+/// 빨래 널기 — 빨랫줄. 바구니의 젖은 빨래를 끌어다 줄에 놓으면 집게 두 개가 딸깍 물고, 물이 똑똑 떨어지다 바람에 흔들린다.
+/// 마르면 팔랑팔랑 반짝인다: 톡 누르면 집게가 풀리고 저절로 개어져 걸상 위에 쌓인다. 양말은 짝 옆에 널면 딩.
+/// 젖은 빨래를 톡 치면 물이 털려 더 빨리 마른다. 다 개면 잔치.
 final class LaundryPlay: ToyModel {
     /// kind: 0 셔츠, 1 바지, 2 원피스, 3 수건, 4 양말. state: 0 바구니, 1 손에, 2 줄에, 3 개어지는 중, 4 갠 것
     private struct Item { var kind: Int; var c: UInt32; var state = 0, slot = -1, order = 0; var x = 0.0, y = 0.0, wet = 1.0, t = 0.0, shake = 9.0 }
 
-    private var clock = Clock(), sparks = Sparks(), pal = QeFriend(.bunny, hat: 1, tint: .coral)
+    private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
-    private var u: Double { Qe.unit(W, H) }
     private var items: [Item] = [], drags: [Int: Int] = [:], fingers: [Int: CGPoint] = [:]
-    private var boost = 0.0, sunSpin = 0.0, sunHit = 9.0, winT = -1.0, round = 0, placed = false, confT = 0.0, basketT = 9.0
+    private var winT = -1.0, round = 0, placed = false, confT = 0.0, basketT = 9.0
 
     private var wide: Bool { Qg.wide(W, H) }
     private var pad: Bool { Qe.pad(W, H) }
     private var g: Double { min(W * (wide ? 0.05 : 0.108), H * (wide ? 0.105 : 0.08), 54) }      // 빨래 크기의 단위
-    private var hz: Double { H * 0.6 }                                            // 풀밭이 시작되는 높이
+    private var hz: Double { H * 0.6 }                                            // 바닥이 시작되는 높이
     private var span: (l: Double, r: Double) { let h = min(W * 0.43, g * 8.6); return (W / 2 - h, W / 2 + h) }
     private var lineTop: Double { H * (wide ? (pad ? 0.3 : 0.23) : 0.36) }
     private func slotX(_ j: Int) -> Double { span.l + (span.r - span.l) * (0.11 + 0.78 * Double(j) / 4) }
     private func lineY(_ x: Double) -> Double { let f = (x - span.l) / (span.r - span.l) * 2 - 1; return lineTop + g * 0.55 * (1 - f * f) }
     private var basket: CGPoint { CGPoint(x: wide ? W / 2 - g * 5.2 : W * 0.28, y: H * (pad ? 0.8 : 0.86)) }
     private var pile: CGPoint { CGPoint(x: wide ? W / 2 + g * 5.2 : W * 0.76, y: H * (pad ? 0.8 : 0.86) - g * 0.5) }
-    private var sun: CGPoint { let a = (clock.T * 0.05 + 0.2).truncatingRemainder(dividingBy: 1); return CGPoint(x: W * (0.12 + 0.76 * a), y: H * (wide ? 0.2 : 0.17) - sin(a * .pi) * H * 0.035) }
-    private var sunR: Double { clamp(u * 0.065, 24, 40) }
-    private var palK: Double { clamp(g * 0.95, 30, 48) }
-    private var palAt: (x: Double, y: Double) { (span.r - g * 1.9, hz + palK * 1.3) }
     private func rest(_ i: Int) -> CGPoint { CGPoint(x: Double(basket.x) + (Double(i) - 2) * 0.72 * g, y: Double(basket.y) - 1.35 * g) }
 
     private func newRound() {
@@ -44,11 +39,10 @@ final class LaundryPlay: ToyModel {
                 for (j, w) in [0.0, 0.7, 0.35].enumerated() { items[j].state = 2; items[j].slot = [0, 2, 3][j]; items[j].wet = w }
                 items[3].state = 1; drags[-9] = 3; fingers[-9] = CGPoint(x: W * 0.62, y: H * 0.66)
             }
-            if Qe.demo == 2 { for i in items.indices { items[i].state = 4; items[i].order = i; items[i].wet = 0 }; winT = 0.1; pal.cheer() }   // (확인용) 다 갰다
+            if Qe.demo == 2 { for i in items.indices { items[i].state = 4; items[i].order = i; items[i].wet = 0 }; winT = 0.1 }   // (확인용) 다 갰다
         }
-        let dt = clock.step(date); sparks.tick(dt); pal.tick(dt)
-        boost = max(0, boost - dt); sunSpin += dt * (boost > 0 ? 6 : 0.4); sunHit += dt; basketT += dt
-        if let f = fingers.values.first { pal.watch(f.x, f.y, from: palAt.x, palAt.y, k: palK) }
+        let dt = clock.step(date); sparks.tick(dt)
+        basketT += dt
         if winT >= 0 {
             winT += dt; confT += dt
             if confT > 0.12, winT < 2 { confT = 0; sparks.add(4, Double.random(in: 0...W), -10, vx: Double.random(in: -40...40), vy: 60, life: 2.4, c: [.coral, .mustard, .sky, .sage][Int.random(in: 0...3)]) }
@@ -62,14 +56,14 @@ final class LaundryPlay: ToyModel {
             case 2:
                 let x = slotX(items[i].slot); to = CGPoint(x: x, y: lineY(x))
                 let was = items[i].wet
-                items[i].wet = max(0, was - dt / 7 * (boost > 0 ? 4 : 1))
+                items[i].wet = max(0, was - dt / 7)
                 if was > 0.25, Double.random(in: 0...1) < dt * 2.5 * was { sparks.add(3, x + Double.random(in: -0.5...0.5) * g, lineY(x) + g * 1.6, vy: 30, life: 0.7, c: Color(hex: 0x8ecbe8), size: 0.9) }
-                if was > 0, items[i].wet == 0 { S.glass(PENTA[6 + i % 3], 0.4); sparks.burst(x, lineY(x) + g * 0.8, n: 6, speed: 110, colors: [.white, .mustard]); pal.cheer() }
+                if was > 0, items[i].wet == 0 { S.glass(PENTA[6 + i % 3], 0.4); sparks.burst(x, lineY(x) + g * 0.8, n: 6, speed: 110, colors: [.white, .mustard]) }
             case 3, 4:
                 to = CGPoint(x: Double(pile.x), y: Double(pile.y) - Double(items[i].order) * 0.42 * g)
                 if items[i].state == 3, items[i].t > 0.55 {
                     items[i].state = 4; items[i].t = 0; S.thock()
-                    if items.allSatisfy({ $0.state == 4 }) { winT = 0; pal.cheer(); Cheer.win(&sparks, W / 2, H * 0.5) }
+                    if items.allSatisfy({ $0.state == 4 }) { winT = 0; Cheer.win(&sparks, W / 2, H * 0.5) }
                 }
             default: break
             }
@@ -133,59 +127,10 @@ final class LaundryPlay: ToyModel {
         ctx.fill(Path(CGRect(x: r.minX, y: r.midY - 1.5, width: r.width, height: 3)), with: .color(Color(hex: 0x8792a0)))
     }
 
-    private func drawYard(_ ctx: GraphicsContext) {
-        let T = clock.T, s = u
-        Qg.skyHills(ctx, W, H, hz: hz, t: T)
-        // 해(누르면 빙글, 더 빨리 마른다)
-        let sp = sun, sr = sunR * (1 + (sunHit < 0.5 ? sin(sunHit / 0.5 * .pi) * 0.25 : 0) + (boost > 0 ? 0.1 : 0))
-        Qe.sun(ctx, Double(sp.x), Double(sp.y), sr, t: sunSpin * 3)
-        Qe.hill(ctx, W, H, y: hz + s * 0.02, amp: s * 0.012, len: s * 0.5, phase: 0.6, Color(hex: 0xa6dfae), Color(hex: 0x86cf98))
-        Qe.tree(ctx, wide ? W * 0.36 : W * 0.2, hz + s * 0.02, clamp(s * 0.2, 60, 110), t: T, shadow: false)
-        Qe.fence(ctx, -BLEED, W + BLEED, hz + s * 0.035, clamp(s * 0.1, 34, 56))
-        if wide || pad { Qe.bush(ctx, span.r + g * 2.2, hz + s * 0.08, clamp(s * 0.07, 26, 44)); Qe.bush(ctx, W * 0.03, hz + s * 0.1, clamp(s * 0.06, 22, 38), c: 0x6fc98a) }
-        for i in 0..<(pad ? 12 : 7) {
-            let x = Qg.rnd(i, 0.618) * W, y = hz + s * 0.1 + Qg.rnd(i, 0.371) * (H - hz - s * 0.12)
-            if i % 2 == 0 { Qe.tuft(ctx, x, y, clamp(s * 0.035, 12, 20), c: Color(hex: 0x6fc98a), t: T) }
-            else { Qe.flower(ctx, x, y, clamp(s * 0.03, 11, 17), c: [.white, Color(hex: 0xf7a1b6), Color(hex: 0xfbe07a)][i % 3], t: T) }
-        }
-        if pad { drawLawn(ctx) }
-    }
-
-    /// 큰 화면의 넓은 잔디밭: 디딤돌 길, 빨래 대야, 꽃밭, 나비
-    private func drawLawn(_ ctx: GraphicsContext) {
-        let T = clock.T, s = u, bottom = H - s * 0.04, top = hz + s * 0.2
-        for i in 0..<6 {                                                     // 디딤돌 길(멀수록 작게)
-            let f = Double(i) / 5, x = W * (0.52 + sin(f * 2.6 + 0.4) * 0.06), y = bottom - (bottom - top) * f, rx = s * (0.1 - f * 0.045)
-            ctx.fill(ellipsePath(x, y + 5, rx, rx * 0.42), with: .color(Color(hex: 0x6fb686, opacity: 0.55)))
-            ctx.fill(ellipsePath(x, y, rx, rx * 0.42), with: .color(Color(hex: 0xe0dccb)))
-            ctx.fill(ellipsePath(x - rx * 0.2, y - rx * 0.08, rx * 0.55, rx * 0.2), with: .color(.white.opacity(0.35)))
-        }
-        // 빨래 대야: 나무 통에 비눗물과 방울, 기대 놓은 빨래판
-        let tx = W * 0.12, ty = H * 0.93, d = ctx.pen(tx, ty, k: clamp(s * 0.1, 44, 62))
-        Qe.shadow(ctx, tx, ty + 2, d.k * 1.25, o: 0.1)
-        d.p([(0.75, -1.55), (1.25, -1.55), (1.5, -0.1), (1.0, -0.1)], Color(hex: 0xd9b27c)); for j in 0..<4 { d.l([(0.92 + Double(j) * 0.03, -1.3 + Double(j) * 0.28), (1.26 + Double(j) * 0.04, -1.3 + Double(j) * 0.28)], Color(hex: 0xb98d5a), 0.07) }
-        d.p([(-1.1, -0.78), (1.1, -0.78), (0.92, 0), (-0.92, 0)], Color(hex: 0xc99a62)); d.e(0, 0, 0.92, 0.16, Color(hex: 0xc99a62))
-        for q in [-0.55, 0.0, 0.55] { d.l([(q * 1.15, -0.74), (q, 0.08)], Color(hex: 0xa97a48), 0.035) }
-        d.l([(-1.03, -0.5), (1.03, -0.5)], Color(hex: 0x8d98a8), 0.09); d.l([(-0.96, -0.18), (0.96, -0.18)], Color(hex: 0x8d98a8), 0.09)
-        d.e(0, -0.78, 1.1, 0.3, Color(hex: 0xb58a58)); d.e(0, -0.78, 0.98, 0.24, Color(hex: 0xcdeaf6))
-        for (j, q) in [(-0.5, 0.2), (-0.1, 0.27), (0.35, 0.22), (0.62, 0.15), (-0.72, 0.13), (0.1, 0.16)].enumerated() { d.e(q.0, -0.86 - q.1 * 0.4 + sin(T * 1.6 + Double(j)) * 0.02, q.1, q.1, .white.opacity(0.92)) }
-        for j in 0..<3 { let a = (T * 0.22 + Double(j) * 0.33).truncatingRemainder(dividingBy: 1); d.g.stroke(ellipsePath((-0.3 + Double(j) * 0.35 + sin(T + Double(j)) * 0.1) * d.k, (-1.1 - a * 1.5) * d.k, d.k * (0.1 + a * 0.08), d.k * (0.1 + a * 0.08)), with: .color(.white.opacity(0.9 * (1 - a))), lineWidth: 2.5) }
-        // 꽃밭: 오른쪽 아래 구석에 덤불과 꽃 무더기
-        let bx = W * 0.88, by = H * 0.95, cols: [Color] = [.coral, Color(hex: 0xf7a1b6), Color(hex: 0xfbe07a), .white, .plum]
-        Qe.bush(ctx, bx + s * 0.06, by - s * 0.02, clamp(s * 0.08, 34, 50)); Qe.bush(ctx, bx - s * 0.1, by + s * 0.01, clamp(s * 0.06, 26, 38), c: 0x6fc98a)
-        for j in 0..<9 { Qe.flower(ctx, bx + (Qg.rnd(j, 0.618) - 0.5) * s * 0.42, by + (Qg.rnd(j, 0.371) - 0.3) * s * 0.1, clamp(s * 0.036, 15, 22), c: cols[j % cols.count], t: T + Double(j)) }
-        for j in 0..<16 { let x = Qg.rnd(j + 20, 0.618) * W, y = top + Qg.rnd(j + 20, 0.371) * (bottom - top); Qe.tuft(ctx, x, y, clamp(s * 0.035, 14, 20), c: Color(hex: 0x6fc98a, opacity: 0.8), t: T + Double(j)) }
-        for j in 0..<2 {                                                     // 나비
-            let x = W * (j == 0 ? 0.4 : 0.7) + sin(T * 0.5 + Double(j) * 2) * s * 0.14, y = H * (j == 0 ? 0.9 : 0.72) + sin(T * 1.3 + Double(j)) * s * 0.04
-            ctx.thing(.butterfly, x, y, k: clamp(s * 0.035, 16, 22), t: T * 1.4 + Double(j), shadow: false)
-        }
-    }
-
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, sp = span
-        drawYard(ctx)
-        pal.draw(ctx, palAt.x, palAt.y, k: palK, armL: winT >= 0 ? 2.6 : 0.42, armR: winT >= 0 ? 2.6 : 0.42)
+        Backdrops.plain(ctx, W, H, 0xbfe3f2, floor: 0xa9dcae, floorY: 0.6)
         // 장대와 줄
         for x in [sp.l, sp.r] {
             let foot = hz + g * 1.5
@@ -261,10 +206,7 @@ final class LaundryPlay: ToyModel {
                 }
             } else if let i = items.indices.filter({ items[$0].state == 0 }).min(by: { abs(x - items[$0].x) < abs(x - items[$1].x) }), hypot(x - items[i].x, y - items[i].y - g * 0.5) < near * 1.25 {
                 items[i].state = 1; drags[id] = i; basketT = 0; S.squish(0.6); Haptic.buzz(5)
-            } else if hypot(x - Double(sun.x), y - Double(sun.y)) < max(48, sunR * 1.8) {
-                boost = 3; sunHit = 0; S.glass(PENTA[8], 0.6); Haptic.buzz(6); sparks.burst(Double(sun.x), Double(sun.y), n: 8, speed: 140, colors: [.mustard, .white])
-            } else if hypot(x - palAt.x, y - (palAt.y - palK * 1.4)) < max(44, palK * 1.6) { pal.cheer(); S.boing(PENTA[5], 0.4); Haptic.buzz(4) }
-            else { S.pop(); sparks.add(0, x, y, vy: -100, life: 0.6, size: 0.7) }
+            } else { S.pop(); sparks.add(0, x, y, vy: -100, life: 0.6, size: 0.7) }
         case .moved: if fingers[id] != nil { fingers[id] = p }
         case .ended:
             fingers[id] = nil
@@ -276,7 +218,7 @@ final class LaundryPlay: ToyModel {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { S.click(false) }
                 // 양말 짝이 바로 옆에 있으면 딩
                 if items[i].kind == 4, items.indices.contains(where: { $0 != i && items[$0].kind == 4 && items[$0].state == 2 && abs(items[$0].slot - s) == 1 }) {
-                    S.bell(PENTA[7] * 2, 0.6); sparks.hearts(slotX(s), lineY(slotX(s)) - g * 0.6); pal.cheer()
+                    S.bell(PENTA[7] * 2, 0.6); sparks.hearts(slotX(s), lineY(slotX(s)) - g * 0.6)
                 }
             } else { items[i].state = 0; basketT = 0; S.thock() }
         }

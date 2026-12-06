@@ -49,8 +49,8 @@ final class KaleidoPlay: ToyModel {
         let u = u, T = clock.T, c = CGPoint(x: W / 2, y: H / 2)
         let all = CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)
         let R = hypot(W, H) / 2 + 110, far = R * 1.2, wa = Double.pi / Double(fold)
-        // 깊은 밤빛 유리: 가운데가 은은히 밝다
-        ctx.fill(Path(all), with: .radialGradient(Gradient(colors: [Color(hex: 0x323a86), Color(hex: 0x1d2258), Color(hex: 0x11143a)]), center: c, startRadius: 0, endRadius: R))
+        // 깊은 밤빛 유리 바탕
+        Backdrops.plain(ctx, W, H, 0x1d2258)
         let zoom = pulse.x
         var wedge = Path()                                  // 쐐기 한 쪽(이음매가 안 보이게 아주 조금 넓게)
         wedge.move(to: .zero)

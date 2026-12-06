@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 모양 맞추기 — 뚜껑에 구멍 넷(동그라미·네모·세모·별). 아래 놓인 블록을 끌어다 제 구멍에 넣으면 쏙 떨어진다.
 /// 다른 구멍이면 말랑하게 제자리로 돌아오고, 다 넣으면 상자가 흔들리다 블록을 다시 쏟아 낸다(자리·색이 바뀐다).
-/// 놀이방 마루의 깔개 위, 위에서 내려다본 나무 상자.
+/// 위에서 내려다본 나무 상자. 바탕은 색 하나뿐이다.
 final class ShapesPlay: ToyModel {
     private struct Block {
         var kind: Int, paint: QaPaint
@@ -34,7 +34,6 @@ final class ShapesPlay: ToyModel {
     }
     private var front: Double { cell * 0.2 }
     private var br: Double { cell * 0.31 }
-    private var wallY: Double { pad ? min(H * 0.17, Double(lid.minY) - cell * 0.5) : Double(lid.minY) - cell * (cols == 2 ? 0.2 : 0.1) }
     private func holeAt(_ i: Int) -> CGPoint {
         CGPoint(x: lid.minX + (Double(i % cols) + 0.5) * cell, y: lid.minY + (Double(i / cols) + 0.5) * cell)
     }
@@ -147,26 +146,8 @@ final class ShapesPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        let T = clock.T, portrait = cols == 2
-        // 놀이방 구석: 벽 아랫단, 마루, 햇살, 깔개
-        Qa.wall(ctx, W, H, floorY: wallY, hex: 0xf6e7d2, pattern: 1, tint: 0xf0c9a8, strength: 0.5)
-        Qa.baseboard(ctx, W, floorY: wallY, h: 16)
-        Qa.floorTop(ctx, W, H, top: wallY, hex: 0xe6c898, plank: min(74, u * 0.16))
-        Qa.sunPatch(ctx, W * (portrait ? 0.62 : 0.74), wallY + 10, u * 0.5, u * 0.62, skew: 0.4, 0.2)
-        var matR = CGRect(x: W * 0.035, y: Double(lid.minY) + cell * 0.3, width: W * 0.93, height: H - Double(lid.minY) - cell * 0.3 - 10)
-        if pad { let hw = W > H ? cell * 3.45 : min(W * 0.46, cell * 2.3), y0 = Double(lid.minY) + (W > H ? -cell * 0.28 : cell * 0.5); matR = CGRect(x: W / 2 - hw, y: y0, width: hw * 2, height: Double(lid.maxY) + front + cell * (W > H ? 0.42 : 2.25) - y0) }
-        Qa.mat(ctx, matR, [0x8fc9b4, 0xf6ecd6, 0xbfe0d0], radius: min(44, u * 0.08))
-        if pad {                                                         // 넓은 방: 벽 앞에 바구니·책·화분·블록, 마루에 굴러다니는 장난감
-            let k = 62.0
-            Qa.basket(ctx, W * 0.1, wallY + 30, k, t: T, toys: [.ball, .bear]); Qa.blocks(ctx, W * 0.27, wallY + 26, k * 0.62)
-            Qa.plant(ctx, W * 0.92, wallY + 30, k, t: T); Qa.basket(ctx, W * 0.76, wallY + 28, k * 0.8, t: T, toys: [.robot])
-            ctx.thing(.train, W * 0.1, H * 0.93, k: 46, t: T); ctx.thing(.duck, W * 0.9, H * 0.95, k: 36, t: T, flip: true)
-            if W < H { ctx.thing(.ball, W * 0.93, H * 0.3, k: 34, t: T); ctx.thing(.rocket, W * 0.07, H * 0.36, k: 40, t: T) }
-        } else if portrait {
-            Qa.basket(ctx, W * 0.12, wallY + 12, u * 0.085, t: T, toys: [.ball, .bear]); Qa.plant(ctx, W * 0.9, wallY + 12, u * 0.085, t: T)
-        } else {
-            Qa.basket(ctx, W * 0.045, wallY + 34, u * 0.1, t: T, toys: [.bear]); Qa.plant(ctx, W * 0.96, wallY + 34, u * 0.1, t: T)
-        }
+        let T = clock.T
+        Backdrops.plain(ctx, W, H, 0xf6e7d2)
         // 상자: 다 넣으면 흔들리다 기운다
         var g = ctx
         let shake = doneT >= 0 ? sin(doneT * 26) * 0.03 * clamp(doneT / 1.2, 0, 1) * clamp((2.3 - doneT) * 3, 0, 1) : 0

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// 코코코 몸 놀이: 아기 방 깔개 위에 우리를 보고 선 큰 곰. 눈·귀·코·입·배·손·발을 누르면 이름을 말해 주고 그 자리가 움직인다
-/// (눈 깜빡, 귀 쫑긋, 코 빵, 입 아, 배 출렁, 손 흔들, 발 쿵 — 쿵 하면 바닥 장난감도 들썩). 곰의 눈은 손가락을 따라오고, 머리를 쓰다듬으면 좋아한다.
+/// 코코코 몸 놀이: 우리를 보고 선 큰 곰. 눈·귀·코·입·배·손·발을 누르면 이름을 말해 주고 그 자리가 움직인다
+/// (눈 깜빡, 귀 쫑긋, 코 빵, 입 아, 배 출렁, 손 흔들, 발 쿵 — 쿵 하면 화면이 살짝 울린다). 곰의 눈은 손가락을 따라오고, 머리를 쓰다듬으면 좋아한다.
 /// 가끔 곰이 "코코코 눈!" 하고 묻고 그 자리가 은은히 빛난다. 맞게 누르면 좋아하지만, 어디를 눌러도 늘 대답한다(틀림 없음).
 final class BodyPlay: ToyModel {
     /// 0 눈, 1 귀, 2 코, 3 입, 4 배, 5 손, 6 발
@@ -13,7 +13,7 @@ final class BodyPlay: ToyModel {
         (0, -0.27, -2.12, 0.24), (0, 0.27, -2.12, 0.24), (1, -0.5, -2.5, 0.3), (1, 0.5, -2.5, 0.3), (2, 0, -1.93, 0.19), (3, 0, -1.68, 0.21),
         (4, 0, -0.9, 0.5), (5, -0.98, -0.78, 0.36), (5, 0.98, -0.78, 0.36), (6, -0.42, -0.1, 0.34), (6, 0.42, -0.1, 0.34)]
 
-    private var clock = Clock(), sparks = Sparks(), taps = QcTaps(), props = QcProps(), laidFor = CGSize.zero
+    private var clock = Clock(), sparks = Sparks(), taps = QcTaps()
     private var W = 0.0, H = 0.0
     private var act = [Double](repeating: 9, count: 7), side = [Double](repeating: 1, count: 7)
     private var ask = -1, askIn = 6.0, askAge = 0.0, lastAsk = -1, hop = 9.0, giggle = 9.0, glad = 9.0, pet = 0.0, petSound = 0.0, cheek = 9.0
@@ -22,36 +22,19 @@ final class BodyPlay: ToyModel {
 
     private var big: Bool { Qc.big(W, H) }
     private var wide: Bool { W > H * 1.15 && !big }
-    private var u: Double { Qc.unit(W, H) }
     private var k: Double { min(W * 0.34, H * (wide ? 0.27 : 0.26), 172) }
     private var feet: CGPoint { CGPoint(x: W / 2, y: H * (wide ? 0.9 : (big ? 0.8 : 0.87))) }
     private var floorY: Double { feet.y - k * (wide ? 0.42 : 0.5) }
 
-    /// 바닥의 장난감들(넓을수록 많이)
-    private func layProps() {
-        props = QcProps(); laidFor = CGSize(width: W, height: H)
-        let f = feet, s = clamp(u * 0.07, 24, 40)
-        if wide {
-            props.add(.ball, f.x - k * 1.9, f.y - 4, s); props.add(.duck, f.x + k * 1.9, f.y, s * 0.9, flip: true)
-            props.add(.train, f.x - k * 3.0, f.y - k * 0.12, s * 1.1); props.add(.robot, f.x + k * 2.9, f.y - k * 0.1, s * 1.1)
-        } else if big {
-            props.add(.train, W * 0.14, f.y - k * 0.1, 46); props.add(.ball, W * 0.24, f.y + 70, 34); props.add(.gift, W * 0.08, f.y + 120, 38)
-            props.add(.robot, W * 0.86, f.y - k * 0.12, 48); props.add(.duck, W * 0.78, f.y + 80, 36, flip: true); props.add(.rocket, W * 0.93, f.y + 110, 38)
-        } else {
-            props.add(.ball, W * 0.1, f.y + k * 0.1, s); props.add(.duck, W * 0.9, f.y + k * 0.12, s * 0.9, flip: true)
-        }
-    }
-
     func tick(_ date: Date, _ size: CGSize) {
         let first = W == 0
         W = Double(size.width); H = Double(size.height)
-        if laidFor != size { layProps() }
         if first, Qc.demo > 0 {                                          // (확인용) 1: 귀를 묻는 중, 2: 손 흔드는 중, 3: 맞혀서 좋아하는 중
             if Qc.demo == 1 { ask = 1; askAge = -99 }
             if Qc.demo == 2 { act[5] = 0.25; side[5] = 1; glad = 0.2; askIn = 99 }
             if Qc.demo == 3 { hop = 0.2; glad = 0.1; act[4] = 0.2; askIn = 99 }
         }
-        let dt = clock.step(date); sparks.tick(dt); taps.tick(dt); props.tick(dt)
+        let dt = clock.step(date); sparks.tick(dt); taps.tick(dt)
         if Qc.demo < 2 { for i in 0..<7 { act[i] += dt }; hop += dt; glad += dt }
         giggle += dt; cheek += dt; quake += dt; petSound += dt; pet = max(0, pet - dt * 0.8)
         lookHold -= dt; gaze -= dt
@@ -80,9 +63,8 @@ final class BodyPlay: ToyModel {
         case 3: S.pop(); S.drop(PENTA[3], 0.5)
         case 4: S.drum(95, 0.8); S.boing(110, 0.4)
         case 5: S.glass(PENTA[5], 0.5); S.glass(PENTA[8], 0.3)
-        default:                                                         // 발: 쿵 하면 방이 살짝 울리고 장난감이 들썩
+        default:                                                         // 발: 쿵 하면 화면이 살짝 울린다
             S.thock(); S.drum(70, 0.9); quake = 0
-            for i in props.list.indices { props.list[i].age = -Double(i) * 0.05 }
             for j in 0..<4 { sparks.add(6, p.x + Double(j - 2) * 14, feet.y, vx: Double(j - 2) * 50 + 25, vy: -30, life: 0.6, size: 0.6) }
         }
         Haptic.buzz(part == 6 || part == 4 ? 10 : 6)
@@ -97,43 +79,12 @@ final class BodyPlay: ToyModel {
         }
     }
 
-    /// 아기 방: 별무늬 벽, 창문, 액자, 깃발 줄, 마루와 깔개
-    private func setting(_ ctx: GraphicsContext, _ T: Double) {
-        let f = feet, k = k, fy = floorY
-        Qc.room(ctx, W, H, floorY: fy, wall: 0xfbe6d4, floor: 0xe2c095, pattern: 3)
-        let headTop = f.y - k * 2.8
-        if wide {
-            Qc.window(ctx, CGRect(x: W * 0.1, y: H * 0.16, width: H * 0.34, height: H * 0.36), t: T, curtain: 0x9fd3c7)
-            Qc.frame(ctx, W * 0.8, H * 0.3, H * 0.3, H * 0.24, tilt: 0.03) { d in d.r(-1, -1, 2, 2, 0, Color(hex: 0xcfe6f2)); d.e(0, 1.0, 1.3, 0.6, Color(hex: 0x8fd3a0)); d.arc(0, 0.5, 0.6, .coral, 0.12); d.arc(0, 0.5, 0.46, .mustard, 0.12); d.arc(0, 0.5, 0.32, .sky, 0.12) }
-            Qc.frame(ctx, W * 0.92, H * 0.56, H * 0.15, H * 0.18, tilt: -0.04, wood: 0x4fb8a0) { d in d.r(-1, -1.3, 2, 2.6, 0, Color(hex: 0xfbe7a6)); d.star(0, 0, 0.6, .coral, 0.2) }
-        } else {
-            let ww = min(W * 0.3, 190), wy = max(H * 0.18, headTop - ww * 1.42 - (big ? 60 : 0))
-            Qc.window(ctx, CGRect(x: W * (big ? 0.2 : 0.12), y: wy, width: ww, height: ww * 1.15), t: T, curtain: 0x9fd3c7)
-            let fw = min(W * 0.26, 170)
-            Qc.frame(ctx, W * (big ? 0.72 : 0.74), wy + fw * 0.42, fw, fw * 0.8, tilt: 0.03) { d in d.r(-1, -1, 2, 2, 0, Color(hex: 0xcfe6f2)); d.e(0, 1.0, 1.3, 0.6, Color(hex: 0x8fd3a0)); d.arc(0, 0.5, 0.6, .coral, 0.12); d.arc(0, 0.5, 0.46, .mustard, 0.12); d.arc(0, 0.5, 0.32, .sky, 0.12) }
-            if big {
-                Qc.frame(ctx, W * 0.88, wy + 150, 90, 110, tilt: -0.04, wood: 0x4fb8a0) { d in d.r(-1, -1.3, 2, 2.6, 0, Color(hex: 0xfbe7a6)); d.star(0, 0, 0.6, .coral, 0.2) }
-                Qc.frame(ctx, W * 0.07, wy + 120, 84, 84, tilt: 0.05, wood: 0xe8604a) { d in d.r(-1, -1, 2, 2, 0, Color(hex: 0xe6dcf5)); d.e(0, 0.1, 0.55, 0.5, .plum); d.eyes(0, 0, 0.2, 0.07); d.smile(0, 0.2, 0.12) }
-                Qc.plant(ctx, W * 0.93, fy + 24, 50, t: T, pot: 0x4fa3dc)
-                // 낮은 선반과 그 위의 책
-                let sx = W * 0.05, sw = 190.0, sy = fy + 16
-                ctx.fill(Qc.rrect(sx, sy - 120, sw, 120, 10), with: .color(Qc.tone(0xddb987, 0.86))); ctx.fill(Qc.rrect(sx, sy - 120, sw, 112, 10), with: .color(Qc.c(0xddb987)))
-                ctx.fill(Qc.rrect(sx + 12, sy - 108, sw - 24, 42, 5), with: .color(Qc.c(0xf3e8d2))); ctx.fill(Qc.rrect(sx + 12, sy - 56, sw - 24, 42, 5), with: .color(Qc.c(0xf3e8d2)))
-                for (i, c) in [UInt32(0xe8604a), 0x4fb8a0, 0xf5c93a, 0x4fa3dc, 0x9a7fd0].enumerated() { ctx.fill(Qc.rrect(sx + 20 + Double(i) * 17, sy - 104 + Double(i % 2) * 4, 14, 38 - Double(i % 2) * 4, 3), with: .color(Qc.c(c))) }
-                for (i, c) in [UInt32(0xf28a3a), 0x6fbf6a, 0xe98fa8].enumerated() { ctx.fill(Qc.rrect(sx + 90 + Double(i) * 20, sy - 50, 16, 36, 3), with: .color(Qc.c(c))) }
-            }
-        }
-        Qc.bunting(ctx, CGPoint(x: -20, y: H * (wide ? 0.11 : 0.1)), CGPoint(x: W + 20, y: H * (wide ? 0.11 : 0.1)), sag: wide ? 14 : (big ? 40 : 18), n: wide || big ? 18 : 9, t: T, colors: [Color(hex: 0xf2a6a0), Color(hex: 0xf9d98a), Color(hex: 0x9fd3c7), Color(hex: 0xa9cdea)])
-        Qc.rug(ctx, f.x, f.y + k * 0.02, min(k * (wide ? 2.6 : 1.75), W * 0.47), k * (wide ? 0.34 : 0.42), 0x8ecfc0)
-    }
-
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, f = feet, k = k
         var ctx = ctx
-        if quake < 0.3 { ctx.translateBy(x: 0, y: sin(quake * 60) * 3 * (1 - quake / 0.3)) }                 // 쿵 하면 방이 살짝 울린다
-        setting(ctx, T)
-        props.draw(ctx, t: T)
+        if quake < 0.3 { ctx.translateBy(x: 0, y: sin(quake * 60) * 3 * (1 - quake / 0.3)) }                 // 쿵 하면 화면이 살짝 울린다
+        Backdrops.plain(ctx, W, H, 0xfbe6d4, floor: 0xe2c095, floorY: floorY / H)
         func a(_ i: Int) -> Double { act[i] >= 0 && act[i] < 0.7 ? act[i] / 0.7 : 0 }                          // 0…1로 지나가는 반응
         func kick(_ i: Int) -> Double { sin(a(i) * .pi) }
         let happy = glad < 1.4 || pet > 0.5
@@ -197,7 +148,6 @@ final class BodyPlay: ToyModel {
         if abs(x) < 0.85, y > -2.75, y < 0.1 {                            // 곰의 다른 데: 간질간질
             giggle = 0; S.boing(PENTA[5], 0.4); S.tick(3); Haptic.buzz(5); sparks.hearts(p.x, p.y - 20, n: 1); taps.add(p, Color(hex: 0xfff3a0)); return
         }
-        if props.tap(p, &sparks) { return }
         taps.add(p, .white); S.tick(Int.random(in: 0...4)); sparks.add(0, p.x, p.y, vy: -90, life: 0.6, c: p.y > floorY ? .mustard : .white); Haptic.buzz(3)
     }
 }

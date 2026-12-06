@@ -19,7 +19,7 @@ final class ToolsPlay: ToyModel {
     private var drillId: Int?, drillSpin = 0.0, holeR = 0.0
     private var paint: [Int] = [], inside: [Bool] = [], color = 0, brush = CGPoint.zero, brushV = 0.0, brushId: Int?, fillT = -1.0
     private var pose: [(x: Double, y: Double, a: Double)] = [], poseS = [0.92, 0.92, 0.92, 0.92, 0.92], rackWig = [9.0, 9, 9, 9, 9], potWig = [9.0, 9, 9, 9]
-    private var hop = N2.Spring(), joy = 9.0, eye: CGPoint?, friend = Int.random(in: 0..<N2.kinds), carX = 0.0
+    private var friend = Int.random(in: 0..<N2.kinds), carX = 0.0
 
     private var wide: Bool { W > H * 1.15 }
     private var pad: Bool { N2.pad(W, H) }
@@ -36,7 +36,6 @@ final class ToolsPlay: ToyModel {
         let r = clamp(W * 0.078, 28, 46)
         return (CGPoint(x: W / 2 + (Double(i) - 1.5) * min(W * 0.22, r * 3.0), y: by + (H - by) * 0.56), r)
     }
-    private var buddyPt: CGPoint { CGPoint(x: wide ? min(W / 2 + k * 1.62, pot(0).p.x - pot(0).r * 1.2 - clamp(k * 0.2, 18, 34) * 1.3) : W / 2 + k * 1.56, y: by) }   // 가로에서는 물감 통을 가리지 않게
     private func at(_ q: (Double, Double)) -> CGPoint { CGPoint(x: px + q.0 * k, y: by + q.1 * k) }
     private var spots: [(Double, Double)] { step == 1 ? Self.screws[proj] : (step == 2 ? Self.nuts[proj] : [(Self.holes[proj].x, Self.holes[proj].y)]) }
 
@@ -67,7 +66,6 @@ final class ToolsPlay: ToyModel {
         step += 1; target = 0; prog = 0; ratchet = 0; turnId = nil; drillId = nil; sawId = nil
         if step == 1 { built.x = 0.55; built.to = 1; built.v = 5 }
         if step == 5 { endT = 0; Cheer.win(&sparks, W / 2, by - k * 1.3) } else { for (j, n) in [3, 5, 7].enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + Double(j) * 0.09) { S.glass(PENTA[n], 0.4) } } }
-        joy = 0; hop.v = -8
     }
     private func hit(_ i: Int) {                                         // 나사·너트·구멍 하나를 마쳤다
         let c = at(spots[i]); Cheer.good(i + step); sparks.burst(c.x, c.y, n: 8, speed: 150)
@@ -92,7 +90,7 @@ final class ToolsPlay: ToyModel {
             pose = (0..<5).map { (rack($0).x, rack($0).y, 0) }
         }
         let dt = clock.step(date), T = clock.T; sparks.tick(dt)
-        joy += dt; grain += dt; hop.step(dt, k: 240, d: 10); built.step(dt, k: 200, d: 11)
+        grain += dt; built.step(dt, k: 200, d: 11)
         for i in 0..<5 { rackWig[i] += dt }; for i in 0..<4 { potWig[i] += dt }
         if enter > 0 { enter = max(0, enter - dt * 1.6); if enter == 0 { S.knock(.wood, 0.7); Haptic.buzz(6) } }
         if leave >= 0 { leave += dt * 1.3; if leave >= 1 { proj = (proj + 1) % 3; reset() } }
@@ -261,30 +259,14 @@ final class ToolsPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, !pose.isEmpty else { return }
         let T = clock.T, k = k, by = by, tk = tk
-        // 작업실: 벽, 구멍 뚫린 공구 판, 창문, 작업대
-        Backdrops.room(ctx, W, H, wall: 0xdfeae6, floor: 0xcdb58f, floorY: 0.93)
-        for j in 0..<7 { ctx.fill(Path(CGRect(x: -BLEED + Double(j) * (W + BLEED * 2) / 7, y: -BLEED, width: 3, height: H + BLEED)), with: .color(Color(hex: 0xd2e0db))) }
+        // 빈 바탕 위에 공구가 걸린 판과 작업대만
+        Backdrops.plain(ctx, W, H, 0xdfeae6)
         let r0 = rack(0), r4 = rack(wide ? 2 : 4)
         let board = wide ? CGRect(x: r0.x - tk * 1.0, y: r0.y - tk * 2.3, width: tk * 5.5, height: tk * 6.1) : CGRect(x: r0.x - tk * 1.0, y: r0.y - tk * 2.2, width: r4.x - r0.x + tk * 2.0, height: tk * 3.5)
         ctx.volume(board) { l in
             N2.plank(l, board, rad: 12, 0xc8b08a, thick: 4, grain: 0)
             let nx = Int(board.width / 22), ny = Int(board.height / 22)
             for a in 0..<nx { for b in 0..<ny { l.fill(ellipsePath(board.minX + (Double(a) + 0.5) * board.width / Double(nx), board.minY + (Double(b) + 0.5) * board.height / Double(ny), 2.2, 2.2), with: .color(Color(hex: 0xa48c66, opacity: 0.6))) } }
-        }
-        do {                                                            // 창문(세로 전화기에서는 공구 판과 작업대 사이 벽을 채우는 넓은 창)
-            let top = board.maxY + 26, wr = wide ? CGRect(x: W * 0.74, y: H * 0.14, width: min(W * 0.2, 220), height: H * 0.34) : (pad ? CGRect(x: W * 0.68, y: H * 0.36, width: W * 0.24, height: H * 0.17) : CGRect(x: W * 0.17, y: top, width: W * 0.66, height: max(60, by - k * 0.72 - top)))
-            N2.plank(ctx, wr.insetBy(dx: -8, dy: -8), rad: 10, 0xfbf6ec, thick: 3, grain: 0)
-            ctx.fill(Path(roundedRect: wr, cornerRadius: 5), with: .color(Color(hex: 0xbfe3f2)))
-            var c = ctx; c.clip(to: Path(roundedRect: wr, cornerRadius: 5))
-            c.fill(ellipsePath(wr.midX, wr.maxY + wr.height * 0.2, wr.width * 0.8, wr.height * 0.5), with: .color(Color(hex: 0x9ed6a6)))
-            if !pad, !wide {                                            // 넓은 창밖: 먼 언덕과 나무, 새
-                c.fill(ellipsePath(wr.minX + wr.width * 0.1, wr.maxY + wr.height * 0.12, wr.width * 0.5, wr.height * 0.4), with: .color(Color(hex: 0xb7e2b9)))
-                Qe.tree(c, wr.maxX - wr.width * 0.16, wr.maxY - wr.height * 0.2, wr.height * 0.2, t: T, shadow: false)
-                Fx.flock(c, wr.width, y: wr.minY + wr.height * 0.3, s: 6, t: T, n: 3, speed: 9)
-            }
-            c.fill(ellipsePath(wr.minX + wr.width * 0.28, wr.minY + wr.height * 0.3, 14, 14), with: .color(Color(hex: 0xf7d354)))
-            for q in [-1.0, 0, 1] { c.fill(ellipsePath(wr.maxX - wr.width * 0.3 + q * 13 + sin(T * 0.3) * 8, wr.minY + wr.height * 0.36 - (q == 0 ? 6 : 0), 12, 9), with: .color(.white)) }
-            ctx.fill(Path(CGRect(x: wr.midX - 3, y: wr.minY, width: 6, height: wr.height)), with: .color(Color(hex: 0xfbf6ec)))
         }
         let front = CGRect(x: -BLEED, y: by, width: W + BLEED * 2, height: H - by + BLEED)
         ctx.fill(Path(CGRect(x: -BLEED, y: by - k * 0.2, width: W + BLEED * 2, height: k * 0.2)), with: .color(Color(hex: 0xe7c690)))   // 작업대 윗면
@@ -308,8 +290,6 @@ final class ToolsPlay: ToyModel {
                 if sel { d.e(0, -0.95, 0.16, 0.16, .white); d.e(0, -0.95, 0.1, 0.1, Color(hex: c)) }
             }
         }
-        let bp = buddyPt, br = clamp(k * 0.2, 18, 34), j = joy < 1.0                    // 구경하는 친구
-        N2.buddy(ctx, 9, bp.x, bp.y - k * 0.06, r: br, T: T, look: N2.look(CGPoint(x: bp.x, y: bp.y - br * 2), eye ?? CGPoint(x: px, y: by - k), reach: 200), mouth: j ? 0.7 : 0, joy: j ? 1 : 0, wave: j ? 1 : 0, hop: max(0, -hop.x * 0.12))
         for i in 0..<5 where !(i == step && gap < 0 && enter == 0 && leave < 0) || step > 4 {   // 벽에 걸린 공구
             for s in [-1.0, 1.0] { ctx.fill(ellipsePath(rack(i).x + s * tk * 0.34, rack(i).y - tk * 0.95, 3.5, 3.5), with: .color(Color(hex: 0x7a8590))) }
             tool(ctx, i, pose[i], tk * poseS[i])
@@ -323,7 +303,7 @@ final class ToolsPlay: ToyModel {
                 let x = sx + (perch.x - sx) * e, y = sy + (perch.y - sy) * e - sin(e * .pi) * k * 0.5 - into * k * 0.3 - (endT > 1.3 && endT < 2.3 ? abs(sin(endT * 9)) * 5 : 0)
                 bird(ctx, x, y, k * 0.2 * (1 - into * 0.4), T, flap: endT < 1.3 ? sin(endT * 26) : 0, look: .zero, mouth: endT > 1.4 && endT < 2.2 ? abs(sin(endT * 12)) : 0)
             }
-            if proj == 2 { let e = N2.ease(endT / 0.9), from = buddyPt.x - k * 0.9, r = k * 0.24
+            if proj == 2 { let e = N2.ease(endT / 0.9), from = W / 2 + k * 0.66, r = k * 0.24
                 N2.buddy(ctx, friend, from + (px - from) * e, by - k * 1.5 * e - sin(e * .pi) * k * 0.6, r: r, T: T, mouth: endT < 2.5 ? 0.7 : 0, joy: 1, wave: endT > 1 ? 1 : 0, squash: N2.wob(endT - 0.9, 0.4, 20) * 0.6, seed: 2, shadow: false) }
         }
         if step < 5, gap < 0, enter == 0, leave < 0 { tool(ctx, step, pose[step], tk * poseS[step], spin: step == 1 ? spinA[0] : drillSpin) }
@@ -331,7 +311,6 @@ final class ToolsPlay: ToyModel {
     }
 
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {
-        eye = phase == .ended ? nil : p
         if phase == .ended {
             if sawId == id { sawId = nil; sawLast = nil }; if turnId == id { turnId = nil }; if drillId == id { drillId = nil; S.thock() }; if brushId == id { brushId = nil }
             return
@@ -347,8 +326,7 @@ final class ToolsPlay: ToyModel {
                 switch i { case 0: S.crunch(0.5); case 1: S.tick(3); case 2: S.knock(.iron, 0.4); case 3: S.drum(70, 0.4); default: S.squish(0.5) }
                 return
             }
-            if hypot(p.x - buddyPt.x, p.y - (buddyPt.y - k * 0.4)) < max(40, k * 0.5) { joy = 0; hop.v = -9; N2.voice(9); sparks.hearts(buddyPt.x, buddyPt.y - k * 0.9, n: 1); Haptic.buzz(6); return }
-            if endT >= 0 { joy = 0; hop.v = -6; N2.voice(proj == 0 ? 4 : friend, 1.1); sparks.hearts(p.x, p.y - 20, n: 2); Haptic.buzz(6); return }
+            if endT >= 0 { N2.voice(proj == 0 ? 4 : friend, 1.1); sparks.hearts(p.x, p.y - 20, n: 2); Haptic.buzz(6); return }
         }
         guard gap < 0, enter == 0, leave < 0, endT < 0, fillT < 0 else { if phase == .began { S.wood(220, 0.3); Haptic.buzz(3) }; return }
         switch step {

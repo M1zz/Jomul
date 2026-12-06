@@ -1,7 +1,7 @@
 import SwiftUI
 import AVFoundation
 
-// 악기 마을 놀이(개구리 합창단·트럼펫·바이올린·탬버린과 마라카스·아코디언·오카리나)가 함께 쓰는 도구.
+// 악기 마을 놀이(개구리 합창단·바이올린·탬버린과 마라카스·아코디언·오카리나)가 함께 쓰는 도구.
 // 누르고 있는 동안 이어지는 소리(QiHold), 색색 음표, 금관 붓, 작은 몸짓 함수를 둔다.
 
 enum Qi {
@@ -86,7 +86,7 @@ struct QiNotes {
     }
 }
 
-/// 이어지는 소리의 결: 금관(트럼펫), 활(바이올린), 리드(아코디언), 피리(오카리나), 개구리 목소리
+/// 이어지는 소리의 결: 금관, 활(바이올린), 리드(아코디언), 피리(오카리나), 개구리 목소리
 enum QiVoice: Int { case brass, bow, reed, flute, frog }
 
 /// 누르고 있는 동안 이어지는 소리. Sound.swift의 소리는 모두 치고 잦아드는 소리라, 길게 끄는 소리만 여기서 따로 낸다.
@@ -216,6 +216,6 @@ final class QiHold {
 
 /// 이 묶음의 놀이들. 마을에 넣을 때는 Plays.villages에 QiPlays.village를 더하면 된다.
 enum QiPlays {
-    static let all: [Play] = [.choir, .trumpet, .violin, .shakers, .accordion, .ocarina]
+    static let all: [Play] = [.choir, .violin, .shakers, .accordion, .ocarina]
     static let village = PlayVillage(name: "악기 마을", sky: (0xf9ad8a, 0xffe7ae), ground: (0x8fd6a0, 0x72c58c), decor: [.tent, .tree, .flower], fliers: [.bird, .balloon], plays: all)
 }

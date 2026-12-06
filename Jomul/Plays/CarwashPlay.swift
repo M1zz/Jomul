@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// 세차 — 진흙투성이 차가 띠를 타고 세 칸을 지난다(화면이 좁으면 차를 따라 풍경이 옆으로 흐른다). 칸마다 아래 조종대에 큰 장치가 하나 나온다:
+/// 세차 — 진흙투성이 차가 띠를 타고 세 칸을 지난다(화면이 좁으면 차를 따라 칸들이 옆으로 흐른다). 칸마다 아래 조종대에 큰 장치가 하나 나온다:
 /// 거품 단추를 누르고 있으면 차가 지나가는 자리에 거품이 덮이고, 다이얼을 빙글빙글 돌리면 솔이 돌아 진흙이 벗겨지고(돌 때만),
 /// 손잡이를 당기면 바람이 불어 물방울이 날아간다. 차를 직접 눌러 뿌리고, 문질러 닦고, 쓸어 말려도 된다.
-/// 반짝이는 차는 빵빵 하고 떠나고 다른 차(승용차·버스·트랙터·소방차)가 온다. 모자 쓴 고양이가 곁에서 거든다.
+/// 반짝이는 차는 빵빵 하고 떠나고 다른 차(승용차·버스·트랙터·소방차)가 온다.
 final class CarwashPlay: ToyModel {
-    private var clock = Clock(), sparks = Sparks(), cat = QeFriend(.cat, hat: 4, tint: .sky)
+    private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
     private var kind = Int.random(in: 0..<4), carX = -99999.0, stage = 0, dir = 1.0, entered = false, stageT = 0.0, ctlT = 9.0
@@ -24,13 +24,11 @@ final class CarwashPlay: ToyModel {
     private var arch: Double { L * 0.64 }
     private var top: Double { ty - L * 1.0 }
     private var ctl: (x: Double, y: Double, r: Double) { wide ? (W / 2, H * 0.815, clamp(H * 0.105, 44, 70)) : (W / 2, ty + (H - ty) * 0.6, clamp(u * 0.16, 56, Qe.pad(W, H) ? 100 : 76)) }
-    private var fk: Double { wide ? clamp(H * 0.085, 30, 54) : clamp(u * 0.1, 36, Qe.pad(W, H) ? 72 : 56) }
-    private var catAt: (x: Double, y: Double) { (max(fk * 1.05, ctl.x - ctl.r * 1.5 - fk * 1.6), min(H - 6, ctl.y + ctl.r * 1.2)) }
     private var atStation: Bool { stage < 3 && abs(carX - wx(stage)) < (stage == 0 ? L * 0.5 : 3) }
     private var startX: Double { (fixed ? wx(1) : wx(0)) - W / 2 - L }
 
     private func honk() { hornT = 0; S.boing(392, 0.7); DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { S.boing(392, 0.7) } }
-    private func go(_ s: Int) { stage = s; stageT = 0; ctlT = 0; hold = nil; wheel = nil; lever = nil; cat.cheer() }
+    private func go(_ s: Int) { stage = s; stageT = 0; ctlT = 0; hold = nil; wheel = nil; lever = nil }
 
     private func fire() {
         blast = 0.9; S.splash(0.6); Haptic.buzz(10)
@@ -47,9 +45,9 @@ final class CarwashPlay: ToyModel {
             carX = startX; cam = fixed ? wx(1) : wx(0)
             if Qe.demo == 1 { carX = wx(0); entered = true; foam = [1, 1, 1, 0.8, 0.5, 0, 0, 0]; hold = -9 }                    // (확인용) 거품 뿌리는 중
             if Qe.demo == 2 { stage = 1; carX = wx(1); cam = fixed ? wx(1) : wx(1); mud = 0.5; foam = [Double](repeating: 1, count: 8); spin = 14 }   // 솔질 중
-            if Qe.demo == 3 { stage = 3; carX = wx(2); cam = fixed ? wx(1) : wx(2); mud = 0; stageT = 0.4; cat.cheer() }        // 반짝반짝
+            if Qe.demo == 3 { stage = 3; carX = wx(2); cam = fixed ? wx(1) : wx(2); mud = 0; stageT = 0.4 }        // 반짝반짝
         }
-        let dt = clock.step(date); sparks.tick(dt); cat.tick(dt)
+        let dt = clock.step(date); sparks.tick(dt)
         if Qe.demo == 2 { spin = 14; mud = 0.5 }
         if Qe.demo == 3 { stageT = min(stageT, 0.9) }
         bump += dt; stageT += dt; ctlT += dt; hornT += dt; blast = max(0, blast - dt)
@@ -57,7 +55,6 @@ final class CarwashPlay: ToyModel {
         if lever == nil { pull *= exp(-dt * 12) }
         if abs(spin) > 2 { tickAcc += abs(spin) * dt; if tickAcc > 1.6 { tickAcc = 0; S.tick(2) } }
         cam += ((fixed ? wx(1) : clamp(carX, wx(0), wx(2))) - cam) * min(1, dt * 3.5)
-        cat.watch(sx(carX), ty - L * 0.4, from: catAt.x, catAt.y, k: fk)
         if hold != nil {
             hissT += dt; if hissT > 0.1 { hissT = 0; S.squish(Double.random(in: 0.14...0.22)) }
             for _ in 0..<2 { sparks.add(2, sx(wx(0)) + Double.random(in: -0.12...0.12) * L, top + L * 0.22, vx: Double.random(in: -40...40), vy: Double.random(in: 140...240), life: 0.5, size: Double.random(in: 0.8...1.5)) }
@@ -154,38 +151,16 @@ final class CarwashPlay: ToyModel {
         }
     }
 
-    /// 세차장 바깥: 하늘과 언덕, 줄무늬 차양을 단 세차장 벽, 바닥
+    /// 조용한 바탕과 차가 타고 가는 띠
     private func drawPlace(_ ctx: GraphicsContext) {
-        let T = clock.T, q = clamp(u * 0.11, 40, 64), par = (cam - wx(1)) * 0.25
-        Qe.sky(ctx, W, H, 0xbfe6f5, 0xeef8fc, to: ty)
-        Qe.sun(ctx, W * 0.86, max(H * 0.14, top * 0.5), q * 0.5, t: T)
-        Qe.cloud(ctx, (W * 0.2 + T * 5).truncatingRemainder(dividingBy: W + 300) - 150, max(H * 0.12, top * 0.42), q * 0.6)
-        Qe.cloud(ctx, (W * 0.75 + T * 3).truncatingRemainder(dividingBy: W + 300) - 150, max(H * 0.18, top * 0.75), q * 0.42, o: 0.8)
-        var hills = ctx; hills.translateBy(x: -par, y: 0)
-        Qe.hill(hills, W, H, y: ty - L * 0.5, amp: q * 0.5, len: W * 0.33 + 60, phase: 1.3, Color(hex: 0xc5ecc9))
-        for (i, x) in [-0.25, 0.08, 0.5, 0.92, 1.3].enumerated() { Qe.tree(hills, W * x, ty - L * 0.36, q * (0.72 + 0.12 * Double(i % 2)), t: T + Double(i), shadow: false) }
-        // 세차장 뒷벽과 차양
-        let x0 = sx(wx(0)) - arch - L * 0.3, x1 = sx(wx(2)) + arch + L * 0.3, wy = top + L * 0.16
-        ctx.fill(Path(CGRect(x: x0, y: wy, width: x1 - x0, height: ty - wy)), with: .color(Color(hex: 0xf7efe0)))
-        var xx = x0, n = 0
-        while xx < x1 { ctx.fill(Path(CGRect(x: xx, y: wy, width: min(L * 0.11, x1 - xx), height: ty - wy)), with: .color(Color(hex: 0xe9f1f4, opacity: n % 2 == 0 ? 1 : 0))); xx += L * 0.11; n += 1 }
-        ctx.fill(Path(CGRect(x: x0, y: ty - L * 0.14, width: x1 - x0, height: L * 0.14)), with: .color(Color(hex: 0xcfdde6)))
-        // 바닥: 띠와 그 아래 마당
-        ctx.fill(Path(CGRect(x: -BLEED, y: ty, width: W + BLEED * 2, height: H - ty + BLEED)), with: .color(Color(hex: 0xdbe5ec)))
+        let T = clock.T
+        Backdrops.plain(ctx, W, H, 0xbfe6f5, floor: 0xdbe5ec, floorY: ty / H)
         let bh = clamp(L * 0.09, 14, 26)
         ctx.fill(Path(CGRect(x: -BLEED, y: ty - 3, width: W + BLEED * 2, height: bh + 5)), with: .color(Color(hex: 0x56617a)))
         ctx.fill(Path(CGRect(x: -BLEED, y: ty - 3, width: W + BLEED * 2, height: 4)), with: .color(Color(hex: 0x7f8aa3)))
         let ph = (T * 40 - cam).truncatingRemainder(dividingBy: 34)
         for i in -2..<Int(W / 34) + 3 { ctx.fill(Path(roundedRect: CGRect(x: Double(i) * 34 + ph, y: ty + bh * 0.42, width: 15, height: 5), cornerRadius: 2.5), with: .color(.white.opacity(0.35))) }
         ctx.fill(Path(CGRect(x: -BLEED, y: ty + bh + 2, width: W + BLEED * 2, height: 6)), with: .color(.black.opacity(0.07)))
-        var yy = ty + bh + 60, row = 0                                        // 마당의 타일 줄눈과 물웅덩이
-        while yy < H + BLEED { ctx.fill(Path(CGRect(x: -BLEED, y: yy, width: W + BLEED * 2, height: 2.5)), with: .color(.white.opacity(0.55))); yy += 60; row += 1 }
-        var tx = -BLEED - (cam.truncatingRemainder(dividingBy: 120))
-        while tx < W + BLEED { ctx.fill(Path(CGRect(x: tx, y: ty + bh + 8, width: 2.5, height: H - ty + BLEED)), with: .color(.white.opacity(0.45))); tx += 120 }
-        for (fx, fy, s) in [(0.84, 0.3, 1.0), (0.1, 0.5, 0.7)] {
-            let px = W * fx, py = ty + (H - ty) * fy
-            ctx.fill(ellipsePath(px, py, q * 0.9 * s, q * 0.22 * s), with: .color(Color(hex: 0xa9d8ee, opacity: 0.8))); ctx.fill(ellipsePath(px - q * 0.2 * s, py - q * 0.04 * s, q * 0.3 * s, q * 0.05 * s), with: .color(.white.opacity(0.6)))
-        }
     }
 
     /// 한 칸의 문틀. front이면 차 앞에 오는 것(솔·윗보)만 그린다
@@ -282,23 +257,11 @@ final class CarwashPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        let T = clock.T
         drawPlace(ctx)
         for i in 0..<3 { drawBay(ctx, i, front: false) }
         drawCar(ctx)
         for i in 0..<3 { drawBay(ctx, i, front: true) }
-        // 마당의 소품: 양동이와 스펀지, 고깔
-        let c = ctl, q = clamp(u * 0.1, 36, 56), px = min(W - q * 1.0, c.x + c.r * 1.5 + q * 1.5), py = min(H - 8, c.y + c.r * 1.2)
-        do {
-            let p = ctx.pen(px, py, k: q * 0.62)
-            p.e(0, 0.05, 0.8, 0.16, .black.opacity(0.1)); p.p([(-0.58, -1.0), (0.58, -1.0), (0.44, 0), (-0.44, 0)], .sky); p.p([(0.15, -1.0), (0.58, -1.0), (0.44, 0), (0.1, 0)], .black.opacity(0.1))
-            p.r(-0.65, -1.1, 1.3, 0.2, 0.08, Color(hex: 0x3f86bd))
-            for (bx, r) in [(-0.3, 0.24), (0.1, 0.3), (0.42, 0.2)] { p.e(bx, -1.16 + sin(T * 2 + bx * 5) * 0.03, r, r, .white) }
-            p.r(0.7, -0.36, 0.7, 0.36, 0.1, .mustard); p.r(0.7, -0.36, 0.7, 0.12, 0.06, .white.opacity(0.3))
-        }
         drawControl(ctx)
-        let cheer = cat.joy < 1.1 || stage == 3
-        do { cat.draw(ctx, catAt.x, catAt.y, k: fk, armL: cheer ? 2.6 + sin(T * 9) * 0.15 : 0.42, armR: cheer ? 2.6 - sin(T * 9) * 0.15 : (stage == 0 && !entered ? 2.3 + sin(T * 8) * 0.25 : 0.42)) }
         sparks.draw(ctx)
     }
 
@@ -320,8 +283,7 @@ final class CarwashPlay: ToyModel {
                 bump = 0; S.boing(330, 0.5); Haptic.buzz(5)
                 rub[id] = (x, y, 0)
                 if stage == 0, entered { hold = id } else if stage == 3 { honk() }
-            } else if hypot(x - catAt.x, y - (catAt.y - fk * 1.5)) < fk * 1.4 { cat.cheer(); S.mew(); Haptic.buzz(5); sparks.hearts(x, y - 24, n: 1) }
-            else if y < ty, let i = (0..<3).first(where: { abs(x - sx(wx($0))) < arch }) {   // 빈 칸의 장치를 눌러 본다
+            } else if y < ty, let i = (0..<3).first(where: { abs(x - sx(wx($0))) < arch }) {   // 빈 칸의 장치를 눌러 본다
                 switch i { case 0: for _ in 0..<8 { sparks.add(2, sx(wx(0)) + Double.random(in: -12...12), top + L * 0.25, vx: Double.random(in: -40...40), vy: Double.random(in: 80...200), life: 0.6, size: 1.2) }; S.squish(0.4)
                 case 1: spin += 9; S.tick(2)
                 default: blast = 0.6; S.splash(0.3) }

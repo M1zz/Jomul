@@ -24,7 +24,6 @@ final class GardenModel: ObservableObject, ToyModel {
     private let colors: [Color] = [Color(hex: 0xd0694f), Color(hex: 0xdba63f), Color(hex: 0xa08bb8), Color(hex: 0xe59a86), Color(hex: 0x5fa8dc)]
 
     private var form = OtForm.tall
-    private var pal = QeFriend(.bunny, hat: 1, tint: .coral)
     private var sparks = Sparks()
     private var popAt = [Double](repeating: 9, count: 7)
 
@@ -51,8 +50,6 @@ final class GardenModel: ObservableObject, ToyModel {
         case .pad: return CGPoint(x: bx0 + bedW - 110, y: ground + bedH + 170)
         }
     }
-    private var palK: Double { form == .pad ? 48 : (form == .tall ? 31 : 27) }
-    private var palAt: CGPoint { form == .wide ? CGPoint(x: W - 48, y: ground + 12) : CGPoint(x: W / 2, y: form == .pad ? ground + bedH + 230 : H - 22) }
     private func plotX(_ i: Int) -> Double { bx0 + plotW * (Double(i) + 0.5) }
     private var tall: Double { min(H * 0.42, 300) }
     private func height(_ g: Double) -> Double { tall * (1 - pow(1 - g, 1.6)) }
@@ -70,9 +67,8 @@ final class GardenModel: ObservableObject, ToyModel {
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
         guard dt > 0, W > 0 else { return }
-        T += dt; pal.tick(dt); sparks.tick(dt)
+        T += dt; sparks.tick(dt)
         for i in popAt.indices { popAt[i] += dt }
-        if let c = carry.values.first { pal.watch(c.p.x, c.p.y, from: palAt.x, palAt.y, k: palK) }
 
         // 물뿌리개: 들고 있으면 손가락 위쪽에, 놓으면 제자리로
         let held = carry.values.first { $0.tool == .can }
@@ -108,7 +104,7 @@ final class GardenModel: ObservableObject, ToyModel {
                 if before < 0.55, p.g >= 0.55 { S.glass(PENTA[4] * 2, 0.35) }
                 if p.g >= 1 {
                     p.bloomed = true; S.bell(PENTA[i % 5] * 2, 0.45); Haptic.buzz(6); p.swayV += 1.2
-                    popAt[i] = 0; pal.cheer(); sparks.burst(plotX(i), ground - height(1), n: 10, speed: 190)
+                    popAt[i] = 0; sparks.burst(plotX(i), ground - height(1), n: 10, speed: 190)
                 }
             } else { p.wet = max(0, p.wet - dt * 0.025) }
             plots[i] = p
@@ -121,7 +117,7 @@ final class GardenModel: ObservableObject, ToyModel {
         petals.removeAll { $0.t > 1.6 }
     }
 
-    /// 나비: 핀 꽃이 있으면 그 위에 앉았다가 다른 꽃으로, 없으면 하늘을 떠돈다
+    /// 나비: 핀 꽃이 있으면 찾아와 그 위에 앉았다가 다른 꽃으로, 앉을 꽃이 없으면 화면 밖으로 날아간다
     private func stepFlies(_ dt: Double) {
         let open = (0..<n).filter { plots[$0].bloomed }
         for i in flies.indices {
@@ -141,7 +137,7 @@ final class GardenModel: ObservableObject, ToyModel {
                 if let p = others.randomElement() {
                     f.plot = p; f.tx = plotX(p) + Double.random(in: -6...6); f.ty = ground - height(1) - fu * 0.075; f.wait = Double.random(in: 2.5...5)
                 } else {
-                    f.plot = nil; f.tx = Double.random(in: 0.1...0.9) * W; f.ty = Double.random(in: 0.12...0.4) * H; f.wait = Double.random(in: 0.2...1)
+                    f.plot = nil; f.tx = f.x < W / 2 ? -40 : W + 40; f.ty = Double.random(in: 0.12...0.4) * H; f.wait = Double.random(in: 0.2...1)
                 }
             }
             flies[i] = f
@@ -197,20 +193,7 @@ final class GardenModel: ObservableObject, ToyModel {
     }
 
     private func scene(_ ctx: GraphicsContext) {
-        let hz = ground - (form == .wide ? H * 0.16 : H * 0.11), s = fu
-        Qg.skyHills(ctx, W, H, hz: hz, t: T)
-        Qe.sun(ctx, W * (form == .tall ? 0.8 : 0.86), form == .wide ? H * 0.17 : H * 0.15, s * (form == .pad ? 0.085 : 0.075), t: T)
-        Qg.meadow(ctx, W, H, top: hz, t: T, tufts: form == .pad ? 26 : 12)
-        // 먼 나무와 덤불, 꽃밭 뒤 울타리
-        switch form {
-        case .tall: Qe.tree(ctx, W * 0.12, hz + 8, 40, t: T); Qe.bush(ctx, W * 0.9, hz + 12, 26)
-        case .wide: Qe.tree(ctx, W * 0.06, hz + 10, 38, t: T); Qe.bush(ctx, W * 0.2, hz + 12, 24); Qe.tree(ctx, W * 0.95, hz + 4, 30, t: T, leaf: 0x7ccf9f, dark: 0x5bb98a)
-        case .pad:
-            Qe.tree(ctx, W * 0.1, hz + 14, 70, t: T); Qe.tree(ctx, W * 0.93, hz + 6, 58, t: T, leaf: 0x7ccf9f, dark: 0x5bb98a); Qe.bush(ctx, W * 0.24, hz + 20, 40); Qe.bush(ctx, W * 0.78, hz + 18, 34)
-            Qg.cottage(ctx, W * 0.6, hz + 6, 110, wall: 0xfbf3e2, roof: 0xe8604a, t: T)
-            for (i, q) in [(0.08, 0.86), (0.2, 0.93), (0.9, 0.84), (0.8, 0.94), (0.36, 0.9)].enumerated() { Qe.flower(ctx, W * q.0, H * q.1, 22, c: [Color.coral, .white, .plum, .mustard, .white][i], t: T) }
-        }
-        Qe.fence(ctx, bx0 - 6, bx0 + bedW + 6, ground - 2, form == .pad ? 64 : 46)
+        Backdrops.plain(ctx, W, H, 0xbfe3f2)
         // 꽃밭: 나무 테두리와 흙
         let bed = CGRect(x: bx0 - 10, y: ground - 8, width: bedW + 20, height: bedH + 22)
         Qb.shadow(ctx, Double(bed.midX), Double(bed.maxY) + 4, Double(bed.width) * 0.52, o: 0.1, flat: 0.05)
@@ -288,7 +271,6 @@ final class GardenModel: ObservableObject, ToyModel {
         // 흙을 가리는 앞 테두리
         let lip = CGRect(x: bx0 - 10, y: ground + bedH - 4, width: bedW + 20, height: 18)
         ctx.volume(lip) { l in Qb.box(l, lip, 9, Qb.beech, grain: true) }
-        pal.draw(ctx, palAt.x, palAt.y, k: palK)
         for f in flies {
             let sitting = hypot(f.tx - f.x, f.ty - f.y) <= 6, flap = abs(sin(f.ph * (sitting ? 3 : 16))), c = colors[f.tint], k = u * 1.5
             var b = ctx
@@ -337,8 +319,6 @@ final class GardenModel: ObservableObject, ToyModel {
             if picked == .seed, y > ground - H * 0.3, let i = (0..<n).first(where: { abs(plotX($0) - x) < plotW * 0.45 }), !plots[i].planted { plant(i); return }
             // 고른 물뿌리개: 누르고 있는 곳에 물을 준다
             if picked == .can, !carry.values.contains(where: { $0.tool == .can }) { carry[id] = (.can, p); return }
-            if hypot(x - Double(palAt.x), y - (Double(palAt.y) - palK * 1.3)) < palK * 1.7 { pal.cheer(); S.boing(PENTA[6], 0.4); Haptic.buzz(5); return }
-            pal.watch(x, y, from: palAt.x, palAt.y, k: palK)
             for i in 0..<n where plots[i].planted && abs(x - plotX(i)) < plotW * 0.4 && y < ground {
                 if plots[i].bloomed, abs(y - (ground - height(1))) < 60 {
                     // 꽃 따기: 꽃잎이 흩날리고 빈 흙으로 돌아간다
@@ -346,7 +326,7 @@ final class GardenModel: ObservableObject, ToyModel {
                         let a = Double(k) / 14 * TAU
                         petals.append(Petal(x: plotX(i), y: ground - height(1), vx: cos(a) * 260, vy: sin(a) * 260 - 160, rot: a, c: plots[i].kind == 2 ? 1 : plots[i].tint))
                     }
-                    plots[i] = Plot(); pal.gasp()
+                    plots[i] = Plot()
                     S.pop(); S.glass(PENTA[(i + 2) % 5] * 2, 0.5); Haptic.buzz(8)
                 } else { plots[i].swayV += x < plotX(i) ? 1.4 : -1.4; S.tick(i); Haptic.buzz(3) }
                 return

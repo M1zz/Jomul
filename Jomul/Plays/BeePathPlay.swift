@@ -7,13 +7,10 @@ final class BeePathPlay: ToyModel {
     private struct Flower { var fx: Double, fy: Double; var c: Color; var open = 0.0; var pollen = true; var pop = 9.0 }
     private static let spots: [(Double, Double)] = [(0.17, 0.4), (0.5, 0.5), (0.22, 0.68), (0.76, 0.66), (0.47, 0.86), (0.84, 0.92)]
     private static let petals: [Color] = [Color(hex: 0xf7a1b6), .coral, .plum, .sky, Color(hex: 0xfdf8ea), Color(hex: 0xf28a3a)]
-    private var clock = Clock(), sparks = Sparks(), bear = QeFriend(.bear, hat: 1, tint: .mustard)
+    private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
-    private var pad: Bool { Qe.pad(W, H) }
     private var k: Double { clamp(u * 0.09, 32, 56) }
-    private var hz: Double { H * (W > H ? 0.14 : 0.115) }                  // 꽃밭이 시작되는 높이
-    private var bearK: Double { clamp(u * 0.075, 28, 42) }
     private var demoed = false
     private var flowers: [Flower] = []
     private var bee = CGPoint.zero, right = true, wig = 9.0
@@ -33,7 +30,7 @@ final class BeePathPlay: ToyModel {
     func tick(_ date: Date, _ size: CGSize) {
         let fresh = W != Double(size.width) || H != Double(size.height)
         W = Double(size.width); H = Double(size.height)
-        let dt = clock.step(date); sparks.tick(dt); wig += dt; hiveHop += dt; bear.tick(dt)
+        let dt = clock.step(date); sparks.tick(dt); wig += dt; hiveHop += dt
         if fresh { bee = CGPoint(x: W * 0.22, y: H * 0.27); path = []; flying = false; pencil = nil }
         if !demoed {
             demoed = true
@@ -42,10 +39,9 @@ final class BeePathPlay: ToyModel {
                 path = (0...60).map { i in let t = Double(i) / 20; let (p, q, f) = t < 1 ? (a, b, t) : (t < 2 ? (b, c, t - 1) : (c, e, t - 2)); return CGPoint(x: p.x + (q.x - p.x) * f + sin(f * .pi) * 30, y: p.y + (q.y - p.y) * f - sin(f * .pi) * 24) }
                 pencil = -9; flowers[0].pollen = false; flowers[0].open = 1; load = 1; jar = 2; jarShown = 2
             }
-            if Qe.demo == 2 { jar = 6; jarShown = 6; doneT = 0.2; bear.cheer(); bee = CGPoint(x: hive.x - k * 0.6, y: hive.y - k * 1.6); for i in flowers.indices { flowers[i].pollen = false; flowers[i].open = 1 } }   // (확인용) 꿀단지가 찼다
+            if Qe.demo == 2 { jar = 6; jarShown = 6; doneT = 0.2; bee = CGPoint(x: hive.x - k * 0.6, y: hive.y - k * 1.6); for i in flowers.indices { flowers[i].pollen = false; flowers[i].open = 1 } }   // (확인용) 꿀단지가 찼다
         }
         if Qe.demo == 2 { doneT = min(doneT, 2) }
-        bear.watch(bee.x, bee.y, from: jarAt.x - 70, jarAt.y, k: bearK)
         jarShown += (Double(jar) - jarShown) * min(1, dt * 4)
         for i in flowers.indices {
             flowers[i].pop += dt
@@ -80,7 +76,7 @@ final class BeePathPlay: ToyModel {
         guard hypot(bee.x - h.x, bee.y - (h.y - k * 1.1)) < u * 0.17, load > 0, doneT < 0 else { S.boing(PENTA[3], 0.3); wig = 0; return }
         // 벌집에 닿았다: 꽃가루만큼 꿀이 찬다
         for j in 0..<load { DispatchQueue.main.asyncAfter(deadline: .now() + Double(j) * 0.14) { S.drop(PENTA[min(9, 2 + j)], 0.5) } }
-        jar = min(6, jar + load); load = 0; hiveHop = 0; Haptic.buzz(9); bear.cheer()
+        jar = min(6, jar + load); load = 0; hiveHop = 0; Haptic.buzz(9)
         sparks.burst(jarAt.x, jarAt.y - u * 0.08, n: 8, kind: 3, speed: 120, colors: [.mustard, Color(hex: 0xf28a3a)])
         for i in flowers.indices { flowers[i].pollen = true }
         if jar >= 6 { doneT = 0; Cheer.win(&sparks, jarAt.x, jarAt.y - u * 0.08) }
@@ -110,15 +106,9 @@ final class BeePathPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, s = u
-        // 먼 하늘과 산울타리, 그 아래로 내려다본 꽃밭
-        Qg.skyHills(ctx, W, H, hz: hz, t: T, clouds: false)
-        var hx = -BLEED, hi = 0
-        while hx < W + BLEED { Qe.bush(ctx, hx, hz + s * 0.035, clamp(s * 0.06, 22, 36), c: hi % 2 == 0 ? 0x5fbf7a : 0x7ccf9f); hx += clamp(s * 0.13, 48, 80); hi += 1 }
-        Qg.meadow(ctx, W, H, top: hz + s * 0.03, t: T, c0: 0xc3e8b2, c1: 0x9bd79c, tufts: pad ? 30 : 16, flowers: [Color(hex: 0xf7a1b6), .white])
-        Qe.fence(ctx, -BLEED, W + BLEED, hz + s * 0.075, clamp(s * 0.08, 28, 44))
-        // 꿀을 기다리는 곰, 그루터기 위의 꿀단지, 벌집
+        Backdrops.plain(ctx, W, H, 0xc3e8b2)
+        // 그루터기 위의 꿀단지, 벌집
         let h = hive, hop = hiveHop < 0.5 ? hiveHop / 0.5 : 0, j = jarAt, jw = clamp(s * 0.13, 50, 74), jh = jw * 1.25
-        bear.draw(ctx, j.x - jw * 1.35, j.y + k * 0.25, k: bearK, armL: doneT >= 0 ? 2.6 : 0.42, armR: doneT >= 0 ? 2.6 : (load > 0 ? 1.4 : 0.42))
         Qe.shadow(ctx, j.x, j.y + jw * 0.34, jw * 0.9, o: 0.1)
         Qe.wood(ctx, CGRect(x: j.x - jw * 0.72, y: j.y - jw * 0.04, width: jw * 1.44, height: jw * 0.36), radius: jw * 0.12, Color(hex: 0xc99a62), under: 5)
         ctx.fill(ellipsePath(j.x, j.y - jw * 0.02, jw * 0.72, jw * 0.14), with: .color(Color(hex: 0xe6cba3))); ctx.stroke(ellipsePath(j.x, j.y - jw * 0.02, jw * 0.4, jw * 0.075), with: .color(Color(hex: 0xc99a62)), lineWidth: 2.5)

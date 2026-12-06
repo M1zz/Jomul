@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 인형 옷 입히기(자석 옷 입히기 인형): 곰 인형이 서 있고 아래 옷장 서랍에 모자·윗옷·아래옷·신발·소품이 다섯 가지씩 있다.
 /// 옷을 끌어 곰 가까이 가져가면 자석처럼 끌려가 착 붙는다(있던 옷은 서랍으로 돌아간다). 곰에게서 끌어내면 벗겨진다. 톡 누르기만 해도 날아가 붙는다.
-/// 해 단추를 누르면 바깥이 맑음·비·눈·잔치로 바뀌고, 곰은 차림에 따라 떨거나(눈밭의 수영복) 빙그르 돌거나(발레 치마) 춤춘다.
+/// 해 단추를 누르면 날씨가 맑음·비·눈·잔치로 바뀌고(바탕 색과 내리는 비·눈), 곰은 차림에 따라 떨거나(눈밭의 수영복) 빙그르 돌거나(발레 치마) 춤춘다.
 /// 사진기 단추를 누르면 곰이 자세를 잡고 번쩍, 사진 한 장이 걸린다. 틀린 차림은 없다.
 final class DressupPlay: ToyModel {
     private struct Drag { var slot: Int, item: Int; var p: CGPoint, start: CGPoint; var fromDoll: Bool; var moved = false; var near = false; var vx = 0.0 }
@@ -127,7 +127,7 @@ final class DressupPlay: ToyModel {
                 fx = 0.6; S.drop(PENTA[Int.random(in: 5...8)], 0.14)
                 for s in [-1.0, 1.0] { sparks.add(3, f.x + Double.random(in: -0.5...0.5) * k, f.y - k * 2.7, vx: s * 60, vy: -110, life: 0.45, c: .white, size: 0.7) }
             } else { fx = 0.6 }
-            if worn[3] == 0, hopT > 4, drags.isEmpty {                 // 장화를 신으면 물웅덩이에서 첨벙
+            if worn[3] == 0, hopT > 4, drags.isEmpty {                 // 장화를 신으면 첨벙
                 hopT = 0; S.splash(0.3); Haptic.buzz(6)
                 for j in 0..<8 { sparks.add(3, f.x + Double(j - 4) * 9, f.y, vx: Double(j - 4) * 34 + 17, vy: -230, life: 0.6, c: N1.c(0xdff1fa)) }
             }
@@ -207,47 +207,10 @@ final class DressupPlay: ToyModel {
     }
     private func nearDoll(_ p: CGPoint) -> Bool { abs(p.x - feet.x) < k * 1.55 && p.y > feet.y - k * 3.7 && p.y < feet.y + k * 0.35 && !panel.contains(p) }
 
+    /// 날씨마다 하늘 색 하나와 땅 색 하나
     private func scenery(_ g: GraphicsContext, _ s: Int) {
-        let T = clock.T, f = feet, k = k, hz = (f.y - k * 0.32) / H, u = min(k, 130)
-        let left = f.x - k * 1.95, right = tall ? f.x + k * 1.95 : min(f.x + k * 1.95, panel.minX - k * 0.5), wide = left > k * 1.6
-        switch s {
-        case 1:
-            Backdrops.outdoor(g, W, H, sky: (0x9db3c7, 0xd3dee6), ground: (0x8fc9a2, 0x74b08a), hz: hz)
-            for (i, fx) in [0.16, 0.5, 0.84].enumerated() {
-                let x = W * fx + sin(T * 0.2 + Double(i)) * 14, y = H * (0.1 + 0.05 * Double(i % 2)), r = u * 0.42
-                for (dx, q) in [(-0.9, 0.62), (0.0, 0.9), (0.9, 0.66)] { g.fill(ellipsePath(x + dx * r, y, r * q, r * q * 0.72), with: .color(N1.c(0xeef2f5, 0.9))) }
-            }
-            for (dx, w) in [(-1.25, 0.8), (1.2, 0.6)] {                // 물웅덩이
-                let x = f.x + dx * k, y = f.y + k * 0.16, rip = (T * 0.6 + dx).truncatingRemainder(dividingBy: 1)
-                g.fill(ellipsePath(x, y, k * w, k * w * 0.2), with: .color(N1.c(0xcfe6f2, 0.9)))
-                g.stroke(ellipsePath(x, y, k * w * rip, k * w * 0.2 * rip), with: .color(.white.opacity(0.7 * (1 - rip))), lineWidth: 2.5)
-            }
-            g.thing(.frog, left + u * 0.2, f.y + u * 0.2, k: u * 0.26, t: T); g.thing(.mushroom, right, f.y - u * 0.05, k: u * 0.3, t: T)
-            if wide { g.thing(.tree, left - k * 1.3, f.y - k * 0.1, k: u * 0.9, t: T); g.thing(.snail, right + k * 1.2, f.y + u * 0.3, k: u * 0.24, t: T) }
-        case 2:
-            Backdrops.outdoor(g, W, H, sky: (0xc6ddef, 0xf1f7fb), ground: (0xffffff, 0xdfeaf3), hz: hz)
-            g.thing(.pine, left, f.y - k * 0.12, k: u * 0.75, t: T); g.thing(.snowman, right, f.y + u * 0.1, k: u * 0.42, t: T)
-            if wide { g.thing(.igloo, left - k * 1.5, f.y, k: u * 0.6, t: T); g.thing(.pine, right + k * 1.4, f.y - k * 0.2, k: u * 0.95, t: T); g.thing(.penguin, right + k * 0.6, f.y + u * 0.4, k: u * 0.3, t: T) }
-        case 3:
-            Backdrops.outdoor(g, W, H, sky: (0xf7b9c6, 0xfdebd9), ground: (0xf6dc96, 0xeec56c), hz: hz)
-            N1.bunting(g, from: CGPoint(x: -20, y: H * 0.1), to: CGPoint(x: W + 20, y: H * 0.1), sag: H * 0.07, n: max(7, Int(W / 56)), t: T, size: min(30, u * 0.26))
-            for (i, dx) in [-1.0, 1.0].enumerated() {
-                let x = dx < 0 ? left : right
-                for j in 0..<3 { g.thing(.balloon, x + Double(j - 1) * u * 0.34, f.y - k * (1.5 + Double((j + i) % 2) * 0.4) + sin(T * 1.2 + Double(j + i * 2)) * 5, k: u * 0.3, t: T + Double(j), shadow: false) }
-            }
-            g.thing(.gift, left, f.y + u * 0.14, k: u * 0.3, t: T); g.thing(.cake, right, f.y + u * 0.14, k: u * 0.32, t: T, on: true)
-            if wide { g.thing(.tent, left - k * 1.5, f.y - k * 0.05, k: u * 0.8, t: T); g.thing(.gift, right + k * 1.2, f.y + u * 0.3, k: u * 0.4, t: T) }
-        default:
-            Backdrops.outdoor(g, W, H, hz: hz)
-            let sx = W * 0.82, sy = H * 0.13, sr = u * 0.3
-            for i in 0..<10 { let a = Double(i) / 10 * TAU + T * 0.2; g.fill(ellipsePath(sx + cos(a) * sr * 1.5, sy + sin(a) * sr * 1.5, sr * 0.2, sr * 0.09, a), with: .color(N1.c(0xfbe08a))) }
-            g.fill(ellipsePath(sx, sy, sr, sr), with: .color(N1.c(0xf9d65a)))
-            g.thing(.cloud, W * 0.2 + sin(T * 0.12) * 30, H * 0.17, k: u * 0.4, t: T, shadow: false)
-            g.thing(.tree, left - u * 0.1, f.y - k * 0.14, k: u * 0.85, t: T)
-            for (i, dx) in [-1.1, 1.25, 1.75, -0.55].enumerated() { g.thing(.flower, f.x + dx * k * (tall ? 1 : 0.92), f.y + u * (0.14 + 0.1 * Double(i % 2)), k: u * 0.2, t: T + Double(i)) }
-            g.thing(.butterfly, right - u * 0.1 + sin(T * 0.7) * 20, f.y - k * 1.4 + sin(T * 1.3) * 14, k: u * 0.2, t: T, shadow: false)
-            if wide { g.thing(.house, left - k * 1.7, f.y - k * 0.2, k: u * 0.85, t: T); g.thing(.duck, right + k * 1.1, f.y + u * 0.3, k: u * 0.28, t: T) }
-        }
+        let sky: [UInt32] = [0xbfe3f2, 0x9db3c7, 0xc6ddef, 0xf7b9c6], land: [UInt32] = [0xa8dfb4, 0x8fc9a2, 0xffffff, 0xf6dc96]
+        Backdrops.plain(g, W, H, sky[s], floor: land[s], floorY: (feet.y - k * 0.32) / H)
     }
     private func precipitation(_ ctx: GraphicsContext) {
         guard scene == 1 || scene == 2 else { return }

@@ -1,12 +1,10 @@
 import SwiftUI
 
-/// 연 날리기: 언덕 위의 곰이 연줄을 잡고 있다. 하늘을 쓱 쓸면 그쪽으로 바람이 불어(바람 줄기가 보인다)
-/// 연·구름·나뭇잎·바람개비를 민다. 연은 줄에 매인 채 묵직하게 끌려가고, 세게 불면 한 바퀴 돌고, 아래로 쓸면 곤두박질친다.
-/// 위로 쓸면 구름 너머까지 올라가 새와 풍선을 만나고, 바람이 잦아들면 산들바람을 타고 곰 머리 위에 둥실 떠 있는다.
+/// 연 날리기: 곰이 연줄을 잡고 있다. 하늘을 쓱 쓸면 그쪽으로 바람이 불어(바람 줄기가 보인다) 연을 민다.
+/// 연은 줄에 매인 채 묵직하게 끌려가고, 세게 불면 한 바퀴 돌고, 아래로 쓸면 곤두박질친다.
+/// 위로 쓸면 높이 올라가 꼭대기의 친구를 만나고, 바람이 잦아들면 산들바람을 타고 곰 머리 위에 둥실 떠 있는다.
 final class KitePlay: ToyModel {
     private struct Streak { var x: Double, y: Double, vx: Double, vy: Double; var t = 0.0 }
-    private struct Leaf { var x: Double, h: Double, floor: Double; var vx = 0.0, vh = 0.0; var rot = 0.0; var c: Color }
-    private struct Bird { var x: Double, h: Double, dir: Double; var hop = 9.0 }
 
     private static let prizes: [K] = [.balloon, .star, .rainbow, .ufo, .plane, .moon]
     private var clock = Clock(), sparks = Sparks(), bear = QeFriend(.bear, hat: 4, tint: .sage)
@@ -17,13 +15,11 @@ final class KitePlay: ToyModel {
     /// 곰은 높은 언덕 꼭대기에 서 있다: 연이 올라가 땅이 멀어져도 곰은 조금만 내려가 늘 화면 안에 남는다
     private var bearAt: (x: Double, y: Double) { (W * (wide ? 0.16 : 0.22), H * 0.8 + min(cam * 0.25, H * 0.07)) }
     private var hover: Double { H * (wide ? 0.62 : 0.56) }                 // 산들바람에 떠 있는 높이
-    private var sunT = 9.0, pinT = 9.0, shake = 9.0
     // 세상 좌표: x는 화면 그대로, h는 놀이 칸 바닥에서 위로 잰 높이(화면보다 높이 올라간다)
     private var kx = 0.0, kh = 0.0, vx = 0.0, vh = 0.0, ang = 1.1
     private var wx = 0.0, wy = 0.0                    // 바람(오른쪽·위쪽이 +)
-    private var cam = 0.0, loopT = 9.0, loopDir = 1.0, pin = 0.0
-    private var streaks: [Streak] = [], leaves: [Leaf] = [], birds: [Bird] = []
-    private var clouds: [(x: Double, h: Double, k: Double)] = []
+    private var cam = 0.0, loopT = 9.0, loopDir = 1.0, ready = false
+    private var streaks: [Streak] = []
     private var prize = 0, prizeX = 0.0, prizeT = -1.0
     private var fingers: [Int: (x: Double, y: Double)] = [:]
     private var gust = 0.0, whoosh = 0.0
@@ -35,18 +31,15 @@ final class KitePlay: ToyModel {
     private var hand: (x: Double, y: Double) { let h = bear.hand(1, raise: raise, at: bearAt.x, bearAt.y, k: fk); return (h.x, h.y) }
 
     private func setup() {
-        kx = W * 0.56; kh = hover; vx = 0; vh = 0; cam = 0; prizeX = W * 0.68
-        clouds = (0..<6).map { (x: W * ((Double($0) * 0.37 + 0.1).truncatingRemainder(dividingBy: 1)), h: H * (0.74 + Double($0) * 0.19), k: u * Double.random(in: 0.075...0.11)) }
+        ready = true; kx = W * 0.56; kh = hover; vx = 0; vh = 0; cam = 0; prizeX = W * 0.68
         if Qe.demo == 1 { kh = H * 1.25; cam = kh - H * 0.62; wx = 320; vx = 200 }                      // (확인용) 높이 날아오른 모습
         if Qe.demo == 2 { kh = top; kx = prizeX - u * 0.1; cam = kh - H * 0.62; prizeT = 0.2; bear.cheer() }   // 구름 너머 친구를 만난 순간
-        birds = (0..<3).map { Bird(x: Double.random(in: 0...W), h: H * (1.5 + Double($0) * 0.14), dir: $0 % 2 == 0 ? 1 : -1) }
-        leaves = (0..<7).map { let f = H * Double.random(in: 0.08...0.19); return Leaf(x: Double.random(in: 0...W), h: f, floor: f, c: [Color.coral, .mustard, .sage][$0 % 3]) }
     }
 
     func tick(_ date: Date, _ size: CGSize) {
-        if leaves.isEmpty || abs(W - size.width) > 1 || abs(H - size.height) > 1 { W = size.width; H = size.height; setup() }
+        if !ready || abs(W - size.width) > 1 || abs(H - size.height) > 1 { W = size.width; H = size.height; setup() }
         let dt = clock.step(date), T = clock.T
-        sparks.tick(dt); bear.tick(dt); sunT += dt; pinT += dt; shake += dt
+        sparks.tick(dt); bear.tick(dt)
         bear.watch(kx, sy(kh), from: bearAt.x, bearAt.y, k: fk)
         if Qe.demo > 0 { kh = Qe.demo == 1 ? H * 1.25 : top; vh = 0 }
         wx *= exp(-dt * 0.8); wy *= exp(-dt * 0.8)
@@ -65,29 +58,9 @@ final class KitePlay: ToyModel {
         cam += (clamp(kh - H * 0.62, 0, H * 1.3) - cam) * min(1, dt * 4)
         loopT += dt
         ang += ((kh <= rest + 1 && wind < 40 ? 1.1 : clamp(vx / 350, -0.9, 0.9) + sin(T * 1.1) * 0.08) - ang) * min(1, dt * 4)
-        pin += (0.5 + wind * 0.02) * dt
         for i in streaks.indices { streaks[i].t += dt; streaks[i].x += streaks[i].vx * dt; streaks[i].y += streaks[i].vy * dt }
         streaks.removeAll { $0.t > 0.6 }
-        for i in clouds.indices {
-            clouds[i].x += (8 + wx * 0.12) * dt
-            if clouds[i].x > W + 110 { clouds[i].x = -100 } else if clouds[i].x < -110 { clouds[i].x = W + 100 }
-        }
-        for i in birds.indices {
-            birds[i].x += (birds[i].dir * 45 + wx * 0.06) * dt; birds[i].hop += dt
-            if birds[i].x > W + 60 { birds[i].x = -50 } else if birds[i].x < -60 { birds[i].x = W + 50 }
-            if birds[i].hop > 1.2, hypot(birds[i].x - kx, birds[i].h - kh) < u * 0.16 {   // 새가 반긴다
-                birds[i].hop = 0; S.glass(PENTA[9] * 2, 0.25); S.glass(PENTA[7] * 2, 0.2); Haptic.buzz(4)
-                sparks.add(5, birds[i].x, sy(birds[i].h) - 20, vy: -50, life: 1)
-            }
-        }
-        for i in leaves.indices {
-            leaves[i].vx += (wx * 0.6 - leaves[i].vx) * 2 * dt
-            leaves[i].vh += ((wy * 0.4 + abs(wx) * 0.3 * sin(T * 3 + Double(i)) - leaves[i].vh) * 2 - 200) * dt
-            leaves[i].x += leaves[i].vx * dt; leaves[i].h += leaves[i].vh * dt; leaves[i].rot += leaves[i].vx * dt * 0.03
-            if leaves[i].h < leaves[i].floor { leaves[i].h = leaves[i].floor; leaves[i].vh = 0; leaves[i].vx *= exp(-dt * 3) }
-            if leaves[i].x > W + 20 { leaves[i].x = -15 } else if leaves[i].x < -20 { leaves[i].x = W + 15 }
-        }
-        // 구름 너머의 친구를 만나면 환호, 잠시 뒤 다른 친구가 다른 자리에
+        // 꼭대기의 친구를 만나면 환호, 잠시 뒤 다른 친구가 다른 자리에
         if prizeT < 0, hypot(kx - prizeX, kh - top) < u * 0.17 { prizeT = 0; bear.cheer(); Cheer.win(&sparks, prizeX, sy(top)); sparks.hearts(prizeX, sy(top) - u * 0.1) }
         if prizeT >= 0 {
             prizeT += dt
@@ -101,64 +74,24 @@ final class KitePlay: ToyModel {
         return (kx + sin(p * TAU) * r * loopDir, sy(kh) - (1 - cos(p * TAU)) * r, ang + p * TAU * loopDir + sin(clock.T * 5) * 0.05)
     }
 
-    /// 바람 부는 언덕: 먼 산, 나무, 풍차 집, 꽃밭(연이 올라가면 아래로 물러난다)
-    private func drawLand(_ ctx: GraphicsContext) {
-        let T = clock.T, q = clamp(u * 0.11, 40, 64), pad = Qe.pad(W, H), hz = H * 0.72
-        Qe.hill(ctx, W, H, y: hz - q * 1.0, amp: q * 0.9, len: W * 0.26, phase: 1.2, Color(hex: 0xc9ecd0))
-        Qe.hill(ctx, W, H, y: hz - q * 0.2, amp: q * 0.5, len: W * 0.4, phase: 3.1, Color(hex: 0xaee2b8))
-        let wx = W * (wide ? 0.62 : 0.6), wy = Qe.hillY(wx, y: hz - q * 0.2, amp: q * 0.5, len: W * 0.4, phase: 3.1) + 6
-        ctx.thing(.windmill, wx, wy, k: q * 0.62, t: pin * 0.6, shadow: false)
-        Qe.tree(ctx, W * 0.93, hz + q * 0.5, q * 1.05 * (1 + Qe.squash(shake, amp: 0.05)), t: T + (shake < 0.8 ? sin(shake * 20) * 2 : 0))
-        if pad || wide { Qe.tree(ctx, W * 0.4, hz + q * 0.1, q * 0.7, t: T + 1.5, leaf: 0x7fcf8f, dark: 0x5fbf7a); Qe.bush(ctx, W * 0.74, hz + q * 0.35, q * 0.5) }
-        Qe.tree(ctx, W * 0.03, hz + q * 0.3, q * 0.8, t: T + 3, leaf: 0x7fcf8f, dark: 0x5fbf7a)
-        Qe.hill(ctx, W, H, y: hz + q * 0.5, amp: q * 0.22, len: W * 0.5, phase: 5, Color(hex: 0x92d8a3), Color(hex: 0x78c98f))
-        let cols: [Color] = [.coral, .mustard, .white, Color(hex: 0xf2a0b0)]
-        for i in 0..<(pad ? 16 : 9) {
-            let f = Double(i), x = W * ((f * 0.618 + 0.3).truncatingRemainder(dividingBy: 1)), y = hz + q * (1.1 + 1.6 * (f * 0.37).truncatingRemainder(dividingBy: 1))
-            if i % 3 == 0 { Qe.tuft(ctx, x, y, q * 0.26, c: Color(hex: 0x66bb80), t: T + wxWind) } else { Qe.flower(ctx, x, y, q * 0.2, c: cols[i % cols.count], t: T + wxWind) }
-        }
-    }
-    private var wxWind: Double { wx * 0.004 }
-
     func draw(_ ctx: GraphicsContext) {
-        guard W > 0, !leaves.isEmpty else { return }
-        let T = clock.T, k = clamp(u * 0.135, 48, 72), q = clamp(u * 0.11, 40, 64), pad = Qe.pad(W, H)
-        // 하늘: 올라갈수록 짙어진다
-        let high = clamp(cam / (H * 1.3), 0, 1)
-        ctx.fill(Path(Qe.full(W, H)), with: .linearGradient(Gradient(colors: [Color(hex: 0x8fc9ee), Color(hex: 0xbfe3f5), Color(hex: 0xeef8fc)]), startPoint: CGPoint(x: 0, y: -H * 1.3 + cam), endPoint: CGPoint(x: 0, y: H * 0.75 + cam)))
-        Qe.sun(ctx, W * 0.84, H * (wide ? 0.2 : 0.15) + cam * 0.25, q * 0.62 * (1 + Qe.squash(sunT, amp: 0.1)), t: T)
-        // 멀리: 지평선 구름 둑, 낮은 구름, 새 떼, 열기구, 다른 아이들의 연
-        Fx.bank(ctx, W, y: sy(H * 0.4), k: q * 1.2, t: T, o: 0.6)
-        Fx.clouds(ctx, W, top: sy(H * 0.9), bottom: sy(H * 0.5), k: q * 0.55, t: T, n: wide ? 4 : 5, seed: 5, o: 0.8)
-        Fx.balloon(ctx, W * (wide ? 0.34 : 0.26), sy(H * 0.86), q * (pad ? 0.5 : 0.4), t: T, c: 0x8fb8e8)
-        Fx.flock(ctx, W, y: sy(H * 0.74), s: q * 0.16, t: T, n: 3, dir: -1)
-        Fx.farKite(ctx, W * (wide ? 0.44 : 0.3), sy(H * 0.66), q * 0.24, t: T, c: Color(hex: 0x8fb8e8), c2: Color(hex: 0x6fa0d8))
-        Fx.farKite(ctx, W * (wide ? 0.72 : 0.9), sy(H * 0.6), q * 0.19, t: T + 2, c: Color(hex: 0xb9a0e0), c2: Color(hex: 0x9a80c8))
-        for (i, c) in clouds.enumerated() { Qe.cloud(ctx, c.x, sy(c.h), c.k, o: i % 2 == 0 ? 0.95 : 0.8) }
-        var land = ctx
-        land.translateBy(x: 0, y: cam)
-        if high < 0.98 { drawLand(land) }
-        for b in birds { ctx.thing(.bird, b.x, sy(b.h) - abs(sin(b.hop * 9)) * (b.hop < 0.7 ? 12 : 0), k: u * 0.055, t: T + b.h, flip: b.dir < 0, shadow: false) }
+        guard W > 0, ready else { return }
+        let T = clock.T, k = clamp(u * 0.135, 48, 72)
+        // 하늘 한 색, 땅은 색 띠 하나(연이 올라가면 아래로 물러난다)
+        Backdrops.plain(ctx, W, H, 0xbfe3f5, floor: 0x92d8a3, floorY: 0.74 + cam / H)
         let pk = u * 0.09 * (prizeT >= 0 ? 1 + 0.25 * abs(sin(prizeT * 6)) : 1)
         if prizeT < 0 { Qe.glow(ctx, prizeX, sy(top) + sin(T * 1.5) * 5, pk * 2.0, .white, t: T, o: 0.5) }
         ctx.thing(Self.prizes[prize], prizeX, sy(top) + pk + sin(T * 1.5) * 5, k: pk, t: T, on: prizeT >= 0, shadow: false)
-        ctx.thing(.pinwheel, W * (wide ? 0.82 : 0.8), sy(H * 0.17), k: u * 0.1 * (1 + Qe.squash(pinT, amp: 0.1)), t: pin)
         // 곰: 연을 올려다보며 줄을 잡고, 세게 당기면 뒤로 버틴다
         let b = bearAt, taut = clamp(hypot(vx, vh) / 300, 0, 1), cheer = bear.joy < 1.1
-        let lift = cam - (b.y - H * 0.8)                                       // 땅이 곰보다 더 멀어진 만큼: 발밑 언덕 꼭대기가 드러난다
+        let lift = cam - (b.y - H * 0.8)                                       // 땅이 곰보다 더 멀어진 만큼: 곰이 딛고 선 언덕 꼭대기가 드러난다
         if lift > 1 {
             var m = ctx; m.opacity = min(1, lift / (H * 0.06))
             let mw = max(W * (wide ? 0.34 : 0.62), fk * 5.2), mh = H * 0.5
             m.fill(ellipsePath(b.x + mw * 0.1, b.y + mh - fk * 0.16, mw, mh), with: .linearGradient(Gradient(colors: [Color(hex: 0x9ddcaa), Color(hex: 0x78c98f)]), startPoint: CGPoint(x: 0, y: b.y - fk * 0.2), endPoint: CGPoint(x: 0, y: H)))
             m.fill(ellipsePath(b.x + mw * 0.1, b.y + mh - fk * 0.16, mw, mh), with: .linearGradient(Gradient(colors: [.white.opacity(0.22), .white.opacity(0)]), startPoint: CGPoint(x: 0, y: b.y - fk * 0.2), endPoint: CGPoint(x: 0, y: b.y + fk * 0.5)))
-            for (i, dx) in [-1.5, 1.3, 2.3].enumerated() { let tx = b.x + dx * fk, ty = b.y + fk * (0.25 + abs(dx) * 0.16); if i == 1 { Qe.flower(m, tx, ty, q * 0.2, c: .mustard, t: T + wxWind) } else { Qe.tuft(m, tx, ty, q * 0.26, c: Color(hex: 0x66bb80), t: T + wxWind) } }
         }
         bear.draw(ctx, b.x, b.y, k: fk, armL: cheer ? 2.6 : 0.42 + taut * 0.5, armR: raise, lean: -taut * 0.07)
-        for l in leaves {
-            var g = ctx; g.translateBy(x: l.x, y: sy(l.h)); g.rotate(by: .radians(l.rot))
-            var leaf = Path(); leaf.move(to: CGPoint(x: -11, y: 0)); leaf.addQuadCurve(to: CGPoint(x: 11, y: 0), control: CGPoint(x: 0, y: -11)); leaf.addQuadCurve(to: CGPoint(x: -11, y: 0), control: CGPoint(x: 0, y: 11))
-            g.fill(leaf, with: .color(l.c)); g.stroke(Path { $0.move(to: CGPoint(x: -15, y: 0)); $0.addLine(to: CGPoint(x: 7, y: 0)) }, with: .color(.black.opacity(0.16)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-        }
         // 연줄
         let q2 = kite, h = hand
         var line = Path()
@@ -210,14 +143,7 @@ final class KitePlay: ToyModel {
         switch phase {
         case .began:   // 톡: 작은 바람 한 줌
             fingers[id] = (x, y)
-            let q = clamp(u * 0.11, 40, 64)
             if hypot(x - bearAt.x, y - (bearAt.y - fk * 1.5)) < fk * 1.3 { bear.cheer(); S.boing(PENTA[5], 0.4); Haptic.buzz(5); sparks.hearts(x, y - 24, n: 1); return }
-            if hypot(x - W * 0.84, y - (H * (wide ? 0.2 : 0.15) + cam * 0.25)) < q * 0.9 { sunT = 0; S.bell(PENTA[8], 0.25); Haptic.buzz(4); sparks.burst(x, y, n: 8, kind: 0, speed: 130, colors: [.mustard, .white]); return }
-            if hypot(x - W * (wide ? 0.82 : 0.8), y - (sy(H * 0.17) - u * 0.15)) < u * 0.13 { pinT = 0; pin += 6; S.tick(4); S.glass(PENTA[6], 0.3); Haptic.buzz(4) }
-            if hypot(x - W * 0.93, y - (H * 0.72 + q * 0.5 + cam - q * 1.9)) < q * 1.1 {
-                shake = 0; S.pluck(PENTA[3], 0.35)
-                for _ in 0..<5 { sparks.add(4, x + Double.random(in: -30...30), y, vx: Double.random(in: -40...40), vy: -30, life: 1.2, c: .sage) }
-            }
             wy += 70; streaks.append(Streak(x: x, y: y, vx: 0, vy: -320))
             S.tick(1); S.cymbal(0.04); Haptic.buzz(4)
         case .moved:

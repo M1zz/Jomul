@@ -18,7 +18,6 @@ final class RampModel: ObservableObject, ToyModel {
     private let G = 1700.0, blockMass = 4.0
 
     private var form = OtForm.tall
-    private var pal = QeFriend(.fox, tint: .sage, scarf: true), pal2 = QeFriend(.bunny)
     private var sparks = Sparks()
     private var T = 0.0, hitAge = 9.0, idle = 0.0, demoT = 0.0
 
@@ -30,11 +29,6 @@ final class RampModel: ObservableObject, ToyModel {
     private var floorY: Double { form == .tall ? H * 0.7 : (form == .wide ? H * 0.78 : H * 0.66) }
     private var maxH: Double { min(bx * 0.95, H * 0.46, 330) }
     private var shelfY: Double { form == .tall ? H * 0.385 : (form == .wide ? H * 0.3 : floorY - 370) }
-    private var rug: CGPoint { CGPoint(x: form == .wide ? x1 + (wall - x1) * 0.5 : W / 2, y: floorY + (H - floorY) * (form == .wide ? 0.5 : 0.56)) }
-    private var palK: Double { form == .pad ? 46 : (form == .tall ? 32 : 28) }
-    /// 친구 자리(발밑): 세로·아이패드는 길 앞 깔개 위, 가로 전화는 공 선반 끝
-    private var palX: Double { form == .wide ? tray(2).0 + u * 2.7 : rug.x + (form == .pad ? 120 : 60) }
-    private var palY: Double { form == .wide ? shelfY : rug.y + 8 }
     private var h: Double { hk * maxH }
     private var ang: Double { atan2(h, bx) }
     private var Lr: Double { hypot(bx, h) }
@@ -70,12 +64,11 @@ final class RampModel: ObservableObject, ToyModel {
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
         guard dt > 0, W > 0 else { return }
-        T += dt; hitAge += dt; idle += dt; pal.tick(dt); pal2.tick(dt); sparks.tick(dt)
+        T += dt; hitAge += dt; idle += dt; sparks.tick(dt)
         if Ot.demo > 0 {                                         // (확인용) 쇠구슬을 비탈 꼭대기에 놓는다
             let was = demoT; demoT += dt
             if was < 0.4, demoT >= 0.4 { hk = 0.9; active = 2; d = 0; v = 0; rest = 0; rolled = 0 }
         }
-        if let i = active { pal.watch(balls[i].x, balls[i].y, from: palX, palY, k: palK); pal2.watch(balls[i].x, balls[i].y, from: rug.x - 120, palY, k: palK) }
 
         if let i = active {
             let r = r(i), dc = corner(r), wasOnRamp = d < dc
@@ -97,7 +90,7 @@ final class RampModel: ObservableObject, ToyModel {
                     v = nv1; vb = nv2
                     d = dc + (xb - r - x1 - r * tan(ang / 2))
                     if rel > 40 {
-                        hitAge = 0; pal.gasp(); pal2.gasp()
+                        hitAge = 0
                         for k in 0..<Int(clamp(punch / 300, 3, 9)) { sparks.add(0, xb, floorY - bw * 0.5, vx: Double.random(in: -60...220), vy: -Double.random(in: 120...320), life: 0.7, c: [.mustard, .coral, .sky][k % 3], size: 0.8) }
                         S.knock(balls[i].mat, punch / 2200); S.knock(.wood, punch / 3000)
                         Haptic.buzz(punch > 1500 ? 12 : (punch > 400 ? 8 : 4))
@@ -115,7 +108,6 @@ final class RampModel: ObservableObject, ToyModel {
                 if xb - blockStart > 3 {
                     balls[i].mark = xb + bw / 2
                     S.glass(PENTA[clamp(Int((xb - blockStart) / max(1, wall - bw - blockStart) * 8), 0, 9)], 0.5)
-                    if xb - blockStart > (wall - bw - blockStart) * 0.45 { pal.cheer(); pal2.cheer() }
                 }
                 active = nil
             }
@@ -142,32 +134,10 @@ final class RampModel: ObservableObject, ToyModel {
 
     // MARK: 그림
 
-    private func room(_ ctx: GraphicsContext) {
-        Qb.room(ctx, W, H, wall: 0xf6e3c3, floor: 0xe6c79a, floorY: floorY - 34, pattern: 2)
-        let rugW = min(span * (form == .tall ? 0.8 : 0.62), 560.0)
-        Qb.rug(ctx, rug.x, rug.y, rugW / 2, min((H - floorY) * 0.3, rugW * 0.17), Qb.sage)
-        switch form {
-        case .tall:
-            Qb.window(ctx, CGRect(x: W * 0.1, y: H * 0.11, width: W * 0.36, height: H * 0.17), T: T, curtain: Qb.mustard)
-            Qb.picture(ctx, CGRect(x: W * 0.62, y: H * 0.1, width: W * 0.24, height: W * 0.2), 4, T: T)
-        case .wide:
-            Qb.window(ctx, CGRect(x: W * 0.32, y: H * 0.08, width: W * 0.17, height: H * 0.34), T: T, curtain: Qb.mustard)
-            Qb.picture(ctx, CGRect(x: W * 0.16, y: H * 0.1, width: 78, height: 64), 4, T: T)
-        case .pad:
-            Qb.window(ctx, CGRect(x: W * 0.5 - 170, y: H * 0.08, width: 340, height: 260), T: T, curtain: Qb.mustard)
-            Qb.bunting(ctx, CGPoint(x: -20, y: H * 0.05), CGPoint(x: W + 20, y: H * 0.05), sag: 50, n: 15, size: 30, T: T)
-            Qb.picture(ctx, CGRect(x: W * 0.1, y: H * 0.14, width: 150, height: 122), 4, T: T)
-            Qb.picture(ctx, CGRect(x: W * 0.76, y: H * 0.12, width: 130, height: 150), 5, T: T)
-            Qb.plant(ctx, W * 0.06, floorY - 6, k: 80, T: T)
-            Qb.knick(ctx, 2, W * 0.92, floorY + 120, k: 64, T: T); Qb.knick(ctx, 3, W * 0.08, floorY + 170, k: 54, T: T); Qb.knick(ctx, 0, W * 0.9, floorY + 330, k: 76, T: T)
-        }
-    }
-
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        room(ctx)
+        Backdrops.plain(ctx, W, H, 0xf6e3c3)
         let top = CGPoint(x: x0, y: floorY - h)
-        // 친구들(길 뒤에 서서 구경한다)
         // 달리는 길: 칸칸이 색이 바뀌는 나무 길(얼마나 멀리 밀었는지 견줄 수 있다)
         let lane = CGRect(x: x0 - 26, y: floorY, width: wall - x0 + 34, height: 16)
         Qb.shadow(ctx, lane.midX, floorY + 18, lane.width * 0.5, o: 0.1, flat: 0.03)
@@ -214,10 +184,8 @@ final class RampModel: ObservableObject, ToyModel {
         ctx.stroke(slope, with: .color(Qb.c(0xfbeed2)), style: StrokeStyle(lineWidth: 10, lineCap: .round))
         // 공 놓는 선반
         let t0 = tray(0), t2 = tray(2)
-        let sx0 = t0.0 - u * 1.6, sx1 = form == .wide ? palX + palK * 1.5 : t2.0 + u * 1.6
+        let sx0 = t0.0 - u * 1.6, sx1 = t2.0 + u * 1.6
         Qb.shelf(ctx, x: (sx0 + sx1) / 2, y: shelfY, w: sx1 - sx0, th: 12)
-        pal.draw(ctx, palX, palY, k: palK, shadow: form != .wide)
-        if form == .pad { pal2.draw(ctx, rug.x - 120, palY, k: palK * 0.92) }
         // 나무토막
         let sq = Qe.squash(hitAge, amp: 0.12)
         var bg = ctx
@@ -249,16 +217,14 @@ final class RampModel: ObservableObject, ToyModel {
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {
         let x = Double(p.x), y = Double(p.y)
         idle = 0
-        if active == nil { pal.watch(x, y, from: palX, palY, k: palK) }
         switch phase {
         case .began:
             if hypot(x - x0, y - (floorY - h)) < 40 { handleTouch = id; S.tick(2); Haptic.buzz(4); return }
             var hit: Int?
             for i in balls.indices where !held.values.contains(i) && hypot(x - balls[i].x, y - balls[i].y) < max(r(i) * 1.5, 30) { hit = i }
             guard let i = hit else {
-                // 친구나 나무토막을 누르면 대답한다
-                if hypot(x - palX, y - (palY - palK * 1.2)) < palK * 1.7 { pal.cheer(); S.boing(PENTA[5], 0.4); Haptic.buzz(5) }
-                else if abs(x - (xb + bw / 2)) < bw, abs(y - (floorY - bw / 2)) < bw { hitAge = 0; S.knock(.wood, 0.3); Haptic.buzz(5) }
+                // 나무토막을 누르면 대답한다
+                if abs(x - (xb + bw / 2)) < bw, abs(y - (floorY - bw / 2)) < bw { hitAge = 0; S.knock(.wood, 0.3); Haptic.buzz(5) }
                 return
             }
             held[id] = i

@@ -20,7 +20,7 @@ final class CuttingPlay: ToyModel {
     private var grabs: [Int: (piece: Int, dx: Double, dy: Double, start: CGPoint, moved: Bool)] = [:]
     private var knife = CGPoint.zero, knifeFinger: Int?, knifeP = CGPoint.zero, saw = 0.0, grain = 0.0, chop: (piece: Int, t: Double)?
     private var plate = CGPoint.zero, plateDrag: (id: Int, p: CGPoint, start: CGPoint)?, serving = -9.0, biteT = 0.0, ate = 0, ateWish = false
-    private var friend = N1Friend(1), buddy = N1Friend(3), wish = 0, wishAge = 0.0, hintT = 0.0
+    private var friend = N1Friend(1), wish = 0, wishAge = 0.0, hintT = 0.0
 
     // MARK: 자리
     private var u: Double { N1.unit(W, H) }
@@ -74,7 +74,7 @@ final class CuttingPlay: ToyModel {
             }
         } else if turned { plate = plateHome; knife = knifeHome; let b = board; for i in pieces.indices where !pieces[i].plate { pieces[i].pos = CGPoint(x: clamp(pieces[i].pos.x, b.minX + R, b.maxX - R), y: clamp(pieces[i].pos.y, b.minY + R, b.maxY - R)) } }
         let dt = clock.step(date), T = clock.T
-        sparks.tick(dt); friend.tick(dt); buddy.tick(dt); wishAge += dt; hintT += dt
+        sparks.tick(dt); friend.tick(dt); wishAge += dt; hintT += dt
         // 조각
         let held = Set(grabs.values.map { $0.piece })
         for i in pieces.indices {
@@ -112,8 +112,8 @@ final class CuttingPlay: ToyModel {
             if serving > -9, serving < -0.01 { serving += dt; if serving >= -0.01 { serving = 0; biteT = 0; ate = 0; ateWish = false; S.wood(PENTA[4], 0.5) } }
             let pt = plateDrag.map { CGPoint(x: $0.p.x, y: $0.p.y - plateR * 0.3) } ?? plateHome
             plate.x += (pt.x - plate.x) * min(1, dt * 14); plate.y += (pt.y - plate.y) * min(1, dt * 14)
-            if let g = grabs.values.first, let i = index(g.piece) { friend.watch(pieces[i].pos, from: face); buddy.watch(pieces[i].pos, from: face) }
-            else if knifeFinger != nil || chop != nil { friend.watch(knife, from: face); buddy.watch(knife, from: face) }
+            if let g = grabs.values.first, let i = index(g.piece) { friend.watch(pieces[i].pos, from: face) }
+            else if knifeFinger != nil || chop != nil { friend.watch(knife, from: face) }
             if hintT > 8, pieces.contains(where: { $0.plate }) { hintT = 0; friend.openTo = 0.7; friend.hop.kick(-1.5); S.glass(PENTA[6], 0.25) } else if hintT > 0.9, plateDrag == nil, grabs.isEmpty { friend.openTo = 0 }
         }
         // 다 먹었으면 새 과일이 바구니에서 굴러 나온다
@@ -129,7 +129,7 @@ final class CuttingPlay: ToyModel {
             biteT = 0.38; if pieces[i].food == wish { ateWish = true }
             munch(pieces[i]); pieces.remove(at: i); ate += 1
         } else {
-            serving = -9; friend.cheer(ateWish ? 1.2 : 0.9); N1.voice(friend.kind); buddy.cheer(0.6)
+            serving = -9; friend.cheer(ateWish ? 1.2 : 0.9); N1.voice(friend.kind)
             if ateWish || ate >= 4 { Cheer.win(&sparks, face.x, face.y - k) } else { Cheer.good(ate); sparks.hearts(face.x, face.y - k) }
             if ateWish { var w = Int.random(in: 0..<7); if w == wish { w = (w + 2) % 7 }; wish = w; wishAge = -1.2 }
             spawnIn = 0.8
@@ -198,8 +198,7 @@ final class CuttingPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, started else { return }
         let T = clock.T, k = k, R = R, b = board, cy = counterY
-        kitchen(ctx)
-        if pad { buddy.draw(ctx, seat.x - k * 2.5, cy, k: k * 0.85, t: T) }
+        Backdrops.plain(ctx, W, H, 0xeaf4f1)
         if plateDrag != nil || grabs.values.contains(where: { $0.moved }) { N1.glow(ctx, face.x, face.y, k * 1.3, t: T, col: .white) }
         friend.draw(ctx, seat.x, cy, k: k, t: T)
         // 조리대
@@ -235,18 +234,6 @@ final class CuttingPlay: ToyModel {
         for p in pieces where held.contains(p.id) { pieceDraw(ctx, p, lift: true) }
         knifeDraw(ctx)
         sparks.draw(ctx)
-    }
-    private func kitchen(_ ctx: GraphicsContext) {
-        let T = clock.T, cy = counterY, u = u
-        N1.room(ctx, W, H, floorY: cy + 30, wall: 0xeaf4f1, tint: 0xffffff, floor: 0xd9c2a0, pattern: 3, plank: false)
-        let wx = tall ? W * 0.06 : W * 0.04, ww = min(u * 0.34, 190), wy = max(H * 0.1, cy - k * 2.9)
-        N1.window(ctx, CGRect(x: wx + 10, y: wy, width: ww, height: min(ww * 0.9, cy - wy - R * 1.7)), t: T)
-        let sx = W - ww - (tall ? 24 : W * 0.05), sy = wy + ww * 0.42
-        if sx > seat.x + k * 3.2 {
-            N1.shelf(ctx, sx, sy, ww)
-            for (i, c) in [Color.coral, .mustard, .sage].enumerated() { let x = sx + ww * (0.2 + 0.3 * Double(i)), q = min(26.0, ww * 0.13); N1.rr(ctx, x - q * 0.7, sy - q * 2, q * 1.4, q * 2, q * 0.35, .white.opacity(0.75)); N1.rr(ctx, x - q * 0.7, sy - q * 1.3, q * 1.4, q * 1.3, q * 0.35, c.opacity(0.8)); N1.rr(ctx, x - q * 0.8, sy - q * 2.25, q * 1.6, q * 0.4, q * 0.15, N1.c(0xddb987)) }
-        }
-        if pad { N1.plant(ctx, W - 90, cy, k: 64, t: T); N1.frame(ctx, W / 2, wy + 20, 110, .pumpkin, t: T) }
     }
     private func bubble(_ ctx: GraphicsContext) {
         let k = k, br = k * 0.62, sc = N1.pop(wishAge - 0.4, 0.3)

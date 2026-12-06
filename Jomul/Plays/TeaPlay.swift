@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 차 마시기(소꿉 찻잔 세트): 풀밭 소풍 식탁에 봉제 인형 손님 셋이 앉아 있다. 찻주전자를 들어 찻잔 위로 가져가면 기울어지며
+/// 차 마시기(소꿉 찻잔 세트): 식탁에 봉제 인형 손님 셋이 앉아 있다(바탕은 빈 한 색). 찻주전자를 들어 찻잔 위로 가져가면 기울어지며
 /// 들고 있는 동안 졸졸 따라지고(잔이 차오르고 김이 난다), 각설탕을 넣으면 퐁, 숟가락을 잔에 넣고 빙글빙글 돌리면 땡그랑 저어진다.
 /// 과자 접시의 과자를 손님에게 건네면 냠냠 먹고, 손님은 차를 홀짝 마신 뒤 고맙다고 운다. 잔 둘을 끌어 맞대면 짠!
 /// 빈 잔의 손님은 더 달라고 주전자 그림을 떠올린다. 순서도 정답도 없다.
@@ -142,7 +142,7 @@ final class TeaPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, started else { return }
         let T = clock.T, ty = tableY, k = k, cw = cw
-        garden(ctx)
+        Backdrops.plain(ctx, W, H, 0xbfe6f5)
         for i in 0..<3 {
             if drags.values.contains(where: { $0.kind == 3 && $0.moved }) { N1.glow(ctx, face(i).x, face(i).y, k * 1.2, t: T + Double(i), col: .white) }
             guests[i].draw(ctx, seat(i).x, ty, k: k, t: T)
@@ -203,18 +203,6 @@ final class TeaPlay: ToyModel {
             if fl.kind == 1 { sugar(ctx, x, y, cw * 0.28, e * 4) } else { treat(ctx, fl.n, x, y, cw * 0.32 * (1 - e * 0.3), T) }
         }
         sparks.draw(ctx)
-    }
-    private func garden(_ ctx: GraphicsContext) {
-        let T = clock.T, ty = tableY, u = u
-        Backdrops.outdoor(ctx, W, H, sky: (0xbfe6f5, 0xf3fbf4), ground: (0xb5e3a8, 0x97d394), hz: (ty - k * 1.2) / H, t: T)
-        ctx.thing(.cloud, W * 0.22 + sin(T * 0.1) * 30, H * 0.13, k: u * 0.07, t: T, shadow: false)
-        ctx.thing(.tree, tall ? W * 0.9 : W * 0.93, ty - k * 0.5, k: min(u * 0.24, 120), t: T)
-        var x = -20.0                                                    // 울타리
-        while x < W + 20 { N1.rr(ctx, x, ty - k * 1.5, 14, k * 0.7, 6, N1.c(0xfffaf0, 0.9)); x += 34 }
-        N1.rr(ctx, -BLEED, ty - k * 1.28, W + BLEED * 2, 9, 4, N1.c(0xfffaf0, 0.9))
-        for (i, fx) in [0.06, 0.34, 0.66, 0.97].enumerated() { ctx.thing(.flower, W * fx, ty - k * 0.72, k: u * 0.045, t: T + Double(i), shadow: false) }
-        ctx.thing(.butterfly, W * 0.3 + sin(T * 0.5) * W * 0.12, H * 0.2 + sin(T * 1.3) * 14, k: u * 0.04, t: T, shadow: false)
-        if pad || W > 900 { ctx.thing(.tent, W * 0.1, ty - k * 0.6, k: 110, t: T); N1.bunting(ctx, from: CGPoint(x: W * 0.12, y: H * 0.12), to: CGPoint(x: W * 0.9, y: H * 0.14), sag: 50, n: 13, t: T) }
     }
     /// 체크무늬 식탁보
     private func cloth(_ ctx: GraphicsContext) {

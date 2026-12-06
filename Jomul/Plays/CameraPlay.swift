@@ -90,20 +90,10 @@ final class CameraPlay: ToyModel {
 
     // MARK: 그림
 
-    /// 뜰 풍경. 시간 T와 동물들의 재주 진행(acts)만으로 그려지므로, 사진은 찍힌 순간의 값으로 다시 그린다.
+    /// 뜰의 동물들과 저마다의 자리(연못·울타리·방석·덤불·나무). 시간 T와 동물들의 재주 진행(acts)만으로 그려지므로, 사진은 찍힌 순간의 값으로 다시 그린다.
     private static func scene(_ ctx: GraphicsContext, _ w: Double, _ h: Double, _ s: Snap) {
-        let T = s.T, r = rad(w, h), hz = h * 0.42
-        Backdrops.outdoor(ctx, w, h, sky: (0xbfe3f2, 0xf3f8ec), ground: (0xb7e2a4, 0x98d291), hz: 0.42, t: T)
-        Qe.sun(ctx, w * 0.82, h * 0.14, r * 0.95, t: T)
-        // 하늘과 지평선을 채우는 먼 것들: 구름 둑, 아득한 산, 깊이가 다른 구름, 열기구, 새 떼
-        Fx.bank(ctx, w, y: hz - r * 2.4, k: r * 2.2, t: T, o: 0.55)
-        Qe.hill(ctx, w, hz, y: hz - r * 1.5, amp: r * 1.5, len: w * 0.21, phase: 0.8, Color(hex: 0xcfe6dc))
-        Qe.hill(ctx, w, hz, y: hz - r * 0.5, amp: r * 0.9, len: w * 0.3, phase: 3.3, Color(hex: 0xbfe2c4))
-        Fx.clouds(ctx, w, top: h * 0.1, bottom: h * 0.27, k: r * 1.5, t: T, n: 4, seed: 11, o: 0.75)
-        Fx.balloon(ctx, w * 0.3, h * 0.2, r * 1.0, t: T, c: 0xf2a550)
-        Fx.flock(ctx, w, y: h * 0.3, s: r * 0.34, t: T, n: 3)
-        for (j, x) in [0.15, 0.55].enumerated() { let cx = (x * w + T * (7 + Double(j) * 4)).truncatingRemainder(dividingBy: w + 160) - 80; for q in [(-0.8, 0.0, 0.6), (0.0, -0.3, 0.85), (0.9, 0.0, 0.65)] { ctx.fill(ellipsePath(cx + q.0 * r, h * (0.17 + Double(j) * 0.09) + q.1 * r, q.2 * r, q.2 * r * 0.75), with: .color(.white.opacity(0.92))) } }
-        for j in 0..<Int(w / 150) + 2 { ctx.thing(.pine, Double(j) * 150 + 60, hz + 4, k: r * 0.55, t: T + Double(j), shadow: false) }
+        let T = s.T, r = rad(w, h)
+        Backdrops.plain(ctx, w, h, 0xbfe3f2, floor: 0xb7e2a4, floorY: 0.42)
         // 울타리와 새
         let fy = h * spots[1].1, fx0 = w * 0.56
         for j in 0..<Int((w - fx0) / (r * 1.5)) + 2 { let x = fx0 + Double(j) * r * 1.5; ctx.fill(Path(roundedRect: CGRect(x: x - r * 0.22, y: fy, width: r * 0.44, height: r * 2.2), cornerRadius: r * 0.2), with: .color(Color(hex: 0xfbf6ec))) }
@@ -117,7 +107,6 @@ final class CameraPlay: ToyModel {
         ctx.fill(Path(roundedRect: CGRect(x: tp.x - r * 0.62, y: tp.y - r * 4.4, width: r * 1.24, height: r * 4.5), cornerRadius: r * 0.3), with: .color(Color(hex: 0x9a6a44)))
         ctx.fill(Path(roundedRect: CGRect(x: tp.x - r * 0.62, y: tp.y - r * 4.4, width: r * 0.36, height: r * 4.5), cornerRadius: r * 0.18), with: .color(Color(hex: 0xb58a58)))
         for (x, y, q) in [(0.0, -5.6, 2.3), (-1.6, -4.6, 1.6), (1.7, -4.7, 1.7), (0.3, -4.0, 1.5)] { ctx.fill(ellipsePath(tp.x + x * r + sin(T * 1.1 + x) * 1.5, tp.y + y * r, q * r, q * r * 0.86), with: .color(Color(hex: x == 0 ? 0x6cc27c : 0x5ab56e))) }
-        for (x, y) in [(-0.8, -5.5), (1.2, -5.0), (0.2, -4.4)] { ctx.fill(ellipsePath(tp.x + x * r, tp.y + y * r, r * 0.26, r * 0.26), with: .color(.coral)) }
         // 새: 날아와 앉았다가 날아간다
         if s.acts[1] >= 0 {
             let p = s.acts[1], a = at(1, w, h), perch = CGPoint(x: a.x, y: a.y - r * 0.55)
@@ -138,7 +127,6 @@ final class CameraPlay: ToyModel {
         var bc = ctx; bc.clip(to: Path(CGRect(x: up.x - r * 3, y: up.y - r * 8, width: r * 6, height: r * 8 - r * 0.2)))
         N2.buddy(bc, 1, up.x, up.y + r * 2.6 - bu * r * 2.9, r: r, T: T, mouth: bu > 0.7 ? 0.6 : 0, joy: s.pose[3] < 0.8 ? 1 : 0, wave: bu > 0.6 ? 1 : 0, seed: 3, shadow: false)
         for (x, y, q) in [(-1.5, -0.5, 1.1), (0.0, -0.8, 1.4), (1.5, -0.5, 1.15), (-0.6, -0.2, 1.0), (0.8, -0.2, 1.0)] { ctx.fill(ellipsePath(up.x + x * r, up.y + y * r + (x == 0 ? -bu * 2 : 0), q * r, q * r * 0.8), with: .color(Color(hex: y < -0.6 ? 0x5ab56e : 0x4fa873))) }
-        for (x, y) in [(-1.3, -0.9), (0.4, -1.4), (1.5, -0.7)] { for j in 0..<5 { let a = Double(j) * TAU / 5; ctx.fill(ellipsePath(up.x + x * r + cos(a) * r * 0.16, up.y + y * r + sin(a) * r * 0.16, r * 0.13, r * 0.13), with: .color(Color(hex: 0xf5aab6))) }; ctx.fill(ellipsePath(up.x + x * r, up.y + y * r, r * 0.1, r * 0.1), with: .color(.mustard)) }
         // 방석 위의 고양이: 자다가 하품하며 기지개
         let cp = at(2, w, h), ya = s.acts[2] >= 0 ? sin(s.acts[2] * .pi) : 0
         ctx.fill(ellipsePath(cp.x, cp.y + r * 0.1, r * 2.1, r * 0.6), with: .color(Color(hex: 0xc94f3c))); ctx.fill(ellipsePath(cp.x, cp.y - r * 0.05, r * 2.1, r * 0.6), with: .color(.coral))
@@ -153,8 +141,7 @@ final class CameraPlay: ToyModel {
         let pp = at(0, w, h), fp = s.acts[0]
         ctx.fill(ellipsePath(pp.x, pp.y + 3, r * 3.3, r * 1.15), with: .color(Color(hex: 0x86bf88))); ctx.fill(ellipsePath(pp.x, pp.y, r * 3.1, r * 1.05), with: .color(Color(hex: 0x8ecdea)))
         ctx.fill(ellipsePath(pp.x - r * 0.9, pp.y - r * 0.3 + sin(T * 1.2) * 1.5, r * 1.1, r * 0.16), with: .color(.white.opacity(0.5)))
-        for (x, y, q) in [(-0.2, 0.1, 1.15), (1.9, -0.2, 0.6)] { ctx.fill(ellipsePath(pp.x + x * r, pp.y + y * r, q * r, q * r * 0.36), with: .color(Color(hex: 0x4fa873))) }
-        for a in [-0.7, 0.0, 0.7] { ctx.fill(ellipsePath(pp.x + r * 1.9 + sin(a) * r * 0.2, pp.y - r * 0.4 - cos(a) * r * 0.16, r * 0.14, r * 0.3, a), with: .color(Color(hex: 0xf5aab6))) }
+        ctx.fill(ellipsePath(pp.x - 0.2 * r, pp.y + 0.1 * r, 1.15 * r, 1.15 * r * 0.36), with: .color(Color(hex: 0x4fa873)))   // 개구리가 앉는 연잎
         if fp >= 0 {
             let b = body(0, fp, w, h)
             if fp > 0.85 || fp < 0.12 { for sg in [-1.0, 1.0] { ctx.stroke(ellipsePath(pp.x - r * 0.2, pp.y + r * 0.1, r * (1.3 + sg * 0.3), r * 0.4), with: .color(.white.opacity(0.7)), lineWidth: 2.5) } }
@@ -162,9 +149,6 @@ final class CameraPlay: ToyModel {
             for sg in [-1.0, 1.0] { d.l([(sg * 0.4, -0.5), (sg * 0.9, 0.2 + sin(fp * .pi) * 0.5), (sg * 0.7, 0.7 + sin(fp * .pi) * 0.7)], Color(hex: 0x5aa86a), 0.24) }
             N2.buddy(g, 3, 0, 0, r: r, T: T, mouth: 0.8, joy: 1, wave: 1, squash: -sin(fp * .pi) * 0.5, seed: 0, shadow: false)
         } else { N2.buddy(ctx, 3, pp.x - r * 0.2, pp.y + r * 0.1, r: r, T: T, joy: s.pose[0] < 0.8 ? 1 : 0, squash: sin(T * 2) * 0.08, seed: 0, shadow: false) }
-        for j in 0..<Int(w / 110) + 1 { ctx.thing(.flower, Double(j) * 110 + 40 + Double((j * 37) % 30), h * (0.94 + Double(j % 2) * 0.04), k: r * 0.42, t: T + Double(j), shadow: false) }
-        for j in 0..<2 { let a = T * 0.7 + Double(j) * 3, x = w * (0.45 + Double(j) * 0.2) + cos(a) * r * 2.5, y = h * 0.5 + sin(a * 1.6) * r * 1.2, f = abs(sin(T * 12 + Double(j))) * 0.8 + 0.2
-            for sg in [-1.0, 1.0] { ctx.fill(ellipsePath(x + sg * r * 0.2 * f, y, r * 0.24 * f, r * 0.3, sg * 0.3), with: .color(Color(hex: j == 0 ? 0x9a7fd0 : 0xf5c93a))) }; ctx.fill(Path(roundedRect: CGRect(x: x - 1.5, y: y - r * 0.26, width: 3, height: r * 0.5), cornerRadius: 1.5), with: .color(.ink)) }
     }
 
     private func photoArt(_ ctx: GraphicsContext, _ ph: Photo, _ rc: CGRect, tilt: Double = 0) {

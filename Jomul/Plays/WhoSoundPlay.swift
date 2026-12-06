@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// 누구 소리일까: 목장 마당의 닫힌 헛간이 흔들리며 안에서 울음소리가 난다(문틈으로 눈만 반짝). 아래 나무 그림패 셋 가운데
+/// 누구 소리일까: 빈 바탕의 풀밭에 선 닫힌 헛간이 흔들리며 안에서 울음소리가 난다(문틈으로 눈만 반짝). 아래 나무 그림패 셋 가운데
 /// 맞는 동물을 누르면 문이 활짝 열리고 그 동물이 나와 제 이름을 말한다. 틀린 패는 살짝 흔들리고 소리가 다시 난다(벌 없음).
-/// 헛간을 누르면 소리를 다시 들려주고, 해·건초·해바라기·바람개비 닭도 누르면 저마다 답한다.
+/// 헛간을 누르면 소리를 다시 들려주고, 지붕의 바람개비 닭을 누르면 빙글 돈다.
 final class WhoSoundPlay: ToyModel {
     private static let names: [(ko: String, en: String)] = [("토끼", "rabbit"), ("염소", "goat"), ("말", "horse"), ("돼지", "pig"), ("젖소", "cow"), ("고양이", "cat")]
     private var clock = Clock(), sparks = Sparks(), taps = QcTaps()
@@ -12,12 +12,10 @@ final class WhoSoundPlay: ToyModel {
     private var shake = 9.0, cryIn = 0.9, idle = 0.0, sayIn = -1.0, hop = 9.0
     private var wig = [Double](repeating: 9, count: 4), press = [QcSpring](repeating: QcSpring(1), count: 4)
     private var enter = [QcSpring](repeating: QcSpring(1), count: 4), enterTo = [Double](repeating: 1, count: 4), enterIn = [Double](repeating: 0, count: 4)
-    private var vane = QcSpring(), vaneSpin = 0.0, sunPop = 9.0, hay = 9.0, nod = 9.0
-    private var props = QcProps(), laidFor = CGSize.zero
+    private var vane = QcSpring(), vaneSpin = 0.0
 
     private var big: Bool { Qc.big(W, H) }
     private var wide: Bool { W > H * 1.15 && !big }                                                  // 낮고 넓은 화면(전화 가로)
-    private var u: Double { Qc.unit(W, H) }
     private var nc: Int { big ? 4 : 3 }                                                              // 넓은 화면에서는 그림패가 넷
     private var bk: Double { wide ? min(W * 0.17, H * 0.33) : min(W * 0.27, H * 0.2, 185) }           // 헛간 크기 단위
     private var barn: CGPoint { wide ? CGPoint(x: W * 0.3, y: H * 0.84) : CGPoint(x: W / 2, y: H * (big ? 0.57 : 0.6)) }   // 헛간 발밑
@@ -27,24 +25,6 @@ final class WhoSoundPlay: ToyModel {
         if wide { return CGPoint(x: W * (0.6 + 0.155 * Double(i)), y: H * 0.62) }
         let gap = min(W * 0.31, cs * 1.38)
         return CGPoint(x: W / 2 + (Double(i) - Double(nc - 1) / 2) * gap, y: H * (big ? 0.82 : 0.845))
-    }
-    private var sunAt: CGPoint { CGPoint(x: wide ? W * 0.9 : W * 0.82, y: H * (wide ? 0.2 : 0.17)) }
-    private var hayAt: CGPoint { CGPoint(x: barn.x - bk * (big ? 1.75 : (wide ? 1.5 : 1.32)), y: barn.y + bk * (big ? 0.12 : (wide ? 0.06 : 0.3))) }
-    private var flowerAt: CGPoint { wide ? CGPoint(x: W * 0.485, y: H * 0.97) : CGPoint(x: barn.x + bk * (big ? 1.55 : 1.36), y: barn.y + bk * (big ? 0.14 : 0.32)) }
-    private var fk: Double { big ? bk : bk * (wide ? 0.62 : 0.8) }                                           // 해바라기·건초 크기
-
-    /// 넓은 화면의 마당 식구들: 나무·풍차·연못·양·병아리
-    private func layProps() {
-        props = QcProps(); laidFor = CGSize(width: W, height: H)
-        guard big else { if !wide { props.add(.windmill, W * 0.14, hz + 6, min(38, bk * 0.36)) }; return }
-        let y = hz, k = bk
-        props.add(.windmill, W * 0.84, y + k * 0.12, 62)
-        props.add(.tree, W * 0.1, y + k * 0.5, 104)
-        props.add(.pine, W * 0.93, y + k * 0.62, 70)
-        props.add(.pond, W * 0.86, H * 0.68, 78); props.add(.duck, W * 0.86, H * 0.675, 40, flip: true)
-        props.add(.sheep, W * 0.13, H * 0.7, 52, flip: true)
-        props.add(.chick, W * 0.07, H * 0.9, 36, flip: true); props.add(.chick, W * 0.94, H * 0.88, 32)
-        props.add(.butterfly, W * 0.22, H * 0.5, 22); props.add(.bird, W * 0.3, H * 0.16, 26)
     }
 
     private func newRound() {
@@ -73,10 +53,10 @@ final class WhoSoundPlay: ToyModel {
             if Qc.demo == 1 { found = true; cryIn = -1; doneT = -50; hop = 0; open.x = 1; for i in 0..<4 { enter[i].x = 0; enterIn[i] = 0 } }   // (확인용) 맞힌 모습
             if Qc.demo == 2 { shake = 0.25; cryIn = -1; misses = 2; for i in 0..<4 { enter[i].x = 0; enterIn[i] = 0 } }                       // (확인용) 우는 중 + 힌트
         }
-        if laidFor != size { layProps(); if cards.count != nc { newRound() } }
-        let dt = clock.step(date); sparks.tick(dt); taps.tick(dt); props.tick(dt)
+        if cards.count != nc { newRound() }                              // 화면이 바뀌어 그림패 수가 달라졌다
+        let dt = clock.step(date); sparks.tick(dt); taps.tick(dt)
         if Qc.demo == 2 { shake = 0.25 } else { shake += dt }
-        hop += dt; idle += dt; sunPop += dt; hay += dt; nod += dt
+        hop += dt; idle += dt
         open.step(found ? 1 : 0, dt, k: 120, c: 11)
         vane.step(0, dt, k: 30, c: 2.2); vaneSpin += dt * 0.25
         for i in 0..<4 {
@@ -149,38 +129,6 @@ final class WhoSoundPlay: ToyModel {
         if talk { d.e(0, my + 0.04, 0.12, 0.1 + abs(sin(t * 14)) * 0.07, dark); d.e(0, my + 0.1, 0.07, 0.04, .coral) } else { d.smile(0, my, 0.12) }
     }
 
-    /// 목장 마당(하늘·해·구름·언덕·울타리·길)
-    private func yard(_ ctx: GraphicsContext, _ T: Double) {
-        let b = barn, k = bk, y = hz
-        ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .linearGradient(
-            Gradient(colors: [Color(hex: 0xa9d8ef), Color(hex: 0xe6f4f8)]), startPoint: CGPoint(x: 0, y: -BLEED * 0.3), endPoint: CGPoint(x: 0, y: y)))
-        let s = sunAt, sp = sunPop < 0.5 ? 1 + Qc.wobble(sunPop, dur: 0.5, freq: 22) * 0.12 : 1
-        Qc.sun(ctx, s.x, s.y, u * 0.062 * sp, t: T + (sunPop < 1.2 ? (1.2 - sunPop) * 6 : 0))
-        for i in 0..<(big ? 5 : 3) {
-            let span = W + 360, x = (T * (7 + Double(i) * 4) + Double(i) * span * 0.37).truncatingRemainder(dividingBy: span) - 180
-            Qc.cloud(ctx, x, H * (0.13 + 0.07 * Double(i % 3) + 0.03 * Double(i / 3)) + (wide ? 0 : H * 0.02), u * (0.07 - 0.012 * Double(i % 3)), 0.9)
-        }
-        Qc.hill(ctx, W, H, y: y + 4, amp: u * 0.2, phase: 0.6, Color(hex: 0xbfe6c6), bumps: 1.3)
-        Qc.hill(ctx, W, H, y: y + 4, amp: u * 0.1, phase: 3.4, Color(hex: 0xa3dcb0), bumps: 2.1)
-        ctx.fill(Path(CGRect(x: -BLEED, y: y, width: W + BLEED * 2, height: H - y + BLEED)), with: .linearGradient(
-            Gradient(colors: [Color(hex: 0x9bd6a6), Color(hex: 0x86cc98)]), startPoint: CGPoint(x: 0, y: y), endPoint: CGPoint(x: 0, y: H)))
-        props.draw(ctx, t: T, only: [.windmill])
-        Qc.fence(ctx, -BLEED, W + BLEED, y + k * 0.1, min(k * 0.42, 64))
-        var path = Path()                                                // 문 앞에서 넓어지는 흙길
-        path.move(to: CGPoint(x: b.x - k * 0.5, y: b.y - 2))
-        path.addQuadCurve(to: CGPoint(x: b.x - k * 1.5, y: H + BLEED), control: CGPoint(x: b.x - k * 0.7, y: b.y + (H - b.y) * 0.5))
-        path.addLine(to: CGPoint(x: b.x + k * 1.5, y: H + BLEED))
-        path.addQuadCurve(to: CGPoint(x: b.x + k * 0.5, y: b.y - 2), control: CGPoint(x: b.x + k * 0.7, y: b.y + (H - b.y) * 0.5))
-        ctx.fill(path, with: .color(Color(hex: 0xead9b0, opacity: wide ? 0.55 : 0.8)))
-        for i in 0..<(big ? 22 : 9) {                                     // 풀포기와 들꽃
-            let fx = (Double(i) * 0.618 + 0.07).truncatingRemainder(dividingBy: 1), fy = (Double(i) * 0.37 + 0.2).truncatingRemainder(dividingBy: 1)
-            let x = fx * W, yy = y + k * 0.3 + fy * (H - y - k * 0.2)
-            if abs(x - b.x) < k * 1.25 && yy < b.y + k * 0.2 { continue }
-            if i % 3 == 0 { Qc.flower(ctx, x, yy, u * 0.035, [Color.white, Color(hex: 0xf9d862), Color(hex: 0xf0a9b4)][i / 3 % 3], t: T) }
-            else { Qc.tuft(ctx, x, yy, u * 0.04, Color(hex: 0x6fbf86), t: T) }
-        }
-    }
-
     private func drawBarn(_ ctx: GraphicsContext, _ T: Double) {
         let k = bk, b = barn
         Qc.contact(ctx, b.x, b.y + k * 0.02, k * 1.5, 0.26)
@@ -245,26 +193,9 @@ final class WhoSoundPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        let T = clock.T, k = bk, b = barn
-        yard(ctx, T)
-        props.draw(ctx, t: T, only: [.tree, .pine, .pond, .duck])
-        let hp = hayAt, hw = Qc.wobble(hay, dur: 0.5, freq: 24)             // 건초 더미
-        Qc.contact(ctx, hp.x, hp.y, fk * 0.55)
-        ctx.volume(CGRect(x: hp.x - k * 0.5, y: hp.y - k * 0.7, width: k, height: k * 0.7)) { l in
-            let d = Pen(g: { var q = l; q.translateBy(x: hp.x, y: hp.y); q.scaleBy(x: 1 + hw * 0.08, y: 1 - hw * 0.1); return q }(), k: fk)
-            d.r(-0.46, -0.62, 0.92, 0.62, 0.12, Color(hex: 0xe6c260)); d.r(-0.46, -0.62, 0.92, 0.2, 0.1, Color(hex: 0xf1d48a))
-            for x in [-0.2, 0.2] { d.r(x - 0.035, -0.62, 0.07, 0.62, 0.02, Color(hex: 0xc99a62)) }
-            for y in [-0.4, -0.2] { d.l([(-0.38, y), (-0.27, y + 0.03)], Color(hex: 0xc9a440), 0.03); d.l([(0.0, y + 0.02), (0.12, y)], Color(hex: 0xc9a440), 0.03); d.l([(0.3, y), (0.4, y + 0.03)], Color(hex: 0xc9a440), 0.03) }
-        }
+        let T = clock.T, b = barn
+        Backdrops.plain(ctx, W, H, 0xe6f4f8, floor: 0x9bd6a6, floorY: hz / H)
         drawBarn(ctx, T)
-        let fp = flowerAt, fn = Qc.wobble(nod, dur: 0.8, freq: 14) * 0.3      // 해바라기
-        Qc.contact(ctx, fp.x, fp.y, k * 0.25)
-        let fd = Pen(g: { var q = ctx; q.translateBy(x: fp.x, y: fp.y); return q }(), k: fk).turned(0, 0, sin(T * 1.1) * 0.03 + fn)
-        fd.l([(0, 0), (0.02, -0.95)], Color(hex: 0x4fa873), 0.07)
-        fd.e(-0.18, -0.4, 0.2, 0.08, Color(hex: 0x5fbf7a), 0.5); fd.e(0.2, -0.58, 0.2, 0.08, Color(hex: 0x5fbf7a), -0.5)
-        for i in 0..<12 { let a = Double(i) * TAU / 12 + T * 0.1; fd.e(0.02 + cos(a) * 0.24, -1.05 + sin(a) * 0.24, 0.13, 0.07, Color(hex: 0xf5c93a), a) }
-        fd.e(0.02, -1.05, 0.17, 0.17, Color(hex: 0x8a5c38)); fd.eyes(0.02, -1.08, 0.07, 0.025); fd.smile(0.02, -1.02, 0.05)
-        props.draw(ctx, t: T, except: [.windmill, .tree, .pine, .pond, .duck])
         for i in 0..<cards.count {                                       // 나무 그림패
             let c = card(i), right = cards[i] == answer, e = enter[i].x
             if e > 0.98 { continue }
@@ -316,18 +247,6 @@ final class WhoSoundPlay: ToyModel {
             if found { hop = 0; shake = 0; if answer == 5 { S.mew() } else { S.animal(answer) }; Haptic.buzz(5) } else if swapIn < 0 { cry() } else { S.knock(.wood, 0.4) }
             return
         }
-        if hypot(p.x - sunAt.x, p.y - sunAt.y) < max(44, u * 0.11) { sunPop = 0; S.glass(PENTA[7], 0.5); S.glass(PENTA[9], 0.3); Haptic.buzz(5); sparks.burst(sunAt.x, sunAt.y, n: 8, speed: 150, colors: [.mustard, .white]); return }
-        if abs(p.x - hayAt.x) < max(40, k * 0.6), abs(p.y - (hayAt.y - k * 0.3)) < max(40, k * 0.5) {
-            hay = 0; S.squish(0.7); S.boing(PENTA[1], 0.35); Haptic.buzz(5)
-            for j in 0..<5 { sparks.add(4, p.x, hayAt.y - k * 0.5, vx: Double(j - 2) * 60, vy: -200, life: 0.9, c: Color(hex: 0xf1d48a), size: 0.7) }
-            return
-        }
-        if abs(p.x - flowerAt.x) < max(36, k * 0.4), p.y < flowerAt.y + 20, p.y > flowerAt.y - k * 1.4 {
-            nod = 0; S.pop(); S.glass(PENTA[5], 0.35); Haptic.buzz(4)
-            for j in 0..<4 { sparks.add(4, flowerAt.x, flowerAt.y - k, vx: Double(j - 2) * 50 + 25, vy: -120, life: 0.9, c: .mustard, size: 0.6) }
-            return
-        }
-        if props.tap(p, &sparks) { return }
         taps.add(p, p.y < hz ? .white : Color(hex: 0xfff3a0))
         S.tick(Int.random(in: 0...4)); Haptic.buzz(3)
         if p.y > hz { for j in 0..<3 { sparks.add(4, p.x, p.y, vx: Double(j - 1) * 70, vy: -150, life: 0.6, c: Color(hex: 0x6fbf86), size: 0.6) } }

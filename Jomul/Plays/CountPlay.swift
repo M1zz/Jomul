@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// 하나 둘 셋: 과수원의 큰 나무에 열매가 N개 열려 있다(1→5로 늘고, 그 뒤로는 아무 수나. 넓은 화면에서는 일곱까지).
+/// 하나 둘 셋: 큰 나무에 열매가 N개 열려 있다(1→5로 늘고, 그 뒤로는 아무 수나. 넓은 화면에서는 일곱까지).
 /// 열매를 누르면 꼭지가 똑 떨어져 바구니로 톡 들어가며 나무 팻말에 큰 숫자가 나타나고 "하나, 둘…" 하고 세어 준다(소리도 한 음씩 올라간다).
-/// 팻말 아래 빈 칸이 딴 만큼 채워진다. 다 따면 "모두 셋!" 하고 다람쥐와 병아리가 폴짝폴짝 좋아한다. 그리고 새 열매가 열린다.
+/// 팻말 아래 빈 칸이 딴 만큼 채워진다. 다 따면 "모두 셋!" 하고 알려 준다. 그리고 새 열매가 열린다.
 final class CountPlay: ToyModel {
     private struct Apple { var slot: Int; var state = 0; var t = 0.0; var seat = 0; var grow = QcSpring(); var delay = 0.0; var spin = 0.0 }   // state: 0 나무, 1 떨어지는 중, 2 바구니
     private static let words: [(ko: String, en: String)] = [("하나", "one"), ("둘", "two"), ("셋", "three"), ("넷", "four"), ("다섯", "five"), ("여섯", "six"), ("일곱", "seven")]
@@ -10,12 +10,11 @@ final class CountPlay: ToyModel {
     private static let fruit: [UInt32] = [0xe8604a, 0xf5c93a, 0x9ccf5a, 0xf28a3a]
     private static let leaves: [UInt32] = [0x5fbf7a, 0x4fb8a0, 0x7fc66a]
 
-    private var clock = Clock(), sparks = Sparks(), taps = QcTaps(), props = QcProps(), laidFor = CGSize.zero
+    private var clock = Clock(), sparks = Sparks(), taps = QcTaps()
     private var W = 0.0, H = 0.0
     private var u: Double { Qc.unit(W, H) }
     private var n = 1, apples: [Apple] = [], picked = 0, round = 0, look = 0
-    private var numPop = QcSpring(1), sway = QcSpring(), catchS = QcSpring(1), signW = 9.0, endIn = -1.0, doneT = -1.0, leaving = -1.0, sunPop = 9.0
-    private var hop = [9.0, 9.0], lastPick = CGPoint.zero
+    private var numPop = QcSpring(1), sway = QcSpring(), catchS = QcSpring(1), signW = 9.0, endIn = -1.0, doneT = -1.0, leaving = -1.0
 
     private var big: Bool { Qc.big(W, H) }
     private var wide: Bool { W > H * 1.15 && !big }
@@ -29,11 +28,6 @@ final class CountPlay: ToyModel {
     private var signFoot: CGPoint { wide ? CGPoint(x: W * 0.84, y: H * 0.94) : CGPoint(x: crown.x + min(W * 0.27, 240), y: H * (big ? 0.86 : 0.93)) }
     private var board: CGPoint { CGPoint(x: signFoot.x, y: signFoot.y - sb * (wide ? 1.05 : 1.2)) }
     private var ar: Double { clamp(R * 0.21, 32, 44) }
-    private var fk: Double { clamp(u * 0.09, 32, 50) }
-    private func friend(_ i: Int) -> CGPoint {
-        if i == 1 { return CGPoint(x: board.x + sb * 0.22, y: board.y - sb * 0.5) }                             // 병아리는 팻말 위에
-        return wide ? CGPoint(x: W * 0.41, y: H * 0.93) : CGPoint(x: basket.x - bw * 0.72, y: gy + (basket.y - bw * 0.8 - gy) * 0.5)
-    }
     private func onTree(_ a: Apple) -> CGPoint {
         let s = Self.spots[a.slot]
         return CGPoint(x: crown.x + s.0 * R * 0.82, y: crown.y + s.1 * R * 0.8 + ar * 0.3)
@@ -56,16 +50,6 @@ final class CountPlay: ToyModel {
         }
     }
 
-    private func layProps() {
-        props = QcProps(); laidFor = CGSize(width: W, height: H)
-        guard big else { return }
-        props.add(.tree, W * 0.08, gy + 26, 86); props.add(.tree, W * 0.93, gy + 14, 74); props.add(.pine, W * 0.82, gy + 4, 56)
-        props.add(.hive, W * 0.2, gy + 50, 44); props.add(.bee, W * 0.26, gy - 60, 20)
-        props.add(.sheep, W * 0.88, H * 0.72, 50)
-        props.add(.mushroom, W * 0.07, H * 0.8, 34); props.add(.mushroom, W * 0.13, H * 0.84, 24)
-        props.add(.snail, W * 0.9, H * 0.92, 30); props.add(.butterfly, W * 0.74, H * 0.5, 22); props.add(.bird, W * 0.16, H * 0.2, 26, flip: true)
-    }
-
     private func newRound() {
         var next = round < 5 ? round + 1 : Int.random(in: 1...maxN)
         if round >= 5, next == n { next = next % maxN + 1 }
@@ -78,7 +62,6 @@ final class CountPlay: ToyModel {
     func tick(_ date: Date, _ size: CGSize) {
         let first = W == 0
         W = Double(size.width); H = Double(size.height)
-        if laidFor != size { layProps() }
         if first {
             if Qc.demo > 0 { round = 2 }
             newRound()
@@ -90,10 +73,9 @@ final class CountPlay: ToyModel {
                 if Qc.demo == 2 { doneT = -99 } else { apples[2].state = 1; apples[2].seat = 2; apples[2].t = 0.55; picked = 3 }
             }
         }
-        let dt = clock.step(date); sparks.tick(dt); taps.tick(dt); props.tick(dt)
-        signW += dt; sunPop += dt
+        let dt = clock.step(date); sparks.tick(dt); taps.tick(dt)
+        signW += dt
         numPop.step(1, dt, k: 260, c: 12); sway.step(0, dt, k: 60, c: 5); catchS.step(1, dt, k: 300, c: 10)
-        for i in 0..<2 { hop[i] += dt; if doneT >= 0 || doneT < -50, hop[i] > 0.55 + Double(i) * 0.13 { hop[i] = 0 } }
         for i in apples.indices {
             if apples[i].delay > 0 { apples[i].delay -= dt; if apples[i].delay <= 0 { S.pop() } } else { apples[i].grow.step(1, dt, k: 240, c: 11) }
             if apples[i].state == 2 { apples[i].t += dt }
@@ -114,40 +96,6 @@ final class CountPlay: ToyModel {
         }
         if doneT >= 0 { doneT += dt; if doneT > 2.9 { doneT = -1; leaving = 0; S.boing(PENTA[2], 0.4) } }
         if leaving >= 0 { leaving += dt / 0.6; if leaving > 1.5 { round += 1; newRound() } }                     // 바구니를 비우고 새 열매
-    }
-
-    private func orchard(_ ctx: GraphicsContext, _ T: Double) {
-        let y = gy - (wide ? H * 0.16 : R * 0.42)                         // 땅이 시작되는 높이(나무는 그 앞에 선다)
-        ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .linearGradient(
-            Gradient(colors: [Color(hex: 0xbfe3f2), Color(hex: 0xf3f8ee)]), startPoint: CGPoint(x: 0, y: -BLEED * 0.3), endPoint: CGPoint(x: 0, y: y)))
-        let sp = wide ? CGPoint(x: W * 0.62, y: H * 0.2) : CGPoint(x: W * 0.86, y: H * (big ? 0.13 : 0.14))
-        Qc.sun(ctx, sp.x, sp.y, u * 0.055 * (1 + Qc.wobble(sunPop, dur: 0.5, freq: 22) * 0.12), t: T + (sunPop < 1.2 ? (1.2 - sunPop) * 6 : 0))
-        for i in 0..<(big ? 5 : 3) {
-            let span = W + 360, x = (T * (6 + Double(i) * 3) + Double(i) * span * 0.41).truncatingRemainder(dividingBy: span) - 180
-            Qc.cloud(ctx, x, H * (0.12 + 0.075 * Double(i % 3) + 0.03 * Double(i / 3)), u * (0.065 - 0.012 * Double(i % 3)), 0.85)
-        }
-        Qc.hill(ctx, W, H, y: y + 4, amp: u * 0.16, phase: 2.2, Color(hex: 0xc6e9c4), bumps: 1.2)
-        Qc.hill(ctx, W, H, y: y + 4, amp: u * 0.08, phase: 5.0, Color(hex: 0xaee0b2), bumps: 2.3)
-        for i in 0..<(big ? 9 : 5) {                                     // 멀리 줄지어 선 과일나무
-            let x = W * (0.04 + Double(i) * (big ? 0.118 : 0.23)), s = u * 0.035
-            if abs(x - crown.x) < R * 0.5 { continue }
-            ctx.fill(Qc.rrect(x - s * 0.12, y - s * 0.9, s * 0.24, s, 2), with: .color(Color(hex: 0x9a7a5a)))
-            ctx.fill(ellipsePath(x, y - s * 1.5, s * 0.9, s * 0.85), with: .color(Color(hex: 0x8fd0a0)))
-            for q in [(-0.3, -1.6), (0.35, -1.35), (0.0, -1.1)] { ctx.fill(ellipsePath(x + q.0 * s, y + q.1 * s, s * 0.14, s * 0.14), with: .color(Color(hex: Self.fruit[look % 4], opacity: 0.8))) }
-        }
-        ctx.fill(Path(CGRect(x: -BLEED, y: y, width: W + BLEED * 2, height: H - y + BLEED)), with: .linearGradient(
-            Gradient(colors: [Color(hex: 0xa5dcab), Color(hex: 0x8dd09a)]), startPoint: CGPoint(x: 0, y: y), endPoint: CGPoint(x: 0, y: H)))
-        for j in 0..<4 {                                                 // 잔디 깎은 결
-            let yy = y + (H - y) * (0.12 + Double(j) * 0.25)
-            ctx.fill(ellipsePath(W / 2, yy + (H - y) * 0.2, W * 0.9 + BLEED, (H - y) * 0.11), with: .color(.white.opacity(0.07)))
-        }
-        for i in 0..<(big ? 26 : 12) {                                   // 풀포기와 들꽃
-            let fx = (Double(i) * 0.618 + 0.11).truncatingRemainder(dividingBy: 1), fy = (Double(i) * 0.39 + 0.13).truncatingRemainder(dividingBy: 1)
-            let x = fx * W, yy = y + 26 + fy * (H - y - 20)
-            if abs(x - basket.x) < bw * 1.25 && abs(yy - basket.y + bw * 0.3) < bw * 0.8 { continue }
-            if i % 3 == 1 { Qc.flower(ctx, x, yy, u * 0.034, [Color.white, Color(hex: 0xf9d862), Color(hex: 0xf0a9b4)][i % 5 % 3], t: T) }
-            else { Qc.tuft(ctx, x, yy, u * 0.036, Color(hex: 0x6fc088), t: T) }
-        }
     }
 
     private func drawTree(_ ctx: GraphicsContext, _ T: Double) {
@@ -220,20 +168,11 @@ final class CountPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, b = basket, w = bw, fc = Self.fruit[look % 4]
-        orchard(ctx, T)
-        props.draw(ctx, t: T, only: [.tree, .pine, .hive, .bee, .bird])
+        Backdrops.plain(ctx, W, H, 0xbfe3f2, floor: 0xa5dcab, floorY: (gy - (wide ? H * 0.16 : R * 0.42)) / H)   // 하늘 한 색, 나무와 바구니가 서는 땅 한 색
         drawTree(ctx, T)
-        props.draw(ctx, t: T, except: [.tree, .pine, .hive, .bee, .bird])
         taps.draw(ctx)
         drawSign(ctx, T, fc)
         let done = doneT >= 0 || doneT < -50
-        for i in 0..<2 {                                                 // 구경하는 친구들
-            let f = friend(i), a = hop[i] < 0.45 ? hop[i] / 0.45 : 0, up = sin(a * .pi) * fk * (done ? 0.9 : 0.6)
-            let sq = a > 0 ? 1 + sin(a * .pi * 2) * 0.08 : 1 + sin(T * 2 + Double(i)) * 0.015
-            let face = i == 0 ? lastPick.x > f.x || picked == 0 : board.x > crown.x
-            if i == 0 { Qc.contact(ctx, f.x, f.y + 2, fk * (0.9 - up / fk * 0.3), 0.2) }
-            ctx.thing(i == 0 ? .squirrel : .chick, f.x, f.y - up, k: fk * (i == 0 ? 1 : 0.92), t: T, a: a, flip: i == 0 ? face : !face, sx: 2 - sq, sy: sq, shadow: false)
-        }
         Qc.contact(ctx, b.x, b.y, w * 1.25, 0.26)
         let cs = catchS.x                                                // 바구니 뒤판 → 열매 → 앞판
         ctx.fill(ellipsePath(b.x, b.y - w * 0.72, w * 1.06 * cs, w * 0.22), with: .color(Color(hex: 0x8a6238)))
@@ -276,15 +215,10 @@ final class CountPlay: ToyModel {
         let near = ready.min { hypot(pos(apples[$0]).x - p.x, pos(apples[$0]).y - p.y) < hypot(pos(apples[$1]).x - p.x, pos(apples[$1]).y - p.y) }
         if let i = near, hypot(pos(apples[i]).x - p.x, pos(apples[i]).y - p.y) < max(46, ar * 1.5) {
             apples[i].state = 1; apples[i].t = 0; apples[i].seat = picked; picked += 1; numPop = QcSpring(0.3); numPop.kick(6); sway.kick(p.x < crown.x ? 0.5 : -0.5)
-            lastPick = p
             S.pop(); S.pluck(PENTA[min(9, picked + 1)], 0.8); Haptic.buzz(7)   // 한 음씩 올라간다
             let w = Self.words[picked - 1]; Say.it(ko: w.ko, en: w.en)
-            hop = [0, -0.12]
             for j in 0..<4 { sparks.add(4, p.x, p.y, vx: Double(j - 2) * 70 + 35, vy: -130, life: 0.9, c: Color(hex: Self.leaves[look % 3]), size: 0.8) }
             return
-        }
-        for i in 0..<2 where hypot(friend(i).x - p.x, friend(i).y - fk * 0.8 - p.y) < max(46, fk * 1.2) {
-            hop[i] = 0; S.pop(); S.boing(PENTA[5 + i * 2], 0.4); sparks.hearts(friend(i).x, friend(i).y - fk * 2, n: 1); Haptic.buzz(4); return
         }
         if abs(p.x - board.x) < sb * 0.6, p.y > board.y - sb * 0.6, p.y < signFoot.y {    // 팻말: 지금 몇 개인지 다시 말해 준다
             signW = 0; S.wood(PENTA[3], 0.6); Haptic.buzz(5)
@@ -302,9 +236,6 @@ final class CountPlay: ToyModel {
             return
         }
         if abs(p.x - crown.x) < R * 0.22, p.y > crown.y, p.y < gy { sway.kick(0.4); S.knock(.wood, 0.6); Haptic.buzz(5); return }   // 줄기: 통
-        let sp = wide ? CGPoint(x: W * 0.62, y: H * 0.2) : CGPoint(x: W * 0.86, y: H * (big ? 0.13 : 0.14))
-        if hypot(p.x - sp.x, p.y - sp.y) < max(44, u * 0.1) { sunPop = 0; S.glass(PENTA[7], 0.5); S.glass(PENTA[9], 0.3); Haptic.buzz(5); sparks.burst(sp.x, sp.y, n: 8, speed: 150, colors: [.mustard, .white]); return }
-        if props.tap(p, &sparks) { return }
         taps.add(p, .white); S.tick(Int.random(in: 0...4)); Haptic.buzz(3)
         if p.y > gy - R * 0.4 { for j in 0..<3 { sparks.add(4, p.x, p.y, vx: Double(j - 1) * 70, vy: -150, life: 0.6, c: Color(hex: 0x6fc088), size: 0.6) } } else { sparks.add(0, p.x, p.y, vy: -90, life: 0.6, c: .white) }
     }

@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// 갈림길 기차 — 풀밭 깔개 위 나무 기찻길을 장난감 기차가 혼자 돈다. 갈림길마다 큼직한 손잡이가 있어, 톡 치면 선로가 딸깍 넘어가고
+/// 갈림길 기차 — 풀빛 판 위 나무 기찻길을 장난감 기차가 혼자 돈다. 갈림길마다 큼직한 손잡이가 있어, 톡 치면 선로가 딸깍 넘어가고
 /// 기차는 그 길로 간다: 강 위 다리(물고기가 뛴다), 언덕 굴(쏙 들어갔다 까꿍), 역(손님이 폴짝 타고 내린다), 목장(양들이 반긴다).
 /// 어느 길이든 큰 고리로 다시 돌아오니 막다른 길도 틀린 길도 없다. 네 곳을 다 들르면 잔치가 열리고 칸이 하나 는다.
 final class JunctionPlay: ToyModel {
     private struct Hop { var kind: K; var w: Int, j: Int; var board: Bool; var t: Double }   // 승강장 j ↔ w째 칸
     private static let paints: [[UInt32]] = [[0xe8604a, 0xf5c93a, 0x4fb8a0, 0x9a7fd0], [0x4fa3dc, 0xef9fb8, 0xf5c93a, 0x4fb8a0], [0x4fb8a0, 0xf28a3a, 0x4fa3dc, 0xe8604a]]
-    private var clock = Clock(), sparks = Sparks(), pal = QeFriend(.bear, hat: 4, tint: .sky)
+    private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0, laid = CGSize.zero
     private var routes: [[CGPoint]] = [], lens: [Double] = []      // 0 위·오른쪽 바깥(다리), 1 안(굴), 2 아래·왼쪽 바깥(역), 3 안(목장)
     private var marks = [0.0, 0.0, 0.0, 0.0, 0.0]                  // 다리, 굴 들머리, 굴 날머리, 역, 목장
@@ -27,7 +27,6 @@ final class JunctionPlay: ToyModel {
     private func P(_ l: Double, _ s: Double) -> CGPoint { wide ? CGPoint(x: cx + l * hl, y: cy - s * hw) : CGPoint(x: cx + s * hw, y: cy - l * hl) }
     private func leverAt(_ i: Int) -> CGPoint { P((i == 0 ? -1 : 1) * (1 - hw * 0.38 / hl), 0) }
     private func slotAt(_ j: Int) -> CGPoint { let p = P((Double(j) - 1) * (wide ? 0.17 : 0.16), -0.69); return CGPoint(x: p.x, y: p.y + tw * (wide ? 0.2 : 0.45)) }
-    private var mat: CGRect { let m = pad ? tw * 0.5 + 64 : 400.0, a = wide ? hl : hw, b = wide ? hw : hl; return CGRect(x: cx - a - m, y: cy - b - m, width: (a + m) * 2, height: (b + m) * 2) }
     private var mound: (x: Double, top: Double, base: Double, rx: Double) {
         let a = P(0.06, 0.38), b = P(0.44, 0.38)
         let x0 = Double(min(a.x, b.x)), x1 = Double(max(a.x, b.x)), y0 = Double(min(a.y, b.y)), y1 = Double(max(a.y, b.y))
@@ -114,7 +113,7 @@ final class JunctionPlay: ToyModel {
             if Qe.demo == 2 { hist = [3, 1, 2]; dist = marks[4] - 1; speed = 60 }                                   // (확인용) 목장을 지나는 중
             if Qe.demo == 3 { hist = [1, 2, 0]; dist = marks[2] - 2; speed = 60; seen = [0, 2, 3] }                      // (확인용) 굴에서 나와 잔치
         }
-        let dt = clock.step(date); sparks.tick(dt); pal.tick(dt)
+        let dt = clock.step(date); sparks.tick(dt)
         for i in 0..<2 { lever[i].step(sw[i] ? 1 : -1, dt, k: 260, c: 14); leverAge[i] += dt }
         farmT += dt; fishT += dt; clatter += dt; hillT += dt; pondT += dt; toot += dt; idle += dt; boost = max(0, boost - dt); halt = max(0, halt - dt)
         if Qe.demo == 1, stops > 0 { halt = 1; for i in hops.indices { hops[i].t = min(hops[i].t, 0.3) } }
@@ -153,34 +152,18 @@ final class JunctionPlay: ToyModel {
         }
         hops.removeAll { $0.t >= 0.55 }
         // 네 곳을 다 들렀다
-        if seen.count == 4, winT < 0, halt == 0 { winT = 0; seen.removeAll(); pal.cheer(); let e = car(0); Cheer.win(&sparks, Double(e.p.x), Double(e.p.y) - tw); farmT = 0; fishT = 0; hillT = 0 }
+        if seen.count == 4, winT < 0, halt == 0 { winT = 0; seen.removeAll(); let e = car(0); Cheer.win(&sparks, Double(e.p.x), Double(e.p.y) - tw); farmT = 0; fishT = 0; hillT = 0 }
         if winT >= 0 {
             winT += dt
             if winT > 2.6 { winT = -1; round += 1; if riders.count < 3 { riders.append(nil) } }
         }
-        let e = car(0); pal.watch(Double(e.p.x), Double(e.p.y), from: palAt.x, palAt.y, k: palK)
     }
 
     // MARK: 그리기
 
-    private var palK: Double { 40 }
-    private var palAt: (x: Double, y: Double) { (Double(mat.minX) + 80, Double(mat.maxY) + (H - Double(mat.maxY)) * 0.5 + palK * 1.3) }
-
     private func drawGround(_ ctx: GraphicsContext) {
-        let T = clock.T, m = mat
-        Qe.room(ctx, W, H, floorY: -BLEED - 40, wall: 0xe6cfa6, floor: 0xe9d6b2, plank: 86)
-        if pad {                                                        // 놀이방 마루에 흩어진 장난감들
-            Qb.rug(ctx, Double(m.maxX) - 60, Double(m.maxY) + 62, 150, 54, 0xf6c7b0)
-            Qb.knick(ctx, 2, Double(m.maxX) - 130, Double(m.maxY) + 84, k: 62); Qb.knick(ctx, 3, Double(m.maxX) - 10, Double(m.maxY) + 96, k: 54)
-            Qb.knick(ctx, 0, Double(m.minX) + 40, max(96, Double(m.minY) - 22), k: 78); Qb.knick(ctx, 1, Double(m.maxX) - 70, max(96, Double(m.minY) - 22), k: 60)
-            Qe.plant(ctx, Double(m.minX) - 70, Double(m.midY) - 120, 34, t: T, pot: .sky)
-            Qb.knick(ctx, 4, Double(m.maxX) + 74, Double(m.midY) + 150, k: 60, T: T)
-            ctx.fill(Path(roundedRect: m.offsetBy(dx: 0, dy: 7), cornerRadius: 46), with: .color(.black.opacity(0.12)))
-        }
-        var g = ctx
-        g.clip(to: Path(roundedRect: m, cornerRadius: 46))
-        Qg.meadow(g, W, H, top: -BLEED, t: T, c0: 0xbfe8b8, c1: 0x9bd9a4, tufts: pad ? 26 : 16)
-        if pad { Qg.beads(ctx, [CGPoint(x: m.minX + 30, y: m.minY + 18), CGPoint(x: m.maxX - 30, y: m.minY + 18)], gap: 22, r: 3.5, .white.opacity(0.7)); Qg.beads(ctx, [CGPoint(x: m.minX + 30, y: m.maxY - 18), CGPoint(x: m.maxX - 30, y: m.maxY - 18)], gap: 22, r: 3.5, .white.opacity(0.7)) }
+        let T = clock.T, g = ctx
+        Backdrops.plain(ctx, W, H, 0xbfe8b8)
         // 강과 연못
         let pond = P(-0.25, 0.69), out = P(-0.25, 1.9), blue = Color(hex: 0x8ecbe8)
         var river = Path(); river.move(to: pond); river.addLine(to: out)
@@ -240,36 +223,20 @@ final class JunctionPlay: ToyModel {
     }
 
     private func drawScenery(_ ctx: GraphicsContext) {
-        let T = clock.T, k = tw * 0.52
-        // 나무들
-        for (l, s, pine) in [(0.3, -0.16, false), (0.62, 0.69, true), (0.72, -0.69, false), (-0.72, 0.69, false), (-0.62, -0.69, true), (0.5, -0.1, true)] {
-            let p = P(l, s)
-            if pine { Qe.pine(ctx, Double(p.x), Double(p.y) + k, k * 1.1, t: T) } else { Qe.tree(ctx, Double(p.x), Double(p.y) + k, k, t: T) }
-        }
-        // 연못의 오리와 뛰는 물고기
+        let T = clock.T
+        // 기차가 다리를 건너면 연못에서 뛰는 물고기
         let pond = P(-0.25, 0.69)
-        ctx.thing(.duck, Double(pond.x) - tw * 0.3, Double(pond.y) + tw * 0.3 + sin(T * 2) * 1.5, k: tw * 0.4, t: T, flip: true, shadow: false)
         if fishT < 0.9 {
             let f = fishT / 0.9
             var g = ctx; g.translateBy(x: Double(pond.x) + tw * (0.9 - f * 1.2), y: Double(pond.y) - sin(f * .pi) * tw * 1.5); g.rotate(by: .radians((f - 0.5) * -2.2))
             g.thing(.fish, 0, tw * 0.25, k: tw * 0.5, t: T, shadow: false)
         }
-        // 목장: 헛간, 울타리, 양 두 마리와 병아리
-        let barn = P(-0.3, 0.1), hop = { (i: Int) in self.farmT < 1.6 ? abs(sin(max(0, self.farmT - Double(i) * 0.12) * 9)) * exp(-self.farmT * 1.6) * self.tw * 0.7 : 0 }
-        Qg.cottage(ctx, Double(barn.x), Double(barn.y) + tw * 0.9, tw * 1.5, wall: 0xe8604a, roof: 0x8d5a4a, t: T, smoke: false)
-        let bd = ctx.pen(Double(barn.x), Double(barn.y) + tw * 0.9, k: tw * 1.5)
-        bd.r(-0.2, -0.5, 0.4, 0.5, 0.04, Color(hex: 0xfbf6ea)); bd.l([(-0.14, -0.44), (0.14, -0.06)], .coral, 0.05); bd.l([(0.14, -0.44), (-0.14, -0.06)], .coral, 0.05)
-        let f0 = P(-0.52, -0.22), f1 = P(-0.02, -0.22)
-        if wide { Qe.fence(ctx, Double(f0.x), Double(f1.x), Double(f0.y) + tw * 0.2, tw * 0.5) }
-        let s0 = P(-0.12, -0.08), s1 = P(-0.46, -0.06), ch = P(-0.02, 0.12)
+        // 목장: 기차를 반기는 양 두 마리
+        let hop = { (i: Int) in self.farmT < 1.6 ? abs(sin(max(0, self.farmT - Double(i) * 0.12) * 9)) * exp(-self.farmT * 1.6) * self.tw * 0.7 : 0 }
+        let s0 = P(-0.12, -0.08), s1 = P(-0.46, -0.06)
         ctx.thing(.sheep, Double(s0.x), Double(s0.y) + tw * 0.5 - hop(0), k: tw * 0.52, t: T, a: farmT < 1 ? farmT : 0)
         ctx.thing(.sheep, Double(s1.x), Double(s1.y) + tw * 0.75 - hop(1), k: tw * 0.44, t: T, a: farmT < 1 ? farmT : 0, flip: true)
-        ctx.thing(.chick, Double(ch.x), Double(ch.y) + tw * 1.1 - hop(2), k: tw * 0.3, t: T, a: farmT < 1 ? farmT : 0)
-        // 역: 작은 역사와 기다리는 손님
-        let st = P(wide ? 0.42 : 0.4, -0.69)
-        Qg.cottage(ctx, Double(st.x), Double(st.y) + tw * 0.7, tw * 1.35, wall: 0xfbe9c0, roof: 0x4fa3dc, t: T, smoke: false)
-        let sd = ctx.pen(Double(st.x), Double(st.y) + tw * 0.7, k: tw * 1.35)
-        sd.r(-0.16, -0.46, 0.32, 0.46, 0.1, Color(hex: 0x8a6238)); sd.e(0, -1.02, 0.1, 0.1, Color(hex: 0xfbf6ea)); sd.l([(0, -1.02), (0.05, -1.07)], .ink, 0.025)
+        // 역: 승강장에서 기다리는 손님
         for j in 0..<3 { if let kd = slots[j] { let p = slotAt(j); ctx.thing(kd, Double(p.x), Double(p.y) - abs(sin(T * 2.2 + Double(j) * 1.3)) * (halt > 0 ? 5 : 1.5), k: tw * 0.5, t: T, flip: !wide) } }
     }
 
@@ -340,9 +307,6 @@ final class JunctionPlay: ToyModel {
                 d.dome(0, 0.1, 0.78, 1.42, Color(hex: 0xc9b8a0)); d.dome(0, 0.1, 0.62, 1.22, dark)
             }
         }
-        for (dx, dy, c) in [(-0.5, 0.42, Color.white), (0.45, 0.3, Color(hex: 0xfbe07a)), (0.1, 0.16, Color(hex: 0xf7b9c8))] {
-            Qe.flower(ctx, m.x + dx * m.rx, top + (m.base - top) * (dy + 0.2), tw * 0.2, c: c, t: T, a: hillT < 1 ? hillT : 0)
-        }
         if hid { for i in 0..<2 { let q = (T * 0.9 + Double(i) * 0.5).truncatingRemainder(dividingBy: 1); ctx.fill(ellipsePath(m.x + sin(q * 6) * 5, top - q * tw * 1.3, 5 + q * 8, 5 + q * 8), with: .color(.white.opacity(0.6 * (1 - q)))) } }   // 굴 속 기차의 김이 언덕 위로
     }
 
@@ -368,7 +332,6 @@ final class JunctionPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, !routes.isEmpty else { return }
         drawGround(ctx); drawTrack(ctx); drawScenery(ctx); drawTrain(ctx); drawHill(ctx); drawLevers(ctx)
-        if pad { pal.draw(ctx, palAt.x, palAt.y, k: palK, armL: winT >= 0 ? 2.6 : 0.42, armR: winT >= 0 || toot < 0.6 ? 2.6 : 0.42) }
         sparks.draw(ctx)
     }
 

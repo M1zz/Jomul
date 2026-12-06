@@ -8,7 +8,7 @@ final class SalonPlay: ToyModel {
     private struct Piece { var x: Double, y: Double, dx: Double, dy: Double, vx: Double, vy: Double; var c: Color; var rot = 0.0, t = 0.0 }
     private struct Bow { var x: Double, y: Double; var c: Color; var t = 0.0 }      // 머리 가운데 기준, R 단위
 
-    private var clock = Clock(), sparks = Sparks(), pal = QeFriend(.cat, tint: .plum, scarf: true), gaze = QbGaze()
+    private var clock = Clock(), sparks = Sparks(), gaze = QbGaze()
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
     private var strands: [Strand] = [], pieces: [Piece] = [], bows: [Bow] = []
@@ -98,9 +98,9 @@ final class SalonPlay: ToyModel {
             }
             if Qe.demo == 2 { for i in strands.indices { strands[i].len *= i % 2 == 0 ? 0.5 : 0.8; strands[i].c = dyes[i / 6 % dyes.count] }; bows = [Bow(x: 0.55, y: -0.85, c: .coral, t: 1)]; mirrorT = 0 }
         }
-        let dt = clock.step(date); sparks.tick(dt); pal.tick(dt); gaze.tick(dt)
+        let dt = clock.step(date); sparks.tick(dt); gaze.tick(dt)
         snip += dt; pick += dt; poke += dt; giggle += dt
-        if let f = fingers.values.first { gaze.at(f, from: CGPoint(x: cx, y: cy), reach: R * 3); pal.watch(f.x, f.y, from: palAt.x, palAt.y, k: palK) }
+        if let f = fingers.values.first { gaze.at(f, from: CGPoint(x: cx, y: cy), reach: R * 3) }
         let blow = tool == 2 ? fingers.values.first : nil
         if blow != nil { humT += dt; giggle = min(giggle, 0.2); if humT > 0.11 { humT = 0; S.squish(0.2 + Double.random(in: 0...0.05)) } }
         for i in strands.indices {
@@ -125,9 +125,6 @@ final class SalonPlay: ToyModel {
     }
 
     // MARK: 그리기
-
-    private var palK: Double { clamp(u * 0.075, 30, 50) }
-    private var palAt: (x: Double, y: Double) { side ? (W * 0.61, floorY + palK * 0.3) : (pad ? (W * 0.15, floorY + palK * 1.8) : (W * 0.1, floorY + palK * 1.1)) }
 
     private func drawBow(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ s: Double, _ c: Color) {
         let d = ctx.pen(x, y, k: s)
@@ -169,42 +166,8 @@ final class SalonPlay: ToyModel {
         }
     }
 
-    /// 이발소 표시등: 비스듬한 줄무늬가 돌아 올라간다
-    private func drawPole(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ w: Double, _ h: Double) {
-        let r = CGRect(x: x - w / 2, y: y, width: w, height: h), body = Path(roundedRect: r, cornerRadius: w * 0.2)
-        ctx.volume(r.insetBy(dx: -w * 0.3, dy: -w * 0.5)) { l in
-            l.fill(body, with: .color(Color(hex: 0xfdfdfb)))
-            var c = l; c.clip(to: body)
-            let step = w * 1.1, off = (clock.T * 14).truncatingRemainder(dividingBy: step * 2)
-            for j in -2..<Int(h / step) + 3 {
-                let yy = y + Double(j) * step - off
-                var p = Path(); p.move(to: CGPoint(x: x - w / 2, y: yy + w * 0.9)); p.addLine(to: CGPoint(x: x + w / 2, y: yy)); p.addLine(to: CGPoint(x: x + w / 2, y: yy + step * 0.5)); p.addLine(to: CGPoint(x: x - w / 2, y: yy + w * 0.9 + step * 0.5)); p.closeSubpath()
-                c.fill(p, with: .color(j % 2 == 0 ? .coral : .sky))
-            }
-            c.fill(Path(CGRect(x: x + w * 0.2, y: y, width: w * 0.3, height: h)), with: .color(.black.opacity(0.08)))
-            c.fill(Path(CGRect(x: x - w * 0.36, y: y, width: w * 0.14, height: h)), with: .color(.white.opacity(0.5)))
-            for yy in [y - w * 0.3, y + h - w * 0.1] { l.fill(Path(roundedRect: CGRect(x: x - w * 0.66, y: yy, width: w * 1.32, height: w * 0.4), cornerRadius: w * 0.14), with: .color(Color(hex: 0xaab4be))) }
-            l.fill(ellipsePath(x, y - w * 0.5, w * 0.36, w * 0.36), with: .color(Color(hex: 0xc3ccd6)))
-        }
-    }
-
     private func drawRoom(_ ctx: GraphicsContext) {
-        let T = clock.T, fy = floorY
-        Qe.room(ctx, W, H, floorY: fy, wall: 0xf7e2dc, floor: 0xdcc3a0, plank: clamp(u * 0.16, 52, 80))
-        Qe.wallpaper(ctx, W, -BLEED, fy - 14, kind: 1, c: .white, o: 0.26, step: clamp(u * 0.15, 50, 68))
-        // 선반과 물약 병
-        let sx = side ? W * 0.8 : W * (pad ? 0.2 : 0.21), sy = side ? H * 0.2 : H * (pad ? 0.3 : 0.185), sw = clamp(u * 0.36, 120, 200), bk = sw * 0.11
-        Qe.shelf(ctx, sx, sy, sw)
-        for (j, c) in [Color.sage, .coral, .sky, .mustard].enumerated() {
-            let b = ctx.pen(sx + (Double(j) - 1.5) * sw * 0.22, sy, k: bk), tall = j % 2 == 0 ? 1.9 : 1.4
-            b.r(-0.2, -tall - 0.5, 0.4, 0.5, 0.08, Color(hex: 0xfdfdfb)); b.r(-0.28, -tall - 0.66, 0.56, 0.26, 0.1, Color(hex: 0x8792a0))
-            Qe.solid(b.g, Path(roundedRect: CGRect(x: -0.6 * bk, y: -tall * bk, width: 1.2 * bk, height: tall * bk), cornerRadius: 0.3 * bk), c, under: bk * 0.2)
-            b.r(-0.6, -tall * 0.62, 1.2, tall * 0.3, 0, .white.opacity(0.45)); b.e(-0.3, -tall + 0.4, 0.1, 0.22, .white.opacity(0.5))
-        }
-        if side || pad { drawPole(ctx, side ? W * 0.075 : W * 0.085, side ? H * 0.2 : H * 0.14, clamp(u * 0.07, 24, 40), side ? H * 0.34 : 220) }
-        if pad { Qe.picture(ctx, CGRect(x: W * 0.36, y: H * 0.1, width: 120, height: 120), .star, t: T); Qe.picture(ctx, CGRect(x: W * 0.52, y: H * 0.115, width: 104, height: 104), .rainbow, t: T) }
-        if !side { Qe.plant(ctx, W * (pad ? 0.88 : 0.9), fy + palK * (pad ? 1.6 : 1.0), palK * 0.8, t: T, pot: Color(hex: 0xd9cdf0)) }
-        Qe.rug(ctx, cx, fy + (side ? H * 0.07 : (trayY - fy) * 0.42), min(R * 2.6, W * 0.42), clamp((H - fy) * 0.12, 12, 50), Color(hex: 0xf2c4c9))
+        Backdrops.plain(ctx, W, H, 0xf7e2dc, floor: 0xdcc3a0, floorY: floorY / H)
     }
 
     /// 거울 단추(벽에 걸린 손거울). 은은히 빛나며 눌러 보라고 한다
@@ -263,7 +226,6 @@ final class SalonPlay: ToyModel {
             }
             for j in 0..<10 { let a = Double(j) / 10 * TAU + 0.3; Qb.ball(ctx, cx + cos(a) * R * 2.86 * g, my + sin(a) * R * 3.16 * g, R * 0.13, sin(T * 6 + Double(j) * 1.9) > 0 ? 0xfff3b8 : 0xf5c93a) }
         } else { drawMirror(ctx) }
-        pal.draw(ctx, palAt.x, palAt.y, k: palK, armL: looking ? 2.6 : 0.42, armR: looking ? 2.6 : 0.42)
         // 손님
         let hop = looking ? abs(sin(mirrorT * 6)) * R * 0.12 : 0
         Qe.shadow(ctx, cx, cy + R * 3.3, R * 1.3)
@@ -321,7 +283,7 @@ final class SalonPlay: ToyModel {
             }
             if hypot(x - Double(mirror.x), y - Double(mirror.y)) < mirrorR * 1.4 {
                 guard mirrorT < 0 else { S.pop(); return }
-                mirrorT = 0; pal.cheer(); Cheer.win(&sparks, cx, cy); sparks.hearts(cx, cy - R * 1.4)
+                mirrorT = 0; Cheer.win(&sparks, cx, cy); sparks.hearts(cx, cy - R * 1.4)
                 return
             }
             guard mirrorT < 0 else { S.pop(); sparks.hearts(x, y, n: 1); return }
@@ -334,7 +296,7 @@ final class SalonPlay: ToyModel {
                 guard hypot(x - cx, y - cy - R * 0.6) < R * 3 else { S.pop(); return }
                 bows.append(Bow(x: (x - cx) / R, y: (y - cy) / R, c: dyes[bowC % dyes.count])); bowC += 1
                 if bows.count > 7 { bows.removeFirst() }
-                Cheer.good(bows.count); poke = 0; giggle = 0; pal.cheer()
+                Cheer.good(bows.count); poke = 0; giggle = 0
                 fingers[id] = nil
             }
         case .moved:

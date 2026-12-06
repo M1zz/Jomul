@@ -14,7 +14,7 @@ final class BabydollPlay: ToyModel {
     private var milk = 1.0, gulp = 0.0, feeding = false, pats = 0, patT = 9.0, burpT = 9.0
     private var shakeDir = 0.0, shakes = 0, rattleT = 9.0, cryT = 0.0, tuck = 0.0, tucked = false
     private var angle = 0.0, angV = 0.0, rock: (id: Int, start: CGPoint, a0: Double, moved: Bool)?, lastSign = 0.0, note = 0
-    private var drowsy = 0.0, asleep = -1.0, yawn = 9.0, dawn = 1.0, night = 0.0, joy = 0.0, look = CGPoint.zero, hop = N1Spring(), mobile = N1Spring(), rounds = 0
+    private var drowsy = 0.0, asleep = -1.0, yawn = 9.0, night = 0.0, joy = 0.0, look = CGPoint.zero, hop = N1Spring(), rounds = 0
 
     // MARK: 자리
     private var u: Double { N1.unit(W, H) }
@@ -63,10 +63,10 @@ final class BabydollPlay: ToyModel {
         }
         let dt = clock.step(date), T = clock.T
         sparks.tick(dt); needAge += dt; patT += dt; burpT += dt; rattleT += dt; yawn += dt
-        joy = max(0, joy - dt); hop.step(dt, k: 220, d: 11); mobile.step(dt, k: 30, d: 1.2)
+        joy = max(0, joy - dt); hop.step(dt, k: 220, d: 11)
         look.x *= 1 - min(1, dt * 1.5); look.y *= 1 - min(1, dt * 1.5)
         tuck += ((tucked ? 1 : 0) - tuck) * min(1, dt * 7)
-        night += ((asleep >= 0 ? 1 : 0) - night) * min(1, dt * 1.5); dawn = min(1, dawn + dt * 0.8)
+        night += ((asleep >= 0 ? 1 : 0) - night) * min(1, dt * 1.5)
         // 요람: 손으로 밀거나, 놓으면 흔들이처럼
         if let r = rock, r.moved { let to = r.a0; let old = angle; angle += (to - angle) * min(1, dt * 14); angV = (angle - old) / max(dt, 0.001) }
         else { angV += (-angle * 9 - angV * 0.55) * dt; angle += angV * dt }
@@ -85,7 +85,7 @@ final class BabydollPlay: ToyModel {
         if asleep >= 0 {
             asleep += dt
             if Int(asleep * 0.8) != Int((asleep - dt) * 0.8) { sparks.add(0, mouth.x + hk * 0.9, mouth.y - hk * 0.9, vx: 14, vy: -30, life: 1.6, c: N1.c(0xdfe6ff), size: 0.6) }
-            if asleep > 5.5 { newRound(); dawn = 0; joy = 1.5; hop.kick(-4); S.boing(PENTA[5], 0.4); N1.tune([(0, 0.1), (2, 0.22), (4, 0.34), (7, 0.46)], v: 0.4) }   // 아침: 기지개
+            if asleep > 5.5 { newRound(); joy = 1.5; hop.kick(-4); S.boing(PENTA[5], 0.4); N1.tune([(0, 0.1), (2, 0.22), (4, 0.34), (7, 0.46)], v: 0.4) }   // 아침: 기지개
         }
         // 울음(딸랑이를 바랄 때)
         if crying { cryT -= dt; if cryT <= 0 { cryT = 1.7; S.boing(PENTA[6], 0.22); S.boing(PENTA[4], 0.16); for s in [-1.0, 1.0] { sparks.add(3, mouth.x + s * hk * 0.36, mouth.y - hk * 0.3, vx: s * 30, vy: -20, life: 0.7, c: N1.c(0x9fd8f0), size: 0.8) } } }
@@ -148,25 +148,7 @@ final class BabydollPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, started else { return }
         let T = clock.T, c = cradle, w = cw, fy = floorY
-        N1.room(ctx, W, H, floorY: fy, wall: 0xe9e3f6, tint: 0xffffff, floor: 0xdcc3a0, pattern: 2)
-        let wr = CGRect(x: tall ? W * 0.08 : W * 0.04, y: H * 0.11, width: min(u * 0.3, 170), height: min(u * 0.3, 170) * 0.95)
-        N1.window(ctx, wr, sky: (0x2f3b6a, 0x56649c), mode: 3, t: T)
-        if dawn < 1 { var g = ctx; g.opacity = 1 - abs(dawn * 2 - 1); N1.window(g, wr, sky: (0xfbd9a6, 0xfdf0d6), mode: 0, t: T) }
-        let sx = tall ? W - min(u * 0.34, 200) - 14 : cradle.x + cw * 0.56, sy = H * 0.2
-        if tall || pad { N1.shelf(ctx, sx, sy, min(u * 0.34, 200)); ctx.thing(.duck, sx + 36, sy, k: 20, t: T, shadow: false); ctx.thing(.ball, sx + min(u * 0.34, 200) - 40, sy, k: 16, t: T, shadow: false); ctx.thing(.robot, sx + min(u * 0.34, 200) / 2, sy, k: 20, t: T, shadow: false) }
-        if pad { N1.plant(ctx, W * 0.9, fy, k: 70, t: T); N1.frame(ctx, W * 0.5 + 260, H * 0.3, 110, .moon, t: T) }
-        // 모빌
-        let mx = c.x, my = max(H * 0.1, c.y - w * 0.95), sw = mobile.x * 0.3 + sin(T * 0.9) * 0.05
-        ctx.stroke(Path { $0.move(to: CGPoint(x: mx, y: -BLEED)); $0.addLine(to: CGPoint(x: mx, y: my)) }, with: .color(.white.opacity(0.9)), lineWidth: 3)
-        N1.rr(ctx, mx - w * 0.3, my - 4, w * 0.6, 8, 4, N1.c(0xddb987))
-        for (i, dx) in [-0.28, 0.0, 0.28].enumerated() {
-            let len = w * (0.12 + 0.05 * Double(i % 2)), a = sw * (1 + Double(i) * 0.4) + sin(T * 1.3 + Double(i) * 2) * 0.06, x0 = mx + dx * w, x = x0 + sin(a) * len, y = my + cos(a) * len
-            ctx.stroke(Path { $0.move(to: CGPoint(x: x0, y: my)); $0.addLine(to: CGPoint(x: x, y: y)) }, with: .color(.white.opacity(0.9)), lineWidth: 2.5)
-            let d = ctx.pen(x, y + w * 0.04, k: w * 0.05)
-            if i == 1 { d.e(0, 0, 1, 1, N1.c(0xfbe08a)); d.e(0.4, -0.25, 0.85, 0.85, N1.c(0xe9e3f6)) } else { d.star(0, 0, 1.1, i == 0 ? .coral : .sky, a * 3) }
-        }
-        // 깔개와 요람
-        ctx.fill(ellipsePath(c.x, fy + w * 0.12, w * 0.8, w * 0.17), with: .color(N1.c(0xf7c6cc))); ctx.fill(ellipsePath(c.x, fy + w * 0.12, w * 0.64, w * 0.125), with: .color(N1.c(0xfbdde0)))
+        Backdrops.plain(ctx, W, H, 0xe9e3f6, floor: 0xdcc3a0, floorY: fy / H)
         N1.shadow(ctx, c.x, fy + w * 0.1, w * 0.56, 0.14)
         if need == 4, asleep < 0, rock == nil, needAge > 3 { let ph = sin(T * 3); for s in [-1.0, 1.0] { var a = Path(); let x = c.x + s * (w * 0.66 + ph * 6 * s); a.move(to: CGPoint(x: x - s * 12, y: c.y - 14)); a.addLine(to: CGPoint(x: x, y: c.y)); a.addLine(to: CGPoint(x: x - s * 12, y: c.y + 14)); ctx.stroke(a, with: .color(.white.opacity(0.85)), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round)) } }
         var g = ctx; g.translateBy(x: c.x, y: c.y + w * 0.9); g.rotate(by: .radians(angle)); g.translateBy(x: 0, y: -w * 0.9)
@@ -268,7 +250,6 @@ final class BabydollPlay: ToyModel {
                 if i == 1 { S.glass(PENTA[8] * 2, 0.3); S.tick(3) } else { S.pop() }; Haptic.buzz(6); return
             }
             if abs(p.x - c.x) < w * 0.62, abs(p.y - c.y) < w * 0.46, rock == nil { rock = (id, p, angle, false); return }
-            if abs(p.x - c.x) < w * 0.4, p.y < c.y - w * 0.46, p.y > c.y - w * 1.0 { mobile.kick(Double.random(in: 2...4) * (p.x < c.x ? 1 : -1)); N1.tune([(7, 0), (9, 0.1), (8, 0.2)], v: 0.3, oct: 2); Haptic.buzz(4); return }
             N1.poke(&sparks, p)
         case .moved:
             if let i = tools.firstIndex(where: { $0.finger == id }) { tools[i].p = p; if hypot(p.x - tools[i].start.x, p.y - tools[i].start.y) > 12 { tools[i].moved = true }; return }

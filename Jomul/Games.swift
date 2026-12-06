@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 이웃 마을의 놀이 — 자유 놀이(무대) 말고도, 놀이터마다 다른 놀이가 있다.
 /// 1 야바위(컵 섞기), 2 밥 주기(먹고 싶은 것 골라 주기), 3 따라 치는 악기, 4 숨바꼭질.
-/// 주인공과 소품은 그 놀이터(무대)에서 가져오므로 마을마다 모습이 다르다. 틀려도 벌은 없고, 맞히면 다음 판이 조금 어려워진다.
+/// 주인공과 소품은 그 놀이터(무대)에서 가져오므로 마을마다 모습이 다르다(바탕은 그 무대의 색 하나와 바닥뿐, 풍경은 그리지 않는다). 틀려도 벌은 없고, 맞히면 다음 판이 조금 어려워진다.
 final class GameModel: ObservableObject, ToyModel {
     /// 놀이터 번호 → 놀이 종류(0은 자유 놀이). 마을마다 시작이 달라 골고루 섞인다.
     static func kind(_ i: Int) -> Int {
@@ -29,7 +29,7 @@ final class GameModel: ObservableObject, ToyModel {
     private var tray: [K] = [], want = 0, fed = 0, chomp = 9.0, shake = 9.0
     private var fly: (i: Int, t: Double)?
     // 악기
-    private var song: [Int] = [], pos = 0, hop = [9.0, 9.0, 9.0, 9.0, 9.0], dance = 9.0
+    private var song: [Int] = [], pos = 0, hop = [9.0, 9.0, 9.0, 9.0, 9.0]
     private var noteKind = K.star
     // 숨바꼭질
     private var spots: [K] = [], hiders: [Hider] = [], rustle = [9.0, 9.0, 9.0, 9.0, 9.0]
@@ -95,7 +95,7 @@ final class GameModel: ObservableObject, ToyModel {
         for i in bits.indices { bits[i].t += dt; bits[i].vy += (bits[i].kind == 1 ? 0 : 500) * dt; bits[i].x += bits[i].vx * dt; bits[i].y += bits[i].vy * dt }
         bits.removeAll { $0.t > $0.life }
         if doneT >= 0 { doneT += dt; if doneT > 2.6 { doneT = -1; round += 1; newRound() } }
-        chomp += dt; shake += dt; dance += dt
+        chomp += dt; shake += dt
         for i in 0..<5 { hop[i] += dt; rustle[i] += dt }
         switch mode {
         case 1:
@@ -162,31 +162,13 @@ final class GameModel: ObservableObject, ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .linearGradient(
-            Gradient(colors: [Color(hex: stage.sky.0), Color(hex: stage.sky.1)]), startPoint: CGPoint(x: 0, y: -BLEED), endPoint: CGPoint(x: 0, y: hz)))
-        if stage.night || stage.mode == 2 {
-            for i in 0..<40 { ctx.fill(ellipsePath((Double(i) * 0.618).truncatingRemainder(dividingBy: 1) * W, (Double(i) * 0.371).truncatingRemainder(dividingBy: 1) * hz, 1.8, 1.8), with: .color(.white.opacity(0.4 + 0.5 * abs(sin(T + Double(i)))))) }
-        }
-        var hill = Path()
-        hill.move(to: CGPoint(x: -BLEED, y: hz)); hill.addQuadCurve(to: CGPoint(x: W + BLEED, y: hz - H * 0.04), control: CGPoint(x: W * 0.4, y: hz - H * 0.16))
-        hill.addLine(to: CGPoint(x: W + BLEED, y: hz + 8)); hill.addLine(to: CGPoint(x: -BLEED, y: hz + 8)); hill.closeSubpath()
-        ctx.fill(hill, with: .color(Color(hex: stage.ground.1, opacity: 0.5)))
-        var land = Path()
-        land.move(to: CGPoint(x: -BLEED, y: hz + 6)); land.addQuadCurve(to: CGPoint(x: W + BLEED, y: hz + 6), control: CGPoint(x: W / 2, y: hz - u * 0.035))
-        land.addLine(to: CGPoint(x: W + BLEED, y: H + BLEED)); land.addLine(to: CGPoint(x: -BLEED, y: H + BLEED)); land.closeSubpath()
-        ctx.fill(land, with: .color(Color(hex: stage.ground.0)))
-        if mode != 4 {   // 뒤쪽 풍경
-            for (i, x) in [0.1, 0.9, 0.3, 0.72].prefix(mode == 3 ? 2 : 4).enumerated() {
-                thing(ctx, decor[i % decor.count], W * x, hz + (H - hz) * (i < 2 ? 0.1 : 0.03), u * (i < 2 ? 0.1 : 0.07), on: stage.night)
-            }
-        }
+        Backdrops.plain(ctx, W, H, stage.sky.1, floor: stage.ground.0, floorY: 0.6)   // 빈 바탕과 바닥(풍경·별·언덕 없음)
         switch mode {
         case 1: cups(ctx)
         case 2: feed(ctx)
         case 3: music(ctx)
         default: seek(ctx)
         }
-        if stage.night { ctx.fill(Path(CGRect(x: -BLEED, y: hz - 10, width: W + BLEED * 2, height: H + BLEED)), with: .color(Color(hex: 0x1b2647, opacity: 0.16))) }
         for b in bits {
             let o = clamp(1 - b.t / b.life, 0, 1)
             var g = ctx; g.translateBy(x: b.x, y: b.y)
@@ -265,9 +247,6 @@ final class GameModel: ObservableObject, ToyModel {
     }
 
     private func music(_ ctx: GraphicsContext) {
-        // 지휘하는 주인공: 음마다 폴짝
-        let jump = dance < 0.3 ? sin(dance / 0.3 * .pi) * u * 0.06 : 0, joy = doneT >= 0 ? abs(sin(doneT * 8)) * u * 0.06 : 0
-        thing(ctx, actor, W / 2, H * 0.6 - jump - joy, u * 0.12)
         // 남은 가락(점)
         for i in song.indices {
             let x = W / 2 + (Double(i) - Double(song.count - 1) / 2) * u * 0.045, done = i < pos
@@ -321,7 +300,7 @@ final class GameModel: ObservableObject, ToyModel {
             else { shake = 0; S.boing(PENTA[1], 0.5); Haptic.buzz(3) }
         case 3:
             guard let i = (0..<5).first(where: { hypot(x - Double(noteAt($0).x), y - Double(noteAt($0).y) + noteK($0) * 0.8) < max(44, noteK($0) * 1.3) }) else { return }
-            hop[i] = 0; dance = 0
+            hop[i] = 0
             let f = PENTA[i + 2]
             switch village % 4 { case 0: S.bell(f * 2, 0.6); case 1: S.wood(f, 0.9); case 2: S.pluck(f, 0.8); default: S.glass(f, 0.8) }
             Haptic.buzz(5)

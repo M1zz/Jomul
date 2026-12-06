@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 이게 뭘까: 놀이방의 나무 칸막이장에 뚜껑 덮인 선물 상자가 칸마다 하나씩(전화 여섯, 넓은 화면 여덟). 상자를 누르면 뚜껑이 젖혀지고
+/// 이게 뭘까: 빈 바탕의 나무 칸막이장에 뚜껑 덮인 선물 상자가 칸마다 하나씩(전화 여섯, 넓은 화면 여덟). 상자를 누르면 뚜껑이 젖혀지고
 /// 물건이 쏙 올라오며 이름을 말해 주고, 칸 위에서 이름표가 톡 내려온다. 물건을 다시 누르면 재주를 부리며 한 번 더 말해 주고,
 /// 상자를 누르면 다시 숨는다. 다 보면 모두 한 번 춤추고 새 물건들로 바뀐다.
 final class WordsPlay: ToyModel {
@@ -16,13 +16,13 @@ final class WordsPlay: ToyModel {
     private static let paint: [UInt32] = [0xe8604a, 0x4fa3dc, 0xf5c93a, 0x4fb8a0, 0x9a7fd0, 0xf28a3a, 0xe98fa8, 0x6fbf6a]
     private static let M = 8
 
-    private var clock = Clock(), sparks = Sparks(), taps = QcTaps(), props = QcProps(), laidFor = CGSize.zero
+    private var clock = Clock(), sparks = Sparks(), taps = QcTaps()
     private var W = 0.0, H = 0.0
     private var items: [Item] = [], bag: [Item] = []
     private var want = [Bool](repeating: false, count: M), seen = [Bool](repeating: false, count: M)
     private var open = [QcSpring](repeating: QcSpring(), count: M), rise = [QcSpring](repeating: QcSpring(), count: M), tag = [QcSpring](repeating: QcSpring(), count: M)
     private var trick = [Double](repeating: 9, count: M), bump = [Double](repeating: 9, count: M), press = [QcSpring](repeating: QcSpring(1), count: M)
-    private var doneT = -1.0, swapIn = -1.0, rattle = 3.0, plantW = 9.0, booksW = 9.0
+    private var doneT = -1.0, swapIn = -1.0, rattle = 3.0
 
     private var big: Bool { Qc.big(W, H) }
     private var wide: Bool { W > H * 1.3 && !big }
@@ -50,25 +50,14 @@ final class WordsPlay: ToyModel {
     }
     private func say(_ i: Int) { Say.it(ko: items[i].ko, en: items[i].en) }
 
-    /// 넓은 화면: 바닥의 장난감들
-    private func layProps() {
-        props = QcProps(); laidFor = CGSize(width: W, height: H)
-        guard big else { return }
-        let fy = yBot + 34
-        props.add(.bear, x0 - 70, fy + H * 0.05, 50, flip: true); props.add(.ball, x0 - 10, fy + H * 0.12, 30)
-        props.add(.train, W - x0 + 80, fy + H * 0.06, 44); props.add(.robot, W * 0.5 + 250, fy + H * 0.15, 40)
-        props.add(.gift, W * 0.5 - 240, fy + H * 0.17, 36)
-    }
-
     func tick(_ date: Date, _ size: CGSize) {
         W = Double(size.width); H = Double(size.height)
-        if laidFor != size { layProps(); if !items.isEmpty, items.count != N { items = []; want = [Bool](repeating: false, count: Self.M); doneT = -1; swapIn = -1 } }
+        if !items.isEmpty, items.count != N { items = []; want = [Bool](repeating: false, count: Self.M); doneT = -1; swapIn = -1 }   // 화면이 바뀌어 칸 수가 달라졌다
         if items.isEmpty {
             deal()
             if Qc.demo > 0 { for i in 0..<N where Qc.demo == 2 || i % 2 == 0 { want[i] = true; seen[i] = true; open[i].x = 1; rise[i].x = 1; tag[i].x = 1 }; if Qc.demo == 2 { doneT = -99 } }   // (확인용)
         }
-        let dt = clock.step(date); sparks.tick(dt); taps.tick(dt); props.tick(dt)
-        plantW += dt; booksW += dt
+        let dt = clock.step(date); sparks.tick(dt); taps.tick(dt)
         for i in 0..<Self.M {
             open[i].step(want[i] ? 1 : 0, dt, k: 200, c: 13); rise[i].step(want[i] && open[i].x > 0.35 ? 1 : 0, dt, k: 170, c: 10); tag[i].step(want[i] && rise[i].x > 0.5 ? 1 : 0, dt, k: 150, c: 9)
             trick[i] += dt; bump[i] += dt; press[i].step(1, dt, k: 400, c: 14)
@@ -85,23 +74,8 @@ final class WordsPlay: ToyModel {
         if swapIn > 0 { swapIn -= dt; if swapIn <= 0 { swapIn = -1; deal(); for i in 0..<N { bump[i] = Double(i) * -0.07 }; S.squish(0.5) } }   // 새 물건으로
     }
 
-    /// 놀이방: 벽·창·액자, 바닥과 깔개
-    private func setting(_ ctx: GraphicsContext, _ T: Double) {
-        let floorY = wide ? H * 0.9 : yBot + (big ? 34 : 22)
-        Qc.room(ctx, W, H, floorY: floorY, wall: 0xdcefe6, floor: 0xe6c79c, pattern: 2)
-        if big {
-            let wy = max(H * 0.1, yTop - 330)
-            let land = W > H, fx = land ? W - x0 + 100 : W * 0.5 + 60, fy = land ? H * 0.34 : wy + 80   // 가로로 넓으면 창과 액자를 장 양옆 벽으로
-            Qc.window(ctx, land ? CGRect(x: x0 - 215, y: H * 0.3, width: 150, height: 170) : CGRect(x: W * 0.5 - 300, y: wy, width: 150, height: 170), t: T, curtain: 0xf5c93a)
-            Qc.frame(ctx, fx, fy, 110, 90, tilt: -0.03) { d in d.r(-1, -1, 2, 2, 0, Color(hex: 0xcfe6f2)); d.e(0, 0.9, 1.2, 0.5, Color(hex: 0x8fd3a0)); d.e(0.4, -0.3, 0.26, 0.26, .mustard) }
-            Qc.frame(ctx, fx + (land ? 125 : 170), fy + (land ? 60 : -20), 80, 100, tilt: 0.04, wood: 0xe8604a) { d in d.r(-1, -1.3, 2, 2.6, 0, Color(hex: 0xfbe7a6)); d.star(0, 0, 0.6, .coral, 0.2) }
-            Qc.bunting(ctx, CGPoint(x: -20, y: wy - 40), CGPoint(x: W + 20, y: wy - 60), sag: land ? 26 : 50, n: W > H ? 22 : 16, t: T)
-            Qc.rug(ctx, W / 2, floorY + (H - floorY) * 0.5, min(W * 0.36, 380), (H - floorY) * 0.3, 0xf2b8a0)
-        }
-    }
-
-    /// 칸막이장(틀·칸·선반)과 그 위 소품
-    private func cabinet(_ ctx: GraphicsContext, _ T: Double) {
+    /// 칸막이장(틀·칸·선반)
+    private func cabinet(_ ctx: GraphicsContext) {
         let b = board, fr = b * 1.2, x1 = x0 + cw * Double(cols), frame: UInt32 = 0xddb987
         let outer = CGRect(x: x0 - fr, y: yTop - fr, width: x1 - x0 + fr * 2, height: yBot - yTop + fr)
         Qc.contact(ctx, W / 2, outer.maxY + b * 1.6, (x1 - x0) * 0.56, 0.22)
@@ -122,16 +96,6 @@ final class WordsPlay: ToyModel {
             let y = yTop + Double(r + 1) * rowH - b                       // 선반 판
             ctx.fill(Path(CGRect(x: x0, y: y, width: x1 - x0, height: b)), with: .color(Qc.tone(frame, 1.08)))
             ctx.fill(Path(CGRect(x: x0, y: y + b * 0.62, width: x1 - x0, height: b * 0.38)), with: .color(Qc.tone(frame, 0.8)))
-        }
-        // 장 위에 놓인 것들: 화분과 책
-        let top = Double(outer.minY), pk = clamp(cw * 0.26, 26, 40)
-        Qc.plant(ctx, x0 + cw * 0.42, top, pk * (1 + Qc.wobble(plantW, dur: 0.5) * 0.06), t: T + (plantW < 0.8 ? plantW * 6 : 0), pot: 0x4fa3dc)
-        let bx = x1 - cw * 0.55, bwob = Qc.wobble(booksW, dur: 0.5, freq: 22)
-        for (i, c) in [UInt32(0xe8604a), 0x4fb8a0, 0xf5c93a].enumerated() {
-            var g = ctx; g.translateBy(x: bx + Double(i) * pk * 0.42, y: top); g.rotate(by: .radians((i == 2 ? 0.22 : 0) + bwob * 0.12 * Double(i + 1)))
-            let h = pk * (1.5 - Double(i) * 0.14)
-            g.fill(Qc.rrect(-pk * 0.18, -h, pk * 0.36, h, 3), with: .color(Qc.c(c))); g.fill(Qc.rrect(-pk * 0.18, -h * 0.8, pk * 0.36, h * 0.12, 0), with: .color(.white.opacity(0.5)))
-            g.fill(Qc.rrect(pk * 0.06, -h, pk * 0.12, h, 3), with: .color(Qc.tone(c, 0.85)))
         }
     }
 
@@ -185,9 +149,8 @@ final class WordsPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, items.count == N else { return }
         let T = clock.T
-        setting(ctx, T)
-        props.draw(ctx, t: T)
-        cabinet(ctx, T)
+        Backdrops.plain(ctx, W, H, 0xdcefe6)
+        cabinet(ctx)
         for i in 0..<N { drawBox(ctx, i, T) }
         for i in 0..<N { drawTag(ctx, i) }
         taps.draw(ctx)
@@ -199,10 +162,6 @@ final class WordsPlay: ToyModel {
         guard items.count == N, swapIn <= 0 else { S.tick(2); taps.add(p); return }
         let inside = p.x > x0 && p.x < x0 + cw * Double(cols) && p.y > yTop && p.y < yBot + 20
         guard inside else {
-            let top = yTop - board * 1.2
-            if p.y < top, p.y > top - 90, abs(p.x - (x0 + cw * 0.42)) < 50 { plantW = 0; S.squish(0.5); S.glass(PENTA[5], 0.35); Haptic.buzz(4); for j in 0..<3 { sparks.add(4, p.x, top - 40, vx: Double(j - 1) * 60, vy: -120, life: 0.8, c: Color(hex: 0x5fbf7a), size: 0.7) }; return }
-            if p.y < top, p.y > top - 90, abs(p.x - (x0 + cw * (Double(cols) - 0.4))) < 60 { booksW = 0; S.wood(PENTA[2], 0.6); S.thock(); Haptic.buzz(5); return }
-            if props.tap(p, &sparks) { return }
             taps.add(p); S.tick(Int.random(in: 0...4)); sparks.add(0, p.x, p.y, vy: -90, life: 0.6, c: .mustard); Haptic.buzz(3)
             return
         }

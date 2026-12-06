@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// 개구리 합창단: 달밤 연못, 연잎 위에 크기가 다른 개구리들이 반달 모양으로 둘러앉았다. 큰 개구리는 낮은 소리, 작은 개구리는 높은 소리(오음계).
+/// 개구리 합창단: 밤 연못, 연잎 위에 크기가 다른 개구리들이 반달 모양으로 둘러앉았다. 큰 개구리는 낮은 소리, 작은 개구리는 높은 소리(오음계).
 /// 톡 누르면 목을 부풀리고 누르고 있는 동안 한 음을 노래한다. 여러 손가락이면 화음, 손가락을 밀면 옆 개구리로 이어진다.
 /// 그루터기 위의 두꺼비 지휘자를 누르면 지휘봉을 톡톡 치고, 개구리들이 짧은 돌림노래를 부른 뒤 다 같이 화음으로 맺는다.
-/// 물을 치면 물결, 달은 눈을 뜨고, 반딧불이는 노래가 나면 밝아지고 건드리면 흩어진다.
+/// 물을 치면 물결이 번진다. 화면은 연못 물빛 하나뿐이고 연잎·개구리·지휘자만 있다.
 final class ChoirPlay: ToyModel {
     private struct Singer { var sing = 0.0, age = 9.0, noteT = 0.0, bob = 9.0; var puff = QdSpring() }
     private struct Ring { var x: Double, y: Double; var t = 0.0, s = 1.0 }
@@ -16,8 +16,8 @@ final class ChoirPlay: ToyModel {
     private var W = 0.0, H = 0.0
     private var singers: [Singer] = []
     private var fingers: [Int: Int] = [:], pts: [Int: CGPoint] = [:]
-    private var rings: [Ring] = [], kicks = [CGPoint](repeating: .zero, count: 24)
-    private var round = -1.0, song = 0, idle = 0.0, moonT = 9.0, toadT = 9.0, joyT = 9.0, energy = 0.0, demoDone = false
+    private var rings: [Ring] = []
+    private var round = -1.0, song = 0, idle = 0.0, toadT = 9.0, joyT = 9.0, energy = 0.0, demoDone = false
     deinit { QiHold.shared.rest() }
 
     // MARK: 자리
@@ -25,7 +25,6 @@ final class ChoirPlay: ToyModel {
     private var pad: Bool { Qi.pad(W, H) }
     private var wide: Bool { Qi.wide(W, H) }
     private var n: Int { pad ? 8 : 6 }
-    private var hz: Double { H * (wide ? 0.3 : 0.26) }                    // 물이 시작되는 높이
     private func radius(_ i: Int) -> Double {
         let big = pad ? 68.0 : (wide ? 40 : 44), small = pad ? 40.0 : 27
         return big + (small - big) * Double(i) / Double(n - 1)
@@ -40,13 +39,6 @@ final class ChoirPlay: ToyModel {
     }
     private func body(_ i: Int) -> CGPoint { let s = seat(i), r = radius(i); return CGPoint(x: s.x, y: s.y - r * 0.7 + abs(Qi.wob(singers[i].bob, speed: 16, fade: 5)) * 5) }
     private var toad: (x: Double, y: Double, r: Double) { (W / 2, H * (pad ? 0.8 : (wide ? 0.8 : 0.86)), pad ? 66 : (wide ? 36 : 46)) }
-    private var moon: (x: Double, y: Double, r: Double) { (W * (wide ? 0.86 : 0.78), H * (wide ? 0.17 : 0.14), pad ? 54 : (wide ? 24 : 34)) }
-    private var flies: Int { pad ? 20 : 10 }
-    private func flyPos(_ i: Int, _ T: Double) -> CGPoint {
-        let a = T * (0.25 + Qi.rnd(i, 0.3) * 0.3) + Double(i) * 2.1
-        return CGPoint(x: W * (0.06 + 0.88 * Qi.rnd(i, 0.71)) + cos(a) * 34 + cos(a * 2.3) * 12 + kicks[i].x,
-                       y: H * (0.12 + 0.62 * Qi.rnd(i, 0.17)) + sin(a * 1.4) * 22 - energy * 14 + kicks[i].y)
-    }
     private func skin(_ i: Int) -> Int { Self.order[i % Self.order.count] }
     private func tint(_ i: Int) -> Color { Qb.c(FrogsPlay.skins[skin(i)].0) }
 
@@ -57,10 +49,9 @@ final class ChoirPlay: ToyModel {
         guard W > 0 else { return }
         if singers.count != n { singers = [Singer](repeating: Singer(), count: n); fingers = [:] }
         let dt = clock.step(date); sparks.tick(dt); notes.tick(dt)
-        idle += dt; moonT += dt; toadT += dt; joyT += dt
+        idle += dt; toadT += dt; joyT += dt
         for i in rings.indices { rings[i].t += dt }
         rings.removeAll { $0.t > 1.3 }
-        for i in kicks.indices { let k = exp(-dt * 1.5); kicks[i] = CGPoint(x: kicks[i].x * k, y: kicks[i].y * k) }
         if Qi.demo == 2, !demoDone, clock.T > 0.2 { demoDone = true; round = 2.2 }      // (확인용) 돌림노래 한가운데
         let held = Set(fingers.values)
         var live = 0
@@ -125,28 +116,15 @@ final class ChoirPlay: ToyModel {
         switch phase {
         case .began:
             pts[id] = p; idle = 0
-            let t = toad, m = moon
+            let t = toad
             if hypot(p.x - t.x, p.y - t.y) < max(50, t.r * 1.5) {         // 지휘자: 돌림노래 시작(부르는 중이면 꾸벅)
                 toadT = 0; Haptic.buzz(7)
                 if round < 0 { round = 0 } else { S.wood(PENTA[3], 0.4) }
                 return
             }
             if let i = frogAt(p) { fingers[id] = i; sing(i, 0.45); S.drop(PENTA[i], 0.12); Haptic.buzz(radius(i) > 40 ? 7 : 4); return }
-            if hypot(p.x - m.x, p.y - m.y) < max(46, m.r * 1.5) {
-                moonT = 0; S.bell(PENTA[7], 0.3); Haptic.buzz(5)
-                for j in 0..<5 { sparks.add(0, m.x, m.y, vx: Double(j - 2) * 50, vy: -120, life: 0.8, c: Qi.C(0xfff3c4), size: 0.7) }
-                return
-            }
-            if let j = (0..<flies).first(where: { let q = flyPos($0, clock.T); return hypot(p.x - q.x, p.y - q.y) < 46 }) {
-                let a = Double.random(in: 0...TAU)
-                kicks[j] = CGPoint(x: cos(a) * 90, y: -60 + sin(a) * 50)
-                S.glass(PENTA[8] * 2, 0.25); Haptic.buzz(3); sparks.add(0, p.x, p.y, vy: -60, life: 0.5, c: Qi.C(0xeaffa0), size: 0.6)
-                return
-            }
-            if p.y > hz {
-                ripple(p.x, p.y, 1); S.drop(PENTA[Int.random(in: 3...8)], 0.3); Haptic.buzz(4)
-                for j in 0..<4 { sparks.add(3, p.x, p.y, vx: (Double(j) - 1.5) * 34, vy: -120 - Double(j % 2) * 40, life: 0.5, c: .white.opacity(0.8), size: 0.8) }
-            } else { S.glass(PENTA[Int.random(in: 6...9)] * 2, 0.2); Haptic.buzz(3); sparks.add(0, p.x, p.y, vy: -30, life: 0.7, c: .white, size: 0.8) }
+            ripple(p.x, p.y, 1); S.drop(PENTA[Int.random(in: 3...8)], 0.3); Haptic.buzz(4)
+            for j in 0..<4 { sparks.add(3, p.x, p.y, vx: (Double(j) - 1.5) * 34, vy: -120 - Double(j % 2) * 40, life: 0.5, c: .white.opacity(0.8), size: 0.8) }
         case .moved:
             pts[id] = p
             guard let old = fingers[id], let i = frogAt(p), i != old else { return }
@@ -172,55 +150,11 @@ final class ChoirPlay: ToyModel {
         }
         g.fill(ellipsePath(-rx * 0.35, -rx * 0.45, rx * 0.3, rx * 0.16, -0.5), with: .color(.white.opacity(0.16)))
     }
-    private func lotus(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ k: Double, _ T: Double) {
-        let yy = y + sin(T * 1.1 + x * 0.05) * 1.5
-        ctx.fill(ellipsePath(x, yy + k * 0.1, k, k * 0.4), with: .color(Qi.C(0x3f8a74)))
-        for (a, c) in [(-1.1, 0xe9a6c0), (1.1, 0xe9a6c0), (-0.55, 0xf4bfd2), (0.55, 0xf4bfd2), (0.0, 0xfde0e8)] as [(Double, UInt32)] {
-            var g = ctx; g.translateBy(x: x, y: yy); g.rotate(by: .radians(a))
-            g.fill(ellipsePath(0, -k * 0.42, k * 0.22, k * 0.46), with: .color(Qi.C(c)))
-        }
-        ctx.fill(ellipsePath(x, yy - k * 0.04, k * 0.16, k * 0.1), with: .color(Qi.C(0xfbe08a)))
-    }
-    private func reeds(_ ctx: GraphicsContext, _ x: Double, _ y: Double, _ k: Double, _ T: Double, seed: Int) {
-        for j in 0..<3 {
-            let h = Qi.rnd(seed * 7 + j), sway = sin(T * 0.9 + h * 6) * k * 0.07
-            let bx = x + (Double(j) - 1) * k * 0.2, top = CGPoint(x: bx + sway + (h - 0.5) * k * 0.3, y: y - k * (0.7 + h * 0.5))
-            var p = Path(); p.move(to: CGPoint(x: bx, y: y)); p.addQuadCurve(to: top, control: CGPoint(x: bx, y: y - k * 0.5))
-            ctx.stroke(p, with: .color(Qi.C(j % 2 == 0 ? 0x2f5d6a : 0x3a6f74)), style: StrokeStyle(lineWidth: max(3, k * 0.06), lineCap: .round))
-            if j % 2 == 0 { ctx.fill(Path(roundedRect: CGRect(x: top.x - k * 0.06, y: top.y - k * 0.04, width: k * 0.12, height: k * 0.3), cornerRadius: k * 0.06), with: .color(Qi.C(0x6a5248))) }
-        }
-    }
-
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, singers.count == n else { return }
         if Qi.demo == 99 { Qi.iconSheet(ctx, W, H, clock.T); return }
-        let T = clock.T, hz = hz, u = min(W, H, 600)
-        // 밤하늘, 달, 먼 숲
-        Qd.night(ctx, W, H, top: 0x18224a, bottom: 0x3d4f8c, hz: hz / H, t: T, stars: pad ? 110 : 60)
-        let m = moon, awake = energy > 0.25 || moonT < 2
-        var mg = ctx; mg.translateBy(x: m.x, y: m.y); mg.scaleBy(x: 1 + Qi.wob(moonT) * 0.12, y: 1 - Qi.wob(moonT) * 0.12); mg.translateBy(x: -m.x, y: -m.y)
-        Qd.moon(mg, m.x, m.y, r: m.r, t: T, sleepy: !awake)
-        Qd.hill(ctx, W, H, y: hz - u * 0.06, amp: u * 0.05, phase: 0.8, waves: 2.2, Qi.C(0x2c3d74))
-        var x = -BLEED, j = 0
-        while x < W + BLEED { let rr = u * (0.06 + Qi.rnd(j, 0.4) * 0.07); ctx.fill(ellipsePath(x, hz - rr * 0.2, rr, rr * 0.95), with: .color(Qi.C(j % 2 == 0 ? 0x263866 : 0x22335e))); x += rr * 1.2; j += 1 }
-        if pad { ctx.thing(.cabin, W * 0.16, hz + 6, k: 44, t: T, on: true, shadow: false) }
-        // 물과 달빛
-        ctx.fill(Path(CGRect(x: -BLEED, y: hz, width: W + BLEED * 2, height: H - hz + BLEED)), with: .linearGradient(
-            Gradient(colors: [Qi.C(0x35508c), Qi.C(0x27437c), Qi.C(0x1c3566)]), startPoint: CGPoint(x: 0, y: hz), endPoint: CGPoint(x: 0, y: H)))
-        for i in 0..<(pad ? 14 : 8) {                                        // 달빛 기둥
-            let f = Double(i) / Double(pad ? 14 : 8), y = hz + 8 + (H - hz) * 0.6 * f, w = m.r * (1.5 - f * 0.9) * (1 + 0.25 * sin(T * 1.6 + Double(i) * 1.3))
-            ctx.fill(Path(roundedRect: CGRect(x: m.x - w + sin(T * 0.9 + Double(i)) * 6, y: y, width: w * 2, height: 3.5), cornerRadius: 2), with: .color(Qi.C(0xfff3c4, 0.3 * (1 - f))))
-        }
-        for i in 0..<clamp(Int(W * H / 9000), 22, 90) {                       // 잔물결
-            let hy = Qi.rnd(i, 0.2), y = hz + 12 + (H - hz) * hy, w = (12 + 24 * Qi.rnd(i, 0.9)) * (0.5 + hy)
-            let gx = -40 + (W + 80) * (Qi.rnd(i, 0.5) + T * 0.005 * (1 + hy)).truncatingRemainder(dividingBy: 1)
-            ctx.fill(Path(roundedRect: CGRect(x: gx - w / 2, y: y, width: w, height: 2.5 + 1.5 * hy), cornerRadius: 2), with: .color(.white.opacity(0.1 + 0.06 * sin(T * 1.3 + Double(i)))))
-        }
-        for i in 0..<max(3, Int(W / 150)) { reeds(ctx, W * (Double(i) + 0.25 + Qi.rnd(i, 0.3) * 0.5) / Double(max(3, Int(W / 150))), hz + u * 0.03, u * (0.13 + Qi.rnd(i, 0.8) * 0.05), T, seed: i) }
-        let lk = pad ? 30.0 : 20
-        lotus(ctx, W * 0.5, hz + (seat(n / 2).y - radius(n / 2) * 1.9 - hz) * 0.55, lk, T)
-        if !wide { lotus(ctx, W * 0.13, H * 0.9, lk * 1.1, T); lotus(ctx, W * 0.88, H * 0.93, lk, T) } else { lotus(ctx, W * 0.26, H * 0.93, lk, T); lotus(ctx, W * 0.75, H * 0.95, lk * 1.1, T) }
-        if pad { lotus(ctx, W * 0.08, H * 0.45, lk, T); lotus(ctx, W * 0.93, H * 0.4, lk * 0.9, T); lotus(ctx, W * 0.3, H * 0.95, lk, T) }
+        let T = clock.T
+        Backdrops.plain(ctx, W, H, 0x27437c)                                  // 연못 물빛 하나
         for r in rings {
             for k in 0..<2 {
                 let t = r.t - Double(k) * 0.22; guard t > 0 else { continue }
@@ -266,12 +200,6 @@ final class ChoirPlay: ToyModel {
         let tip = CGPoint(x: hand.x + cos(ba) * tr * 1.25, y: hand.y + sin(ba) * tr * 1.25)
         ctx.stroke(Path { $0.move(to: hand); $0.addLine(to: tip) }, with: .color(Qi.C(0xfffaf0)), style: StrokeStyle(lineWidth: max(3.5, tr * 0.1), lineCap: .round))
         Qd.glow(ctx, tip.x, tip.y, tr * 0.45, Qi.C(0xfff3a8), 0.7); ctx.fill(ellipsePath(tip.x, tip.y, tr * 0.1, tr * 0.1), with: .color(.white))
-        // 반딧불이
-        for i in 0..<flies {
-            let p = flyPos(i, T), o = 0.45 + 0.4 * sin(T * (1.5 + Qi.rnd(i, 0.6)) + Double(i) * 1.7) + energy * 0.3, rr = (pad ? 16.0 : 12) * (1 + energy * 0.5)
-            Qd.glow(ctx, p.x, p.y, rr, Qi.C(0xeaffa0), clamp(o, 0.12, 1))
-            ctx.fill(ellipsePath(p.x, p.y, 2.6, 2.6), with: .color(Qi.C(0xfbffd8, clamp(o + 0.2, 0.3, 1))))
-        }
         notes.draw(ctx); sparks.draw(ctx)
     }
 }

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 구슬 길 — 구불구불한 철사 셋(물결·고리·무지개)에 큰 구슬이 서너 알씩. 구슬을 끌면 철사를 따라서만 미끄러지고,
 /// 구슬끼리 밀리며 딱 소리가 난다. 끝(별)까지 간 구슬은 종을 울리고, 모두 끝에 닿으면 환호 뒤에 주르륵 되돌아온다.
-/// 철사 셋이 한 나무 틀(받침과 기둥)에 걸린 장난감 하나로, 창가 탁자 위에 서 있다.
+/// 철사 셋이 한 나무 틀(받침과 기둥)에 걸린 장난감 하나다.
 final class BeadsPlay: ToyModel {
     private struct Bead { var pos: Double; var paint: QaPaint; var atEnd = false, v = 0.0, pulse = 9.0 }
     private struct Wire {
@@ -150,26 +150,7 @@ final class BeadsPlay: ToyModel {
         guard W > 0, postX.count >= 2 else { return }
         let T = clock.T, fx = Double(frame.minX), fw = Double(frame.width), bottom = Double(frame.maxY), top = Double(frame.minY)
         let tableY = bottom - baseH * (pad ? 1.6 : 0.9)
-        // 창가 탁자: 물방울 벽, (넓으면) 창과 선반, 나무 탁자
-        Qa.wall(ctx, W, H, floorY: tableY, hex: 0xebe3f1, pattern: 1, tint: 0xffffff, strength: 0.5)
-        if pad {
-            let lx = (fx - 20) / 2, rx = (fx + fw + 20 + W) / 2, ww = min(190, fx - 70)
-            Qa.window(ctx, CGRect(x: lx - ww / 2, y: H * 0.12, width: ww, height: ww * 1.3), t: T, curtain: 0xc9b6e6)
-            Qa.picture(ctx, CGRect(x: lx - 50, y: H * 0.12 + ww * 1.3 + 70, width: 100, height: 112), kind: 1, tilt: -0.03)
-            Qa.shelf(ctx, rx, H * 0.2, min(210, fx - 50), items: [(.rocket, -0.4, 30), (.duck, 0.45, 28)], t: T)
-            Qa.picture(ctx, CGRect(x: rx - 60, y: H * 0.26, width: 120, height: 100), kind: 3, tilt: 0.03)
-            Qa.wallClock(ctx, rx, H * 0.26 + 170, 42, t: T)
-            Qa.bunting(ctx, CGPoint(x: -30, y: H * 0.03), CGPoint(x: W + 30, y: H * 0.04), sag: 50, n: 17, t: T)
-        } else {
-            Qa.bunting(ctx, CGPoint(x: -20, y: H * 0.04), CGPoint(x: W + 20, y: H * 0.05), sag: wide ? 20 : 30, n: wide ? 15 : 9, t: T)
-        }
-        ctx.fill(Path(CGRect(x: -BLEED, y: tableY - 10, width: W + BLEED * 2, height: 10)), with: .color(Qa.col(0xb98a55)))
-        Qa.planks(ctx, W, H, floorY: tableY, hex: 0xe0bc8a)
-        if pad {
-            ctx.thing(.bear, fx - 120, bottom + 40, k: 74, t: T, a: gazeT < 0.6 ? gazeT / 0.6 : 0, flip: true)         // 구경하는 곰
-            Qa.blocks(ctx, fx + fw + 110, bottom + 30, 42); Qa.plant(ctx, W * 0.94, tableY + 50, 64, t: T, pot: 0xc9b6e6)
-            if W < H { ctx.thing(.train, fx + fw + 150, bottom + 150, k: 40, t: T) }
-        }
+        Backdrops.plain(ctx, W, H, 0xebe3f1, floor: 0xe0bc8a, floorY: tableY / H)
         // 나무 틀: 받침, 기둥, 기둥 머리 공
         Qa.contact(ctx, fx + fw / 2, bottom + 2, fw * 0.56, 0.24, flat: 0.05)
         Qa.wood(ctx, Qa.rr(fx - postW * 0.5, bottom - baseH, fw + postW, baseH, baseH * 0.36), Qa.oak, seed: 4)

@@ -9,7 +9,7 @@ final class ButterflyPlay: ToyModel {
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
     private var u: Double { min(W, H, 560) * 1.3 }               // 손에 잡히는 크기(아이패드에서도 더 커지지 않는다)
-    private var joy = 9.0, lastStage = 0, demoed = false
+    private var demoed = false
     /// 0 알, 1 먹이기, 2 가지로, 3 번데기 데우기, 4 날개 펴기, 5 날기, 6 알 낳기, 7 떠나기
     private var stage = 0, round = 0
     private var taps = 0, eggWob = 9.0, hasEgg = true
@@ -38,7 +38,7 @@ final class ButterflyPlay: ToyModel {
     func tick(_ date: Date, _ size: CGSize) {
         W = Double(size.width); H = Double(size.height)
         let dt = clock.step(date); sparks.tick(dt)
-        eggWob += dt; catWig += dt; rubT += dt; joy += dt
+        eggWob += dt; catWig += dt; rubT += dt
         if !demoed {
             demoed = true
             switch Qe.demo {                                    // (확인용) 단계마다 건너뛴다
@@ -50,7 +50,6 @@ final class ButterflyPlay: ToyModel {
             }
         }
         if Qe.demo == 1 { eat = min(eat, 0.9) } else if Qe.demo == 4 { flown = 0; air = 0 }
-        if stage != lastStage { lastStage = stage; joy = 0 }
         switch stage {
         case 1:
             guard eat >= 0 else { break }
@@ -162,25 +161,8 @@ final class ButterflyPlay: ToyModel {
         } }
     }
 
-    private func drawGarden(_ ctx: GraphicsContext) {
-        let T = clock.T, gy = H * 0.84
-        Qe.sky(ctx, W, H, 0xbfe3f2, 0xeef8ea, to: gy)
-        Qe.sun(ctx, W * 0.15, H * 0.19, clamp(u * 0.05, 24, 40), t: T)
-        Qe.cloud(ctx, W * 0.5 + sin(T * 0.1) * W * 0.1, H * 0.14, clamp(u * 0.04, 18, 30)); Qe.cloud(ctx, W * 0.2 - sin(T * 0.08) * W * 0.08, H * 0.34, clamp(u * 0.03, 14, 24), o: 0.8)
-        for i in 0..<8 {                                                         // 멀리 흐릿한 수풀
-            let x = Qg.rnd(i, 0.618) * W, y = H * (0.3 + Qg.rnd(i, 0.371) * 0.5), r = u * (0.12 + Qg.rnd(i, 0.27) * 0.12)
-            ctx.fill(ellipsePath(x, y, r, r * 0.9), with: .color(Color(hex: i % 2 == 0 ? 0x8fd3a0 : 0xa8dfb4, opacity: 0.22)))
-        }
-        // 오른쪽 가장자리의 나무 줄기(가지가 여기서 뻗는다)
-        let tw = twig, tx = W - u * 0.035
-        ctx.fill(Path(CGRect(x: tx, y: -BLEED, width: BLEED + u, height: H + BLEED * 2)), with: .color(Color(hex: 0x9a6a44)))
-        ctx.fill(Path(CGRect(x: tx, y: -BLEED, width: u * 0.012, height: H + BLEED * 2)), with: .color(.white.opacity(0.12)))
-        for j in 0..<6 { ctx.fill(Path(roundedRect: CGRect(x: tx + u * 0.016, y: H * (0.08 + Double(j) * 0.17), width: 4, height: u * 0.05), cornerRadius: 2), with: .color(Color(hex: 0x7a5236, opacity: 0.5))) }
-        Qe.hill(ctx, W, H, y: gy, amp: u * 0.012, len: u * 0.4, phase: 1.2, Color(hex: 0xa6dfae), Color(hex: 0x86cf98))
-        for i in 0..<7 {
-            let x = W * (0.34 + Qg.rnd(i, 0.618) * 0.6), y = gy + u * 0.03 + Qg.rnd(i, 0.371) * (H - gy)
-            if i % 2 == 0 { Qe.tuft(ctx, x, y, clamp(u * 0.03, 12, 20), c: Color(hex: 0x6fc98a), t: T) } else { Qe.flower(ctx, x, y, clamp(u * 0.03, 12, 20), c: [.white, Color(hex: 0xf7a1b6), Color(hex: 0xfbe07a)][i % 3], t: T) }
-        }
+    private func drawBranch(_ ctx: GraphicsContext) {
+        let T = clock.T, tw = twig
         // 나뭇가지(2단계에는 여기로 오라고 빛난다)
         if stage == 2, climb < 0 { Qe.glow(ctx, tw.x, tw.y, u * 0.13, .mustard, t: T, o: 0.75) }
         var branch = Path(); branch.move(to: CGPoint(x: W * 0.5, y: tw.y + u * 0.025)); branch.addQuadCurve(to: CGPoint(x: W + 20, y: tw.y - u * 0.05), control: CGPoint(x: tw.x, y: tw.y - u * 0.02))
@@ -188,15 +170,13 @@ final class ButterflyPlay: ToyModel {
         ctx.stroke(branch, with: .color(Color(hex: 0x9a6a44)), style: StrokeStyle(lineWidth: u * 0.034, lineCap: .round))
         ctx.stroke(branch.offsetBy(dx: 0, dy: -u * 0.008), with: .color(.white.opacity(0.14)), style: StrokeStyle(lineWidth: u * 0.008, lineCap: .round))
         leafShape(ctx, W * 0.56, tw.y - u * 0.035, u * 0.06, -0.6 + sin(T * 1.4) * 0.05, 0x5fbf7a); leafShape(ctx, W * 0.9, tw.y - u * 0.085, u * 0.065, -2.4 + sin(T * 1.2) * 0.05, 0x8fd39a)
-        // 지켜보는 달팽이
-        let hop = joy < 0.6 ? sin(joy / 0.6 * .pi) * u * 0.03 : 0
-        ctx.thing(.snail, W * 0.82, H * 0.955 - hop, k: clamp(u * 0.105, 42, 62), t: T, a: joy < 1 ? joy : 0)
     }
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, green: UInt32 = 0x5fbf7a, light: UInt32 = 0x8fd39a, tw = twig
-        drawGarden(ctx)
+        Backdrops.plain(ctx, W, H, 0xbfe3f2, floor: 0xa6dfae, floorY: 0.84)
+        drawBranch(ctx)
         // 큰 잎과 줄기, 잎 더미
         let lf = leaf, sway = sin(T * 1.1) * 0.015
         var stem = Path(); stem.move(to: CGPoint(x: lf.x - u * 0.3, y: lf.y)); stem.addQuadCurve(to: CGPoint(x: lf.x - u * 0.2, y: H * 0.86), control: CGPoint(x: lf.x - u * 0.4, y: lf.y + u * 0.1))

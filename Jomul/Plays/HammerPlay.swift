@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 망치 통통 — 말뚝 다섯이 솟은 나무 받침. 말뚝을 누르면 망치가 내려쳐 한 칸씩 들어가고(세 번이면 납작),
 /// 그 바람에 옆 말뚝이 살짝 솟는다. 말뚝마다, 깊이마다 소리 높이가 다르다.
-/// 다 들어가면 받침이 빙글 뒤집혀 말뚝이 다시 솟아 있다. 연장이 걸린 작은 목공 책상 위에서 논다.
+/// 다 들어가면 받침이 빙글 뒤집혀 말뚝이 다시 솟아 있다. 받침과 망치는 책상 널 위에 놓인다.
 final class HammerPlay: ToyModel {
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
@@ -69,43 +69,6 @@ final class HammerPlay: ToyModel {
         }
     }
 
-    /// 연장이 걸린 구멍판(뒷벽): 두드리면 연장이 달랑거린다
-    private func pegboard(_ ctx: GraphicsContext, _ r: CGRect) {
-        let x = Double(r.minX), y = Double(r.minY), w = Double(r.width), h = Double(r.height), T = clock.T
-        ctx.fill(Qa.rr(x - 6, y - 2, w + 12, h + 12, 12), with: .color(Qa.col(0x4a3020, 0.12)))
-        Qa.wood(ctx, Qa.rr(x - 6, y - 6, w + 12, h + 12, 12), Qa.beech, grain: 0.5)
-        ctx.fill(Qa.rr(x, y, w, h, 8), with: .color(Qa.col(0xf3e6cc)))
-        let stepX = w / Double(max(4, Int(w / 30))), stepY = h / Double(max(3, Int(h / 30)))
-        var yy = y + stepY / 2
-        while yy < y + h { var xx = x + stepX / 2; while xx < x + w { ctx.fill(ellipsePath(xx, yy, 2.6, 2.6), with: .color(Qa.col(0xc9ae84))); xx += stepX }; yy += stepY }
-        let sway = Qa.jelly(bump, 0.9, 13) * 0.16, k = min(w / 4.6, h / 2.3)
-        for (i, fx) in [0.14, 0.38, 0.62, 0.86].enumerated() {
-            var g = ctx
-            g.translateBy(x: x + w * fx, y: y + h * 0.16); g.rotate(by: .radians(sway * (i % 2 == 0 ? 1 : -0.8) + sin(T * 0.9 + Double(i) * 1.7) * 0.012))
-            g.fill(ellipsePath(0, 0, 5, 5), with: .color(Qa.col(Qa.walnut)))
-            switch i {
-            case 0:                                                      // 톱
-                Qa.solid(g, Qa.rr(-k * 0.3, k * 0.05, k * 0.6, k * 0.5, k * 0.16), .coral)
-                g.fill(Qa.rr(-k * 0.13, k * 0.17, k * 0.26, k * 0.22, k * 0.09), with: .color(Qa.col(0xf3e6cc)))
-                var blade = Path()
-                blade.move(to: CGPoint(x: -k * 0.26, y: k * 0.5)); blade.addLine(to: CGPoint(x: k * 0.26, y: k * 0.5)); blade.addLine(to: CGPoint(x: k * 0.14, y: k * 1.55))
-                for j in 0..<6 { let yj = k * (1.55 - Double(j) * 0.175); blade.addLine(to: CGPoint(x: -k * (0.1 + Double(j) * 0.027) - k * 0.06, y: yj - k * 0.09)); blade.addLine(to: CGPoint(x: -k * (0.1 + Double(j + 1) * 0.027), y: yj - k * 0.175)) }
-                blade.closeSubpath()
-                g.fill(blade, with: .color(Qa.col(0xc4ccd2)))
-            case 1:                                                      // 자
-                Qa.solid(g, Qa.rr(-k * 0.13, k * 0.02, k * 0.26, k * 1.55, k * 0.06), .mustard)
-                for j in 1..<8 { g.fill(Path(CGRect(x: -k * 0.13, y: k * 0.02 + Double(j) * k * 0.19, width: k * (j % 2 == 0 ? 0.14 : 0.09), height: 2.5)), with: .color(Qa.col(0x8a6a2a, 0.6))) }
-            case 2:                                                      // 드라이버
-                Qa.solid(g, Qa.rr(-k * 0.17, k * 0.02, k * 0.34, k * 0.62, k * 0.15), .sky)
-                g.fill(Qa.rr(-k * 0.045, k * 0.62, k * 0.09, k * 0.8, k * 0.03), with: .color(Qa.col(0xb4bcc4)))
-            default:                                                     // 붓
-                Qa.wood(g, Qa.rr(-k * 0.08, k * 0.02, k * 0.16, k * 0.9, k * 0.08), Qa.oak, grain: 0)
-                g.fill(Qa.rr(-k * 0.16, k * 0.86, k * 0.32, k * 0.2, k * 0.03), with: .color(Qa.col(0xb4bcc4)))
-                Qa.solid(g, Qa.rr(-k * 0.16, k * 1.04, k * 0.32, k * 0.42, k * 0.1), .sage)
-            }
-        }
-    }
-
     /// 나무 망치: 원점은 머리 아랫면(때리는 자리), 손잡이는 옆으로 뻗는다
     private func mallet(_ ctx: GraphicsContext) {
         let hd = L * 0.4, hl = L * 0.58
@@ -126,30 +89,7 @@ final class HammerPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, ty = tableY
-        // 작은 목공 책상: 벽에는 구멍판과 연장, 창, 앞에는 도톰한 책상 널
-        Qa.wall(ctx, W, H, floorY: ty, hex: 0xdfe9ee, pattern: 4, tint: 0xffffff, strength: 0.4)
-        if pad {
-            pegboard(ctx, CGRect(x: W * 0.5 - 270, y: H * (W > H ? 0.1 : 0.2), width: 540, height: W > H ? 240 : 290))
-            Qa.window(ctx, CGRect(x: W * 0.07, y: H * (W > H ? 0.13 : 0.1), width: W > H ? 190 : 200, height: 250), t: T, curtain: 0xf2d08a)
-            Qa.shelf(ctx, W * 0.86, H * (W > H ? 0.25 : 0.15), 210, items: [(.robot, -0.45, 34), (.clock, 0.5, 28)], t: T)
-            Qa.picture(ctx, CGRect(x: W * 0.86 - 50, y: H * (W > H ? 0.3 : 0.47), width: 100, height: 86), kind: 2, tilt: 0.03)
-            if W < H { Qa.picture(ctx, CGRect(x: W * 0.08, y: H * 0.46, width: 120, height: 100), kind: 0, tilt: -0.03) }
-        } else if wide {
-            pegboard(ctx, CGRect(x: W * 0.25, y: H * 0.1, width: W * 0.38, height: H * 0.34))
-            Qa.window(ctx, CGRect(x: W * 0.06, y: H * 0.1, width: W * 0.11, height: H * 0.3), t: T, curtain: 0xf2d08a)
-            Qa.shelf(ctx, W * 0.84, H * 0.3, W * 0.2, items: [(.robot, -0.45, H * 0.07), (.clock, 0.5, H * 0.055)], t: T)
-        } else {
-            pegboard(ctx, CGRect(x: W * 0.09, y: H * 0.13, width: W * 0.82, height: H * 0.22))
-        }
-        ctx.fill(Path(CGRect(x: -BLEED, y: ty - 12, width: W + BLEED * 2, height: 12)), with: .color(Qa.col(0xb98a55)))        // 책상 뒤턱
-        Qa.planks(ctx, W, H, floorY: ty, hex: 0xe2bd88)
-        if pad {
-            Qa.books(ctx, W * 0.08, ty + 70, 60, [0x8fbfe6, 0xe8806a, 0xf5d36a]); Qa.blocks(ctx, W * 0.2, ty + 150, 40)
-            Qa.plant(ctx, W * 0.93, ty + 40, 60, t: T, pot: 0x8fbfe6)
-            ctx.thing(.bear, W * 0.12, ty + 300, k: 62, t: T, a: bump < 0.5 ? bump / 0.5 : 0, flip: true)        // 구경하는 곰: 통 칠 때마다 움찔
-        } else if !wide {
-            Qa.blocks(ctx, W * 0.84, H * 0.95, u * 0.075)
-        }
+        Backdrops.plain(ctx, W, H, 0xdfe9ee, floor: 0xe2bd88, floorY: ty / H)
         // 받침
         let frameW = bw + 10
         Qa.contact(ctx, cx, cy + sideH + 3, frameW * 0.54, 0.24, flat: 0.06)

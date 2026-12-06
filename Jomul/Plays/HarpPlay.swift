@@ -2,15 +2,14 @@ import SwiftUI
 
 /// 하프: 기둥·굽은 목·비스듬한 울림통으로 된 금빛 하프에 길이가 다른 줄 열 개. 손가락으로 쓸면 지나가는 줄마다 차례로 튕기고(빨리 쓸수록 크게),
 /// 줄이 파르르 떨다가 잦아든다. 줄 하나를 톡 치면 그 줄만 울린다. 두 옥타브 오음계라 어떻게 쓸어도 고운 소리가 난다.
-/// 기둥 꼭대기의 새와 방석 위 곰이 듣다가, 주르륵 길게 쓸면 좋아서 들썩인다.
+/// 주르륵 길게 쓸면 반짝이 잔치가 열린다.
 final class HarpPlay: ToyModel {
     private struct Wire { var amp = 0.0, since = 9.0, dir = 1.0, at = 0.5 }
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
-    private var u: Double { min(W, H) }
     private var wires = [Wire](repeating: Wire(), count: 10)
     private var fingers: [Int: CGPoint] = [:]
-    private var joy = 0.0, run = 0.0, wow = 9.0, idle = 0.0, demoT = 0.0     // run: 잇달아 튕긴 줄 수(스르르 줄어든다)
+    private var run = 0.0, wow = 9.0, idle = 0.0, demoT = 0.0     // run: 잇달아 튕긴 줄 수(스르르 줄어든다)
     // 하프가 들어가는 칸
     private var big: Bool { Qd.big(W, H) }
     private var hw: Double { min(W * 0.88, H * 1.15, 540) }              // 아이패드에서도 하프는 손 크기 그대로
@@ -29,7 +28,7 @@ final class HarpPlay: ToyModel {
     func tick(_ date: Date, _ size: CGSize) {
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt); wow += dt; idle += dt
-        joy *= exp(-1.2 * dt); run = max(0, run - dt * 5)
+        run = max(0, run - dt * 5)
         for i in 0..<10 { wires[i].since += dt; wires[i].amp *= exp(-2.4 * dt) }
         if Qd.demo > 0 { demoT += dt; let n = Int(demoT / 0.07); if n < 10, wires[n].since > 1 { pluck(n, 0.9, 1, by + hh * 0.5) }; if demoT > 2.2 { demoT = 0 } }   // (확인용)
     }
@@ -38,26 +37,20 @@ final class HarpPlay: ToyModel {
         guard wires[i].since > 0.07 else { return }
         S.pluck(PENTA[i], v); Haptic.buzz(v > 0.7 ? 6 : 4)
         wires[i] = Wire(amp: v, since: 0, dir: dir, at: clamp((y - top(i)) / max(1, bottom(i) - top(i)), 0.2, 0.8))
-        joy = min(1.5, joy + 0.3); run += 1; idle = 0
+        run += 1; idle = 0
         let c: Color = i % 5 == 0 ? .coral : (i % 5 == 3 ? .sky : .mustard)
         sparks.add(0, sx(i), clamp(y, top(i), bottom(i)), vx: dir * 60, vy: -60, life: 0.5, c: c, size: 0.6)
         if Int.random(in: 0..<3) == 0 { sparks.add(5, sx(i), top(i) - th, vx: Double.random(in: -20...20), vy: -60, life: 1.1, size: 1.1) }
         if run >= 7, wow > 2 {                                           // 길게 주르륵: 반짝이 잔치
             wow = 0; S.bell(PENTA[9] * 2, 0.25); Haptic.buzz(9)
             for j in 0..<10 { sparks.add(0, sx(j), top(j) - th * 0.5, vx: Double.random(in: -60...60), vy: -200, life: 1.0, c: [Color.mustard, .white, .coral][j % 3]) }
-            sparks.hearts(bearAt.x, bearAt.y - bearK * 2, n: 2)
         }
     }
-
-    private var bearK: Double { min(hw * 0.12, hh * 0.085) }
-    private var bearAt: CGPoint { CGPoint(x: bx + hw * 0.78, y: by + hh * 0.97) }
 
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {
         switch phase {
         case .began:
             fingers[id] = p
-            let b = bearAt
-            if hypot(p.x - b.x, p.y - (b.y - bearK)) < bearK * 1.2 { joy = 1.5; S.boing(PENTA[4], 0.5); Haptic.buzz(6); sparks.hearts(b.x, b.y - bearK * 2, n: 1); return }
             let i = clamp(Int(((p.x - sx(0)) / gap).rounded()), 0, 9)
             pluck(i, 0.7, p.x < sx(i) ? 1 : -1, p.y)
         case .moved:
@@ -73,34 +66,7 @@ final class HarpPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, gold = Qd.C(0xe6bc45), goldD = Qd.C(0xc9952e), goldL = Qd.C(0xf5d778), th = th
-        // 볕 드는 방: 물방울 벽지, 창, 깔개
-        let fy = (by + hh * 0.93) / H
-        Qd.room(ctx, W, H, wall: 0xefe8f6, tint: 0xe2d8ee, floor: 0xdcbf94, floorY: fy, pattern: 2)
-        if bx > 140 {
-            let ww = min(bx * 0.6, H * 0.34, 260)
-            Qd.window(ctx, CGRect(x: bx * 0.5 - ww / 2, y: H * 0.2, width: ww, height: ww * 1.25), t: T, curtain: 0xb9a6e6, arch: true)
-            Qd.picture(ctx, CGRect(x: W - bx * 0.5 - ww * 0.4, y: H * 0.22, width: ww * 0.8, height: ww * 0.9), kind: 0, tilt: 0.04)
-            Qd.plant(ctx, W - bx * 0.45, H * fy + min(u * 0.05, 40), k: min(u * 0.11, 80), t: T, pot: 0x9a7fd0)
-            if big {                                                     // 넓은 방: 깃발 줄, 그림 하나 더, 방석에 앉은 손님들
-                Qd.bunting(ctx, from: CGPoint(x: -20, y: H * 0.09), to: CGPoint(x: W + 20, y: H * 0.09), sag: 44, n: 17, t: T, colors: [0xb9a6e6, 0xf5c93a, 0xe9a6b0, 0x4fb8a0])
-                Qd.picture(ctx, CGRect(x: W - bx * 0.5 - 60, y: H * 0.22 + ww + 20, width: 120, height: 110), kind: 2, tilt: -0.04)
-                for (j, kind) in [K.sheep, .chick].enumerated() {
-                    let x = bx * (0.34 + Double(j) * 0.42), y = H * fy + 70 + Double(j) * 46, bob = abs(sin(T * 8 + Double(j))) * min(1, joy) * 12
-                    ctx.fill(ellipsePath(x, y + 4, 62, 16), with: .color(Qd.C(j == 0 ? 0x4fb8a0 : 0xf5c93a)))
-                    ctx.thing(kind, x, y - bob, k: j == 0 ? 50 : 46, t: T, flip: true, shadow: false)
-                }
-            }
-        } else {
-            // 좁은 화면: 줄 뒤는 비워 두고(줄이 잘 보이게) 머리 위에 깃발 줄만
-            Qd.bunting(ctx, from: CGPoint(x: -20, y: H * 0.095), to: CGPoint(x: W + 20, y: H * 0.095), sag: H * 0.03, n: 9, t: T, colors: [0xb9a6e6, 0xf5c93a, 0xe9a6b0, 0x4fb8a0])
-        }
-        Qd.rug(ctx, bx + hw * 0.45, by + hh * 1.0, hw * 0.62, max(18, hh * 0.05), 0xb9a6e6, 0xf1e6c8)
-        // 방석 위에서 듣는 곰
-        let b = bearAt, bk = bearK, bob = abs(sin(T * 8)) * min(1, joy) * bk * 0.22
-        ctx.fill(ellipsePath(b.x, b.y + bk * 0.08, bk * 1.15, bk * 0.3), with: .color(Qd.C(0xe8604a)))
-        ctx.fill(ellipsePath(b.x, b.y, bk * 1.05, bk * 0.24), with: .color(Qd.C(0xf08a72)))
-        var bg = ctx; bg.translateBy(x: b.x, y: b.y - bob); bg.rotate(by: .radians(sin(T * 1.4) * 0.05 * (1 + joy)))
-        bg.thing(.bear, 0, 0, k: bk, t: T, sx: 1 + bob / bk * 0.2, sy: 1 + sin(T * 1.8) * 0.015, shadow: false)
+        Backdrops.plain(ctx, W, H, 0xefe8f6, floor: 0xdcbf94, floorY: (by + hh * 0.93) / H)
         // 하프 틀: 받침, 울림통, 기둥, 굽은 목
         let frame = CGRect(x: bx, y: by, width: hw, height: hh)
         Backdrops.shadow(ctx, bx + hw * 0.3, by + hh * 1.0, hw * 0.4)
@@ -149,9 +115,6 @@ final class HarpPlay: ToyModel {
             ctx.fill(ellipsePath(x, t0, lw * 0.9, lw * 0.9), with: .color(goldD)); ctx.fill(ellipsePath(x, t0 - 1, lw * 0.5, lw * 0.5), with: .color(goldL))
             ctx.fill(ellipsePath(x, b0, lw * 0.8, lw * 0.8), with: .color(Qd.C(0x8a6238)))
         }
-        // 기둥 머리 위의 새: 줄이 울리면 들썩이며 노래한다
-        let c = P(0.07, neckY(0.07)), sk = max(th * 1.25, min(u * 0.075, 54)), flip = wow < 0.6 ? sin(wow / 0.6 * .pi) : 0
-        ctx.thing(.bird, c.x + th * 0.2, c.y - th * 0.3 + sin(T * 1.6) * 2 - abs(sin(T * 9)) * min(1, joy) * sk * 0.35 - flip * sk * 0.9, k: sk, t: T * (0.3 + joy), flip: true, shadow: false)
         sparks.draw(ctx)
     }
 }
