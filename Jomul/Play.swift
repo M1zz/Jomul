@@ -80,7 +80,7 @@ enum Plays {
         PlayVillage(name: "물과 바람", sky: (0xbfe3f2, 0xeaf5fa), ground: (0x9fd8e8, 0x6fbfd8), decor: [.palm, .shell, .windmill], fliers: [.kite, .cloud, .bird],
                     plays: [.pour, .fishing, .bubbles, .kite, .snowman, .dig, .weather, .carwash, .frogs], house: .lighthouse),
         PlayVillage(name: "돌봄 마을", sky: (0xcdeed9, 0xeefaf1), ground: (0xa8dfb4, 0x8fd3a0), decor: [.house, .tree, .flower], fliers: [.butterfly, .bee],
-                    plays: [.doctor, .salon, .laundry, .fire, .post, .puppy, .sheep, .butterfly, .harvest]),
+                    plays: [.doctor, .salon, .laundry, .fire, .post, .puppy, .sheep, .butterfly, .harvest], house: .vet),
         PlayVillage(name: "놀이 마당", sky: (0xfbe3a6, 0xfff5d6), ground: (0xf5c93a, 0xe0b02a), decor: [.tent, .swing, .slide], fliers: [.balloon, .bird],
                     plays: [.cups, .seek, .memory, .stones, .tug, .beepath, .world, .dragonfly], house: .circus),
         PlayVillage(name: "별밤 마을", sky: (0x1f2a4d, 0x3a4a80), ground: (0x4a5a94, 0x36457a), night: true, decor: [.cabin, .pine, .telescope], fliers: [.star, .comet, .lantern],
