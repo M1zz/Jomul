@@ -81,7 +81,7 @@ https://m1zz.github.io/Jomul/
 
 ### 이름
 
-Jomul: Toddler Toy Village
+Jomul Jomul: Toy Village
 
 ### 부제
 
@@ -89,7 +89,7 @@ Gentle learning games for kids
 
 ### 키워드
 
-baby,preschool,sensory,educational,offline,animals,music,shapes,colors,puzzle,pretend,farm,blocks
+baby,preschool,sensory,educational,offline,animals,music,shapes,colors,puzzle,toddler,farm,blocks
 
 ### 프로모션 텍스트
 
@@ -100,7 +100,7 @@ Tap the xylophone, feed the rabbit a carrot, blow real breath to make bubbles. T
 A toy village where little hands tap, drag, rub and blow to play.
 No ads, no purchases, and no internet needed.
 
-Jomul lets children handle the toys on screen the way they handle real ones. There is nothing to read, no score to chase, no timer and no wrong answer. A child touches something, and the toy answers back.
+Jomul Jomul lets children handle the toys on screen the way they handle real ones. There is nothing to read, no score to chase, no timer and no wrong answer. A child touches something, and the toy answers back.
 
 The home village
 At the Concert, play the xylophone, guitar, drum and bells. Turn on the band and the other instruments play along.
@@ -153,7 +153,7 @@ https://m1zz.github.io/Jomul/en/
 
 ## 심사 메모
 
-Jomul is a play app for young children. It has no account, no login, no ads, no in-app purchases and no network access, so no demo account is needed.
+Jomul Jomul is a play app for young children. It has no account, no login, no ads, no in-app purchases and no network access, so no demo account is needed.
 
 How to see everything quickly: the app starts with a single farm and the world grows as you play. Pinch with two fingers on the village screen to zoom out and every place becomes reachable right away. Swipe sideways on the village screen to visit the eleven neighbouring villages. Tap the wooden handle at the top centre of the screen to go back one level.
 

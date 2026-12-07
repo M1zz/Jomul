@@ -13,7 +13,7 @@ DeployBar 가 이 파일을 읽어 App Store 의 '이 버전의 새로운 기능
 
 ### App Store (English)
 
-Jomul opens its doors for the first time
+Jomul Jomul opens for the first time
 Over ninety activities in twelve villages
 Tap, drag, rub and blow to play
 No ads, no purchases, no internet needed

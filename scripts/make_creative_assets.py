@@ -40,7 +40,7 @@ SEARCH = {
 # 헤더는 처음 온 사람에게 **한 가지 약속**만 한다.
 HEADER = {
     "ko": ("조물조물", "아이 손으로 만지는<br>장난감 마을"),
-    "en": ("Jomul", "A toy village<br>for little hands"),
+    "en": ("Jomul Jomul", "A toy village<br>for little hands"),
 }
 
 # ⚠️ 바탕 · 글자색은 기존 스크린샷(make_marketing_screenshots.py)과 같다. 다르면 페이지에서
