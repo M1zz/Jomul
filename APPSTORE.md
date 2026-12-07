@@ -89,7 +89,7 @@ Gentle learning games for kids
 
 ### 키워드
 
-baby,preschool,sensory,educational,offline,animals,music,shapes,colors,puzzle,pretend,farm,blocks,train
+baby,preschool,sensory,educational,offline,animals,music,shapes,colors,puzzle,pretend,farm,blocks
 
 ### 프로모션 텍스트
 
