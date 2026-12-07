@@ -171,3 +171,12 @@ Animal sounds are CC0 recordings from freesound.org. All other sounds are synthe
 <!-- 내용 문항이 전부 '해당 없음' 인 앱이면 아래 줄의 주석을 풀어라.
      애플에 하는 내용 신고이므로 사람이 판단해서 적는다. -->
 해당 없음
+
+## 카테고리
+
+엔터테인먼트
+
+## 콘텐츠 권한
+
+<!-- 사용자 신고 (2026-12-07): freesound.org 의 CC0 동물 울음 다섯 개와 OFL 글꼴 Jua 가 들어 있고, 쓸 권리가 있다. -->
+있음
