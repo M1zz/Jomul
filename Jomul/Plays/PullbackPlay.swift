@@ -76,6 +76,7 @@ final class PullbackPlay: ToyModel {
         let cols: [UInt32] = [0xe8604a, 0xf5c93a, 0x4fa3dc, 0x4fb8a0, 0x9a7fd0, 0xf28a3a]
         let plans: [[(Double, Int)]] = [[(0, 0), (0, 1), (0, 2), (0, 3)], [(-1.05, 0), (0, 0), (1.05, 0), (-0.52, 1), (0.52, 1), (0, 2)], [(-0.53, 0), (0.53, 0), (-0.53, 1), (0.53, 1), (0, 2)]]
         var tw = 0
+        defer { if N2.demo == 5 { for i in bodies.indices where bodies[i].kind == 1 && i % 2 == 0 { bodies[i].up = false; bodies[i].tilt = 1; bodies[i].a = -.pi / 2; bodies[i].h = bodies[i].r * 2 } } }      // (확인용) 핀 절반을 위쪽으로 곧게 눕혀 놓는다
         for (n, it) in Self.courses[course % 4].enumerated() where !it.4 || pad {
             let c = spot(it.1, it.2)
             switch it.0 {
@@ -102,7 +103,7 @@ final class PullbackPlay: ToyModel {
 
     func tick(_ date: Date, _ size: CGSize) {
         if size.width != W || size.height != H {
-            if W == 0, N2.demo > 1, N2.demo < 90 { car = N2.demo - 1; course = N2.demo - 1 }      // (확인용) 2…4는 다른 차·다른 배치로 시작
+            if W == 0, N2.demo > 1, N2.demo < 5 { car = N2.demo - 1; course = N2.demo - 1 }      // (확인용) 2…4는 다른 차·다른 배치로 시작
             W = size.width; H = size.height; build()
         }
         let dt = clock.step(date); sparks.tick(dt)
@@ -272,7 +273,10 @@ final class PullbackPlay: ToyModel {
         sparks.burst(mx, my - topY, n: 9, speed: 190); Cheer.good(t); World.shared.add(2)
     }
     private func fell(_ i: Int, _ nx: Double, _ ny: Double) {
-        bodies[i].up = false; bodies[i].a = atan2(ny, nx); bodies[i].wa = Double.random(in: -3...3); bodies[i].h = bodies[i].r * 2
+        bodies[i].up = false
+        var a = atan2(ny, nx)
+        for v in [-Double.pi / 2, Double.pi / 2] { let d = turn(a, v); if abs(d) < 0.45 { a = v + (d >= 0 ? 0.45 : -0.45) } }      // 위·아래로 곧게 눕지 않게 살짝 비스듬히
+        bodies[i].a = a; bodies[i].wa = Double.random(in: -3...3); bodies[i].h = bodies[i].r * 2
         if !bodies.contains(where: { $0.kind == 1 && $0.up }) { sparks.burst(bodies[i].x, bodies[i].y - k, n: 9, speed: 190); Cheer.good(1); World.shared.add(2) }
     }
     private func ring(_ v: Double) {
@@ -376,10 +380,11 @@ final class PullbackPlay: ToyModel {
             let e = (idle - 4).truncatingRemainder(dividingBy: 3), o = e < 0.5 ? -N2.ease(e / 0.5) : -(1 - N2.back((e - 0.5) / 0.3))
             x += fx * o * k * 0.7 + (e < 0.5 ? sin(T * 70) * e : 0); y += fy * o * k * 0.7
         }
+        let gx = x; x -= z * lean                                           // 그림자는 바닥에 남고 차만 들린다
         let u = k * (1 + z / (k * 11)), L = m.L, hw = m.hw, sq = squash.x * 0.05 - wind * 0.05, sx = 1 + sq, sy = 1 - sq
         func S(_ p: Path, lift: Double, h: Double, _ hex: UInt32, side: Color? = nil) { slab(ctx, p, x, y - z, a, lift: lift * u, h: h * u, hex, side: side, sx: sx, sy: sy) }
         func at(_ lx: Double, _ ly: Double, _ lift: Double) -> CGPoint { CGPoint(x: x + (fx * lx * sx - fy * ly * sy) * u, y: y - z + (fy * lx * sx + fx * ly * sy) * u - lift * u) }
-        ctx.fill(box(-L, L, hw, 0.45, u * max(0.5, 1 - z / (k * 9))).applying(CGAffineTransform(rotationAngle: a)).offsetBy(dx: x + z * 0.12, dy: y + 3), with: .color(Color(hex: 0x2f3b55, opacity: 0.16)))
+        ctx.fill(box(-L, L, hw, 0.45, u * max(0.5, 1 - z / (k * 9))).applying(CGAffineTransform(rotationAngle: a)).offsetBy(dx: gx + z * 0.12, dy: y + 3), with: .color(Color(hex: 0x2f3b55, opacity: 0.2)))
         for wx in [-L * 0.58, L * 0.58] { for wy in [-hw, hw] {                // 바퀴
             S(Path(roundedRect: CGRect(x: (wx - 0.42) * u, y: (wy - 0.19) * u, width: 0.84 * u, height: 0.38 * u), cornerRadius: 0.16 * u), lift: 0, h: 0.34, 0x3d4763)
         } }
@@ -416,39 +421,64 @@ final class PullbackPlay: ToyModel {
     }
 
     private func drawBody(_ ctx: GraphicsContext, _ b: Body, _ T: Double) {
-        if b.tower < 0 || b.z == 0 { N2.shadow(ctx, b.x + b.z * 0.1, b.y + 2, b.r * (b.kind == 1 && b.up ? 1.0 : 1.15) * max(0.5, 1 - b.z / 200), 0.13) }
+        if b.kind == 0, b.tower < 0 || b.z == 0 { N2.shadow(ctx, b.x + b.z * 0.1, b.y + 2, b.r * (b.kind == 1 && b.up ? 1.0 : 1.15) * max(0.5, 1 - b.z / 200), 0.13) }
         if b.kind == 0 {
             let side = b.r / 0.52, wb = N2.wob(b.wob, 0.4, 26) * 0.08
             slab(ctx, Path(roundedRect: CGRect(x: -side / 2, y: -side / 2, width: side, height: side), cornerRadius: side * 0.16), b.x, b.y - b.z, b.a + wb, lift: 0, h: b.h, b.hex)
             ctx.fill(ellipsePath(b.x, b.y - b.z - b.h, side * 0.2, side * 0.2), with: .color(.white.opacity(0.35)))
             return
         }
-        // 볼링 핀: 서 있을 때는 위로 솟고, 맞으면 맞은 쪽으로 눕는다
-        let t = N2.ease(b.tilt), ang = -.pi / 2 + turn(b.a, -.pi / 2) * t + N2.wob(b.wob, 0.5, 24) * 0.25
-        for (dy, dark) in [(b.r * 0.22, true), (0.0, false)] {
-            let p = ctx.pen(b.x - cos(ang) * b.r * 1.6 * t, b.y - b.z + dy - sin(ang) * b.r * 1.6 * t, k: b.r).turned(0, 0, ang)
-            let c = dark ? Color(hex: 0xc9c2b4) : Color(hex: 0xfdf8ee)
-            p.e(1.25, 0, 1.4, 0.98, c); p.r(1.9, -0.42, 1.0, 0.84, 0.3, c); p.e(3.0, 0, 0.62, 0.6, c)
-            if !dark { p.r(2.02, -0.44, 0.22, 0.88, 0.08, Color(hex: b.hex)); p.r(2.36, -0.42, 0.14, 0.84, 0.06, Color(hex: b.hex)); p.e(0.9, -0.4, 0.5, 0.2, .white) }
+        // 볼링 핀: 서 있는 핀은 위에서 내려다본 꼴(몸통이 짧게 줄고 둥근 머리가 몸통 위에 얹히며 발밑에 짙은 접지 그림자),
+        // 누운 핀은 바닥에 길게 뻗은 옆모습 + 몸 전체 길이의 긴 그림자 + 납작한 밑바닥 원이 보인다. 어느 쪽으로 누워도 서 있는 핀과 생김새가 다르다.
+        let t = N2.ease(b.tilt), ang = -.pi / 2 + turn(b.a, -.pi / 2) * t + N2.wob(b.wob, 0.5, 24) * 0.25 * (1 - t)
+        let f = 0.58 + 0.42 * t, ox = b.x - cos(ang) * b.r * 1.6 * t, oy = b.y - b.z - sin(ang) * b.r * 1.6 * t
+        let cream = Color(hex: 0xfdf8ee), under = Color(hex: 0xc9c2b4), band = Color(hex: b.hex)
+        func shape(_ dx: Double, _ dy: Double, _ c: Color) -> Pen {
+            let p = ctx.pen(ox + dx, oy + dy, k: b.r).turned(0, 0, ang)
+            p.e(1.25 * f, 0, 1.4 * f, 0.98, c); p.r(1.9 * f, -0.42, 1.0 * f, 0.84, 0.3 * f, c); p.e(3.0 * f, 0, 0.62, 0.6, c)
+            return p
+        }
+        if t < 1 { ctx.fill(ellipsePath(b.x + b.z * 0.1, b.y + b.r * 0.12, b.r * 1.12, b.r * 0.5), with: .color(Color(hex: 0x2f3b55, opacity: 0.24 * (1 - t)))) }
+        if t > 0 { _ = shape(b.r * 0.28 + b.z * 0.1, b.r * 0.5 + b.z, Color(hex: 0x2f3b55, opacity: 0.15 * t)) }
+        _ = shape(0, b.r * 0.22, under)
+        let p = shape(0, 0, cream)
+        p.r(2.02 * f, -0.44, 0.22, 0.88, 0.08, band); p.r(2.02 * f + 0.34, -0.42, 0.14, 0.84, 0.06, band)
+        if t > 0.5 {                                                        // 누우면 보이는 밑바닥
+            p.e(0.02, 0, 0.3, 0.74, Color(hex: 0xd9cfba, opacity: t)); p.e(0.02, 0, 0.17, 0.48, Color(hex: 0xbfb49c, opacity: t)); p.e(1.2, -0.42, 0.62, 0.17, .white)
+        } else {                                                            // 서 있으면 보이는 정수리 빛
+            p.e(3.0 * f + 0.12, -0.14, 0.22, 0.2, .white); p.e(1.25 * f + 0.2, -0.36, 0.3, 0.2, .white)
         }
     }
 
+    /// 세로 화면에서는 높이를 위로만 올리면 점프대의 옆면이 다 가려지므로, 높을수록 왼쪽으로도 살짝 민다(오른쪽 옆면이 쐐기로 보인다). 차도 같은 만큼 밀린다.
+    private var lean: Double { wide ? 0 : 0.6 }
     private func drawRamp(_ ctx: GraphicsContext, _ r: CGPoint) {
         let nx = -ey, ny = ex
-        func pt(_ u: Double, _ w: Double, _ h: Double = 0) -> CGPoint { CGPoint(x: r.x + ex * u + nx * w, y: r.y + ey * u + ny * w - h) }
+        func pt(_ u: Double, _ w: Double, _ h: Double = 0) -> CGPoint { CGPoint(x: r.x + ex * u + nx * w - h * lean, y: r.y + ey * u + ny * w - h) }
         func poly(_ ps: [CGPoint], _ hex: UInt32, _ o: Double = 1) { var p = Path(); p.addLines(ps); p.closeSubpath(); ctx.fill(p, with: .color(Color(hex: hex, opacity: o))) }
+        func hh(_ u: Double) -> Double { rh * u / rl }
         let hw = rw / 2, A = pt(0, -hw), B = pt(0, hw), C = pt(rl, hw), D = pt(rl, -hw), Cr = pt(rl, hw, rh), Dr = pt(rl, -hw, rh)
-        let sh = CGPoint(x: rh * 0.6, y: rh * 0.22)
-        poly([A, B, CGPoint(x: C.x + sh.x, y: C.y + sh.y), CGPoint(x: D.x + sh.x, y: D.y + sh.y)], 0x2f3b55, 0.13)        // 높은 쪽일수록 긴 그림자
-        poly([A, B, C, D], 0xb98d5c); poly([D, C, Cr, Dr], 0xc79a66); poly([A, D, Dr], 0xcf9f66); poly([B, C, Cr], 0xcf9f66)
+        let sh = CGPoint(x: rh * 1.0, y: rh * 0.3)
+        poly([A, B, CGPoint(x: C.x + sh.x, y: C.y + sh.y), CGPoint(x: D.x + sh.x, y: D.y + sh.y), D], 0x2f3b55, 0.17)       // 높은 쪽일수록 길게 떨어지는 그림자
+        poly([A, B, C, D], 0xa9783f); poly([D, C, Cr, Dr], 0xb98a52); poly([A, D, Dr], 0xb98a52)
+        poly([B, C, Cr], 0xb07d44)                                           // 보이는 옆면(쐐기): 받침 기둥 두 줄
+        for q in [0.5, 0.82] {
+            ctx.stroke(Path { p in p.move(to: pt(rl * q, hw)); p.addLine(to: pt(rl * q, hw, hh(rl * q))) }, with: .color(Color(hex: 0x7e5527)), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+        }
+        ctx.stroke(Path { p in p.move(to: C); p.addLine(to: Cr) }, with: .color(Color(hex: 0x7e5527)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
         var top = Path(); top.addLines([A, B, Cr, Dr]); top.closeSubpath()
-        ctx.fill(top, with: .linearGradient(Gradient(colors: [Color(hex: 0xe6cfa2), Color(hex: 0xfdf3dc)]), startPoint: CGPoint(x: (A.x + B.x) / 2, y: (A.y + B.y) / 2), endPoint: CGPoint(x: (Cr.x + Dr.x) / 2, y: (Cr.y + Dr.y) / 2)))
+        ctx.fill(top, with: .linearGradient(Gradient(colors: [Color(hex: 0xd3b27c), Color(hex: 0xfff8e6)]), startPoint: CGPoint(x: (A.x + B.x) / 2, y: (A.y + B.y) / 2), endPoint: CGPoint(x: (Cr.x + Dr.x) / 2, y: (Cr.y + Dr.y) / 2)))
         for i in 0..<3 {                                                    // 올라가는 쪽을 가리키는 화살 무늬
-            let u0 = rl * (0.16 + Double(i) * 0.27), hh = { (u: Double) in self.rh * u / self.rl }
+            let u0 = rl * (0.14 + Double(i) * 0.25)
             var c = Path(); c.addLines([pt(u0, -hw * 0.55, hh(u0)), pt(u0 + rl * 0.14, 0, hh(u0 + rl * 0.14)), pt(u0, hw * 0.55, hh(u0))])
             ctx.stroke(c, with: .color(Color(hex: i == 2 ? 0xe8604a : 0xf28a3a)), style: StrokeStyle(lineWidth: k * 0.26, lineCap: .round, lineJoin: .round))
         }
-        ctx.stroke(Path { p in p.move(to: Dr); p.addLine(to: Cr) }, with: .color(.white.opacity(0.7)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        // 높은 끝의 턱: 주홍 띠와 그 아래 두께
+        let l0 = rl * 0.9, lip = k * 0.2
+        poly([pt(l0, -hw, hh(l0)), pt(l0, hw, hh(l0)), Cr, Dr], 0xb9483a)
+        poly([pt(l0, -hw, hh(l0) + lip), pt(l0, hw, hh(l0) + lip), pt(rl, hw, rh + lip), pt(rl, -hw, rh + lip)], 0xe8604a)
+        ctx.stroke(Path { p in p.move(to: pt(rl, -hw, rh + lip)); p.addLine(to: pt(rl, hw, rh + lip)) }, with: .color(.white.opacity(0.75)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        ctx.stroke(Path { p in p.move(to: A); p.addLine(to: B) }, with: .color(Color(hex: 0xa9783f)), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
     }
 
     private func drawBell(_ ctx: GraphicsContext, _ b: CGPoint, _ T: Double) {

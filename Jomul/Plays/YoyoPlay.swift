@@ -21,21 +21,25 @@ final class YoyoPlay: ToyModel {
     private var ctl: Int?, last = CGPoint.zero, ax = 0.0, ay = 0.0, fx = 0.0, fy = 0.0     // 손가락: 이번 프레임에 움직인 만큼과 빠르기
     private var wantUp = 0.0, lastA = 0.0, phi = 0.0, looping = 0.0, loopT = 0.0
     private var idle = 0.0, nudge = 0.0, hum = 0.0, winT = 9.0, kicked = false
+    private var amp = 0.0, trim = 0.0, ox = 0.0, oy = 0.0, over = 0.0      // 흔들린 폭, 화면에 맞추려 잠깐 감은 줄, 한 바퀴 돌 때 고리가 비켜 주는 만큼, 범위 끝에서 더 끌려간 만큼
 
     private var wide: Bool { W > H * 1.15 }
     private var u: Double { N2.unit(W, H) }
-    private var R: Double { clamp(u * (wide ? 0.13 : 0.15), 44, 78) }
+    private var small: Bool { wide && !N2.pad(W, H) }           // 가로 전화: 손이 움직일 높이를 벌려고 요요와 줄을 조금 줄인다
+    private var R: Double { clamp(u * (small ? 0.11 : wide ? 0.13 : 0.15), 40, 78) }
     private var rr: Double { clamp(u * 0.055, 20, 30) }
     private var gap: Double { rr + R * 1.02 }                   // 고리에 붙었을 때 고리와 요요 사이
     private var axle: Double { R * 0.22 }
     private var home: (x: Double, y: Double) { (W / 2, H * (wide ? 0.13 : 0.15)) }
-    private var full: Double { min(H * (wide ? 0.42 : 0.46), 620) }
+    private var full: Double { min(H * (small ? 0.36 : wide ? 0.42 : 0.46), 620) }
     private var maxY: Double { max(home.y + 24, H - full - gap - R * 1.15) }
+    private var minY: Double { H * 0.05 + rr }
     private var mult: Double { 1 + Double(min(combo, 6)) * 0.1 }
 
     private func reset() {
         gx = home.x; gy = home.y; hx = gx; hy = gy; px = hx; py = hy + gap; vx = 0; vy = 0
-        mode = .held; modeT = 0; L = 0; lv = 0; spin = 0; ctl = nil; looping = 0
+        mode = .held; modeT = 0; L = 0; lv = 0; spin = 0; ctl = nil; looping = 0; amp = 0; trim = 0; ox = 0; oy = 0; over = 0
+        if N2.demo == 5 { look = 2 } else if N2.demo >= 6, N2.demo <= 8 { look = 3 }      // (확인용) 소용돌이·얼굴 무늬
         if N2.demo == 2 { trips = 6; combo = 5 }                // (확인용) 곧 여덟 번을 채운다
     }
 
@@ -49,7 +53,13 @@ final class YoyoPlay: ToyModel {
         fx = fx * 0.55 + ax / dt * 0.45; fy = fy * 0.55 + ay / dt * 0.45; ax = 0; ay = 0
         if ctl == nil { gx += (home.x - gx) * min(1, dt * 5); gy += (home.y - gy) * min(1, dt * 5) }
         dip.step(dt, k: 260, d: 16); stretch.step(dt, k: 420, d: 14); squash.step(dt, k: 300, d: 12)
-        hx = gx; hy = gy + dip.x
+        // 한 바퀴 도는 동안에는 고리가 화면 안쪽으로 비켜 주고 줄을 짧게 감아 요요가 화면 밖으로 나가지 않게 한다
+        let loopR = max(gap, min(W / 2 - R - 8, (H - R * 2 - 12) / 2))
+        let on = looping != 0, k = min(1, dt * (on ? 12 : 4))
+        ox += ((on ? clamp(gx, loopR + R + 8, W - loopR - R - 8) - gx : 0) - ox) * k
+        oy += ((on ? clamp(gy, loopR + R + 6, H - loopR - R - 6) - gy : 0) - oy) * k
+        over *= exp(-dt * 5)
+        hx = gx + ox; hy = gy + dip.x + over + oy
         modeT += dt; wantUp -= dt; winT += dt
         idle = ctl == nil && mode == .held ? idle + dt : 0
         let vertical = abs(fy) > abs(fx) * 1.2
@@ -59,7 +69,7 @@ final class YoyoPlay: ToyModel {
         case .held:
             let e = idle > 3.5 ? ((idle - 3.5) / 3.0).truncatingRemainder(dividingBy: 1) : 1      // 가만히 두면 혼자 살짝 내려갔다 올라온다
             nudge = e < 0.4 ? sin(e / 0.4 * .pi) * R * 1.2 : 0
-            px = hx; py = hy + gap + nudge; vx = 0; vy = 0; phi = 0; lastA = 0; slack = 0; span = gap + nudge
+            px = hx; py = hy + gap + nudge; vx = 0; vy = 0; phi = 0; lastA = 0; slack = 0; span = gap + nudge; amp = 0; trim = 0
             let near = (ang / TAU).rounded() * TAU
             ang += (near - ang) * min(1, dt * 10)
             if ctl != nil, modeT > 0.1, fy > 260, vertical { toss(fy) }
@@ -69,7 +79,7 @@ final class YoyoPlay: ToyModel {
             if L >= reach { land() } else if wantUp > 0, L > reach * 0.45 { rise() }
         case .sleep:
             if N2.demo == 4 { spin = max(spin, 40) }
-            spin = max(1.4, spin - (spin * 0.22 + 2.5) * dt)
+            spin = max(1.4, spin - (spin * 0.5 + 6) * dt)
             if spin <= 7 { deadT += dt }
             let calm = abs(lastA) < 0.7 && hypot(vx, vy) < 700 && looping == 0
             if (wantUp > 0 && calm) || (spin <= 7 && fy < -60 && ctl != nil) || (ctl == nil && (modeT > 1.6 || deadT > 1.2)) { rise() }
@@ -81,10 +91,18 @@ final class YoyoPlay: ToyModel {
         if spin > 7 { hum -= dt; if hum <= 0 { hum = 0.3; S.glass(PENTA[min(9, combo)] * 0.5, 0.05 + min(0.1, spin / 600)) } }      // 윙
 
         // 줄에 매인 요요: 풀리고 감길 때는 줄이 팽팽하고, 줄 끝에서 돌 때는 줄보다 멀리만 못 간다(가까우면 줄이 늘어진다)
-        let G = Self.G, D = gap + L + (mode == .sleep ? max(-R * 0.3, stretch.x) : 0)
-        span = D
+        // 옆으로 흔들리는 폭이 커지면 화면 폭에 맞게 줄을 감았다가(바로) 잦아들면 다시 풀어 준다(천천히)
+        let G = Self.G, raw = gap + L + (mode == .sleep ? max(-R * 0.3, stretch.x) : 0)
         vy += G * dt; vx *= exp(-dt * 0.5); vy *= exp(-dt * 0.5)
         var nx = px + vx * dt, ny = py + vy * dt
+        if mode == .sleep { ny = max(ny, R) }
+        if N2.demo == 8, mode == .sleep { nx = hx + raw * 0.2; ny = hy + raw * 0.4 }      // (확인용) 늘어진 줄
+        amp = max(abs(atan2(nx - hx, ny - hy)), amp - 0.6 * dt)
+        let room = max(gap, min(hx, W - hx) - R - 8), cap = on ? loopR : amp > 0.05 ? room / sin(min(amp, .pi / 2)) : raw
+        let want = max(0, raw - max(gap, cap))
+        trim = on ? trim + (want - trim) * min(1, dt * 12) : max(want, trim + (want - trim) * min(1, dt * 3))
+        let D = max(min(raw, gap), raw - trim)
+        span = D
         let dx = nx - hx, dy = ny - hy, dist = max(0.001, hypot(dx, dy))
         if mode != .sleep || looping != 0 || dist > D { nx = hx + dx / dist * D; ny = hy + dy / dist * D; slack = 0 } else { slack = D - dist }
         vx = (nx - px) / dt; vy = (ny - py) / dt; px = nx; py = ny
@@ -103,7 +121,7 @@ final class YoyoPlay: ToyModel {
             if mode != .sleep || loopT > 1.5 { looping = 0 }
         }
         if abs(phi) > TAU * 0.96 {
-            phi -= (phi > 0 ? 1 : -1) * TAU; looping = 0; spin = min(80, spin + 14); deadT = 0
+            phi -= (phi > 0 ? 1 : -1) * TAU; looping = 0; amp = abs(a); spin = min(80, spin + 14); deadT = 0
             S.glass(PENTA[6], 0.4); DispatchQueue.main.asyncAfter(deadline: .now() + 0.13) { S.glass(PENTA[9], 0.4) }
             Haptic.buzz(10); World.shared.add(2)
             for j in 0..<14 { let b = Double(j) / 14 * TAU; sparks.add(0, hx + sin(b) * D, hy + cos(b) * D, vx: sin(b) * 60, vy: cos(b) * 60 - 60, life: 0.9, c: [Color.mustard, .coral, .sky][j % 3]) }
@@ -147,16 +165,18 @@ final class YoyoPlay: ToyModel {
         }
     }
     private func drag(_ dx: Double, _ dy: Double) {
-        gx = clamp(gx + dx, R, W - R); gy = clamp(gy + dy, H * 0.05 + rr, maxY)
+        let to = gy + dy, lim = small ? 40.0 : 28.0
+        gx = clamp(gx + dx, R, W - R); gy = clamp(to, minY, maxY)
+        over = lim * tanh((over + (to - gy) * 0.6) / lim)      // 범위 끝에서는 고무줄처럼 조금 더 끌려갔다 돌아온다
         ax += dx; ay += dy
     }
-    /// (확인용) 1 박자 맞춰 혼자 오르내린다 · 2 곧 환호 · 3 세계 일주 · 4 줄 끝에서 계속 돈다
+    /// (확인용) 1 박자 맞춰 혼자 오르내린다 · 2 곧 환호 · 3 세계 일주 · 4 줄 끝에서 계속 돈다 · 5 소용돌이 무늬 · 6 얼굴 무늬 · 7 힘없이 도는 얼굴 · 8 늘어진 줄
     private func auto(_ dt: Double) {
         if ctl == nil { ctl = -1 }
         guard ctl == -1 else { return }
-        let stay = N2.demo == 4 ? 999.0 : N2.demo == 3 ? 2.4 : 0.2
+        let stay = [4, 7, 8].contains(N2.demo) ? 999.0 : N2.demo == 3 ? 2.4 : 0.2
         let low = mode == .held ? modeT > 0.3 : mode == .down || (mode == .sleep && modeT < stay)
-        drag(0, clamp((low ? min(maxY, home.y + 90) : home.y - 10) - gy, -1000 * dt, 1000 * dt))
+        drag(0, clamp((low ? min(maxY, home.y + 90) : max(minY, home.y - 10)) - gy, -1000 * dt, 1000 * dt))
         if N2.demo == 3, mode == .sleep, !kicked, modeT > 0.3 { kicked = true; vx = sqrt(2 * Self.G * span) }
     }
 
@@ -207,10 +227,13 @@ final class YoyoPlay: ToyModel {
         // 줄: 팽팽하면 곧게(막 당겨졌을 땐 파르르), 느슨하면 아래로 늘어진다
         let mx = (hx + px) / 2, my = (hy + py) / 2, dist = max(1, hypot(px - hx, py - hy))
         var line = Path()
-        line.move(to: CGPoint(x: hx, y: hy + rr * 0.8 * min(1, dist / gap)))
-        if slack > 1 {
-            let sag = sqrt(max(0, span * span - dist * dist)) * 0.5
-            line.addQuadCurve(to: CGPoint(x: px, y: py), control: CGPoint(x: mx, y: max(hy, py) + min(sag, span * 0.5) * 0.6 + sag * 0.2))
+        let knot = rr * 0.8 * min(1, dist / gap)                 // 줄은 고리에서 요요 쪽 가장자리에 묶여 있다
+        line.move(to: slack > 1 ? CGPoint(x: hx, y: hy + knot) : CGPoint(x: hx + (px - hx) / dist * knot, y: hy + (py - hy) / dist * knot))
+        if slack > 1 {                                           // 남는 줄은 아래쪽 옆으로 배가 불룩하게 처진다(요요 뒤에 숨지 않게)
+            let ux = (px - hx) / dist, uy = (py - hy) / dist, sd = ux >= 0 ? 1.0 : -1.0, nx = -uy * sd, ny = ux * sd
+            let belly = min(sqrt(0.375 * dist * slack), span * 0.5) / 0.75
+            line.addCurve(to: CGPoint(x: px, y: py), control1: CGPoint(x: hx + ux * dist * 0.25 + nx * belly, y: hy + uy * dist * 0.25 + ny * belly + slack * 0.15),
+                          control2: CGPoint(x: hx + ux * dist * 0.8 + nx * belly, y: hy + uy * dist * 0.8 + ny * belly + slack * 0.15))
         } else {
             let q = sin(T * 70) * clamp(stretch.v * 0.012, -5, 5)
             line.addQuadCurve(to: CGPoint(x: px, y: py), control: CGPoint(x: mx - (py - hy) / dist * q * 2, y: my + (px - hx) / dist * q * 2))

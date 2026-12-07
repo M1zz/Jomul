@@ -6,7 +6,8 @@ import SwiftUI
 final class ColoringPlay: ToyModel {
     /// 칸 하나: 그림 좌표(가운데가 0, 한 변 100)로 된 닫힌 모양. motion은 다 칠했을 때의 움직임
     /// (1 살랑 꼬리, 2 팔랑 날개, 3 빙글 바퀴, 4 동동, 5 두근, 6 꽃잎 흔들), white·ink·line은 칸 위에 얹는 눈·바큇살 같은 선.
-    struct Cell { var path: Path; var motion = 0; var pivot = CGPoint.zero; var white: Path? = nil; var ink: Path? = nil; var line: Path? = nil }
+    /// still인 칸(땅·길·바다·해·물방울)은 그림이 살아나도 주인공을 따라 움직이지 않고 제자리에 있다.
+    struct Cell { var path: Path; var motion = 0; var pivot = CGPoint.zero; var white: Path? = nil; var ink: Path? = nil; var line: Path? = nil; var still = false }
     private struct Fill { var c = -1, prev = -1; var o = CGPoint.zero; var t = 9.0, bump = 9.0 }
     static let hexes: [UInt32] = [0xe8604a, 0xf5c93a, 0x4fb8a0, 0x4fa3dc, 0x9a7fd0, 0xee8fa8]
     private static let dur = 0.6
@@ -180,15 +181,15 @@ final class ColoringPlay: ToyModel {
     }
 
     /// 그림을 그린다. g는 이미 그림 좌표(가운데 0, 한 변 100)에 맞춰져 있다.
-    static func art(_ g: GraphicsContext, _ cells: [Cell], T: Double, alive: Double = 0, spin: Double = 0, body: (GraphicsContext, Int, Cell) -> Void) {
+    static func art(_ g: GraphicsContext, still: GraphicsContext? = nil, _ cells: [Cell], T: Double, alive: Double = 0, spin: Double = 0, body: (GraphicsContext, Int, Cell) -> Void) {
         for (i, cell) in cells.enumerated() {
-            var c = g
+            var c = cell.still ? still ?? g : g
             if alive > 0.001, cell.motion > 0 {
                 let pv = cell.pivot, ph = Double(i)
                 c.translateBy(x: pv.x, y: pv.y)
                 switch cell.motion {
                 case 1: c.rotate(by: .radians(sin(T * 9) * 0.26 * alive))
-                case 2: c.scaleBy(x: 1 - alive * 0.6 * (0.5 + 0.5 * sin(T * 11)), y: 1)
+                case 2: c.scaleBy(x: 1 - alive * 0.32 * (0.5 + 0.5 * sin(T * 11)), y: 1)
                 case 3: c.rotate(by: .radians(spin))
                 case 4: c.translateBy(x: 0, y: sin(T * 4 + ph) * 3 * alive)
                 case 5: let k = 1 + sin(T * 5) * 0.1 * alive; c.scaleBy(x: k, y: k)
@@ -219,8 +220,9 @@ final class ColoringPlay: ToyModel {
         let k = s * max(0.001, grow) * (1 + Qa.jelly(hop, 0.5, 18) * 0.08 - alive * 0.1)
         var g = ctx; g.clip(to: sheet)
         g.translateBy(x: p.midX, y: p.midY); g.scaleBy(x: k, y: k)
+        let ground = g                                                  // 땅·길·바다는 이 자리에 그대로
         g.translateBy(x: m.dx, y: m.dy + m.py); g.rotate(by: .radians(m.rot)); g.translateBy(x: 0, y: -m.py)
-        Self.art(g, cells, T: T, alive: alive, spin: spin) { c0, i, cell in
+        Self.art(g, still: ground, cells, T: T, alive: alive, spin: spin) { c0, i, cell in
             var c = c0
             let f = self.fills[i], j = Qa.jelly(f.bump, 0.45, 20) * 0.07, b = cell.path.boundingRect
             if j != 0 { c.translateBy(x: b.midX, y: b.midY); c.scaleBy(x: 1 + j, y: 1 + j); c.translateBy(x: -b.midX, y: -b.midY) }
@@ -268,26 +270,26 @@ extension ColoringPlay {
     static let pics: [[Cell]] = [fish, house, butterfly, car, flower, boat]
 
     private static var fish: [Cell] {
-        [Cell(path: Qa.poly([(-20, 0), (-44, -18), (-37, 0), (-44, 18)]), motion: 1, pivot: CGPoint(x: -22, y: 0)),
-         Cell(path: Qa.poly([(-8, -15), (0, -32), (15, -15)])), Cell(path: Qa.poly([(-4, 15), (3, 30), (13, 15)])),
+        [Cell(path: Qa.poly([(-20, 0), (-45, -19), (-41, 0), (-45, 19)]), motion: 1, pivot: CGPoint(x: -22, y: 0)),
+         Cell(path: Qa.poly([(-12, -14), (0, -38), (18, -14)])), Cell(path: Qa.poly([(-10, 14), (3, 37), (16, 14)])),
          Cell(path: slice(4, 0, 28, 19, -24, -7)), Cell(path: slice(4, 0, 28, 19, -7, 12)),
          Cell(path: slice(4, 0, 28, 19, 12, 32), white: E(22, -5, 4.4, 4.4), ink: E(23, -5, 2.2, 2.2), line: arc(26, 5, 4, 3)),
-         Cell(path: E(39, -21, 7, 7), motion: 4), Cell(path: E(27, -36, 6.5, 6.5), motion: 4)]
+         Cell(path: E(39, -21, 7, 7), motion: 4, still: true), Cell(path: E(28, -37, 7, 7), motion: 4, still: true)]
     }
     private static var house: [Cell] {
-        [Cell(path: Qa.rr(-46, 30, 92, 15, 6)), Cell(path: Qa.rr(14, -39, 12, 24, 2)),
-         Cell(path: Qa.rr(-27, -10, 54, 44, 2)), Cell(path: Qa.poly([(-37, -8), (0, -41), (37, -8)])),
-         Cell(path: Qa.rr(6, 6, 16, 28, 8), ink: E(18.5, 22, 1.4, 1.4)),
+        [Cell(path: Qa.rr(-46, 29, 92, 17, 6), still: true), Cell(path: Qa.rr(13, -43, 15, 28, 2)),
+         Cell(path: Qa.rr(-27, -10, 54, 43, 2)), Cell(path: Qa.poly([(-37, -8), (0, -41), (37, -8)])),
+         Cell(path: Qa.rr(6, 6, 16, 27, 8), ink: E(18.5, 22, 1.4, 1.4)),
          Cell(path: Qa.rr(-22, -1, 19, 19, 3), line: L([[(-12.5, -1), (-12.5, 18)], [(-22, 8.5), (-3, 8.5)]])),
          Cell(path: E(0, -21, 7, 7), motion: 5, pivot: CGPoint(x: 0, y: -21))]
     }
     private static var butterfly: [Cell] {
         let f = face(0, -25, 2.8)
         var cells: [Cell] = []
-        for s in [-1.0, 1.0] { cells.append(Cell(path: E(s * 17, 16, 14.5, 13.5, s * 0.3), motion: 2)) }
-        for s in [-1.0, 1.0] { cells.append(Cell(path: E(s * 22, -13, 21, 16.5, s * 0.45), motion: 2)) }
-        for s in [-1.0, 1.0] { cells.append(Cell(path: E(s * 24, -13, 8, 8), motion: 2)) }
-        cells.append(Cell(path: Qa.rr(-5.5, -20, 11, 44, 5.5)))
+        for s in [-1.0, 1.0] { cells.append(Cell(path: E(s * 18, 17, 15, 14, s * 0.3), motion: 2)) }
+        for s in [-1.0, 1.0] { cells.append(Cell(path: E(s * 22, -13, 22, 19.5, s * 0.4), motion: 2)) }
+        for s in [-1.0, 1.0] { cells.append(Cell(path: E(s * 25, -13, 7, 7), motion: 2)) }
+        cells.append(Cell(path: Qa.rr(-7, -20, 14, 45, 7)))
         var feel = Path()
         for s in [-1.0, 1.0] { feel.move(to: CGPoint(x: s * 3, y: -32)); feel.addQuadCurve(to: CGPoint(x: s * 11, y: -43), control: CGPoint(x: s * 4, y: -41)) }
         feel.addPath(f.1)
@@ -295,9 +297,12 @@ extension ColoringPlay {
         return cells
     }
     private static var car: [Cell] {
-        var cells = [Cell(path: Qa.rr(-46, 27, 92, 14, 6)), Cell(path: Qa.poly([(-25, -4), (-17, -29), (15, -29), (28, -4)])),
-                     Cell(path: Qa.poly([(-18, -8), (-13, -24), (-2, -24), (-2, -8)])), Cell(path: Qa.poly([(2, -8), (2, -24), (12, -24), (20, -8)])),
-                     Cell(path: Qa.rr(-43, -6, 86, 25, 10), white: E(37.5, 3, 3, 4), line: L([[(-12, 1), (-6, 1)]]))]
+        // 지붕 틀은 가늘어 따로 칸으로 두지 않고 차 몸통과 한 칸이다
+        var shell = Qa.poly([(-30, -6), (-22, -33), (19, -33), (32, -6)])
+        shell.addPath(Qa.rr(-43, -6, 86, 25, 10))
+        var cells = [Cell(path: Qa.rr(-46, 27, 92, 18, 6), still: true),
+                     Cell(path: shell, white: E(37.5, 3, 3, 4), line: L([[(-12, 1), (-6, 1)]])),
+                     Cell(path: Qa.poly([(-24, -9), (-18.5, -29), (-2, -29), (-2, -9)])), Cell(path: Qa.poly([(2, -9), (2, -29), (16, -29), (26, -9)]))]
         for x in [-23.0, 23.0] {
             cells.append(Cell(path: E(x, 19, 11, 11), motion: 3, pivot: CGPoint(x: x, y: 19), white: E(x, 19, 4.4, 4.4), line: L([[(x - 4.4, 19), (x + 4.4, 19)], [(x, 14.6), (x, 23.4)]])))
         }
@@ -305,21 +310,21 @@ extension ColoringPlay {
     }
     private static var flower: [Cell] {
         let f = face(0, -14, 3.2)
-        var cells = [Cell(path: Qa.rr(-5, -6, 10, 50, 5))]
-        for s in [-1.0, 1.0] { cells.append(Cell(path: E(s * 17, 24, 14, 7.5, -s * 0.5))) }
+        var cells = [Cell(path: Qa.rr(-7, -6, 14, 51, 7))]
+        for s in [-1.0, 1.0] { cells.append(Cell(path: E(s * 22, 25, 15, 8.5, -s * 0.5))) }
         for k in 0..<6 { let a = Double(k) / 6 * TAU - .pi / 2; cells.append(Cell(path: E(cos(a) * 17, -14 + sin(a) * 17, 11.5, 11.5), motion: 6, pivot: CGPoint(x: 0, y: -14))) }
         cells.append(Cell(path: E(0, -14, 10.5, 10.5), ink: f.0, line: f.1))
         return cells
     }
     private static var boat: [Cell] {
         var sea = Path()
-        sea.move(to: CGPoint(x: -46, y: 33))
-        for k in 0..<4 { let x = -46 + Double(k) * 23; sea.addQuadCurve(to: CGPoint(x: x + 23, y: 33), control: CGPoint(x: x + 11.5, y: 25)) }
+        sea.move(to: CGPoint(x: -46, y: 32.5))
+        for k in 0..<4 { let x = -46 + Double(k) * 23; sea.addQuadCurve(to: CGPoint(x: x + 23, y: 32.5), control: CGPoint(x: x + 11.5, y: 27.5)) }
         sea.addLine(to: CGPoint(x: 46, y: 46)); sea.addLine(to: CGPoint(x: -46, y: 46)); sea.closeSubpath()
-        return [Cell(path: E(-31, -29, 11, 11), motion: 5, pivot: CGPoint(x: -31, y: -29)),
-                Cell(path: Qa.poly([(-4, -27), (-4, 6), (-31, 6)])), Cell(path: Qa.poly([(4, -40), (4, 6), (38, 6)])),
-                Cell(path: Qa.poly([(-39, 10), (39, 10), (29, 36), (-29, 36)]), line: L([[(0, -42), (0, 10)]])),
-                Cell(path: Qa.poly([(-39, 10), (39, 10), (35, 20), (-35, 20)])), Cell(path: sea)]
+        return [Cell(path: E(-33, -31, 10.5, 10.5), motion: 5, pivot: CGPoint(x: -33, y: -31), still: true),
+                Cell(path: Qa.poly([(-4, -30), (-4, -2), (-30, -2)])), Cell(path: Qa.poly([(4, -43), (4, -2), (36, -2)])),
+                Cell(path: Qa.poly([(-39, 2), (39, 2), (28, 38), (-28, 38)]), line: L([[(0, -45), (0, 2)]])),
+                Cell(path: Qa.poly([(-39, 2), (39, 2), (34.7, 16), (-34.7, 16)])), Cell(path: sea, still: true)]
     }
 }
 

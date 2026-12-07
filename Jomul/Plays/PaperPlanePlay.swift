@@ -41,6 +41,7 @@ final class PaperPlanePlay: ToyModel {
     private var fv = (x: 0.0, y: 0.0), fAt = 0.0, fLast = CGPoint.zero
     private var trail: [(x: Double, h: Double)] = [], crash = false, from = (x: 0.0, h: 0.0, a: 0.0)
     private var grip = 1.0                                                                 // 날개가 바람을 잡은 정도: 살살 놓으면 못 잡고 곤두박질친다
+    private var marks = [600.0, 1500]                                                      // 별 둘·셋이 되는 거리(화면 크기마다 다시 잰다)
     private var throwsDone = 0, stars = 0, starSaid = 0, auto = Qe.demo > 0 && Qe.demo < 4
 
     private func reset() {
@@ -113,8 +114,9 @@ final class PaperPlanePlay: ToyModel {
 
     // MARK: 흐름
     func tick(_ date: Date, _ size: CGSize) {
-        let fresh = W == 0
+        let fresh = W == 0, resized = abs(W - size.width) > 1 || abs(H - size.height) > 1
         W = size.width; H = size.height
+        if resized { marks = [glide(470), glide(880)] }                 // 보통으로 던지면 별 둘, 세게 던져야 별 셋
         if fresh {
             reset()
             if Qe.demo == 4 { commit(); commit(); enter = 1; idle = 3.2 }                                              // (확인용) 두 번 접고 손을 기다리는 모습
@@ -145,20 +147,16 @@ final class PaperPlanePlay: ToyModel {
             }
             camX += (0 - camX) * min(1, dt * 6); camY += (0 - camY) * min(1, dt * 6)
         case .fly:
-            for _ in 0..<2 {                                             // 날개: 빠를수록 세게 받쳐 올린다(가는 쪽에 수직), 공기는 빠를수록 세게 붙든다
+            for _ in 0..<2 {
                 let h = dt / 2, v = hypot(vx, vh)
                 grip = min(1, grip + 0.12 * h)
-                var ax = 0.0, ah = -900.0
-                if v > 1 {
-                    let dx = vx / v, dh = vh / v, lift = min(0.0045 * v * v, 2600) * face * grip, drag = 0.0008 * v * v + 0.12 * v
-                    ax += -dh * lift - dx * drag; ah += dx * lift - dh * drag
-                }
-                vx += ax * h; vh += ah * h; px += vx * h; ph += vh * h
+                let a = Self.push(vx, vh, v, face * grip)
+                vx += a.x * h; vh += a.h * h; px += vx * h; ph += vh * h
             }
             if hypot(vx, vh) > 40 { ang = turn(ang, atan2(-vh, vx), min(1, dt * 12)) }
             trail.append((px, ph)); if trail.count > 16 { trail.removeFirst() }
             let d = abs(px - x0)
-            for (i, m) in [600.0, 1500].enumerated() where reach < m && d >= m { S.glass(PENTA[5 + i * 2], 0.5); Haptic.buzz(5) }
+            for (i, m) in marks.enumerated() where reach < m && d >= m { S.glass(PENTA[5 + i * 2], 0.5); Haptic.buzz(5) }
             if Int(d / 300) > Int(reach / 300) { S.tick(Int(d / 300) % 5) }
             reach = max(reach, d)
             if ph <= k * 0.42, vh < 0 {                                   // 내려앉는다: 가파르면 콕 박히고, 아니면 스르륵 미끄러진다
@@ -174,7 +172,7 @@ final class PaperPlanePlay: ToyModel {
             if !crash || pt > 0.45 { ang = turn(ang, flat + (crash ? sin(pt * 18) * exp(-pt * 3) * 0.5 : 0), min(1, dt * 9)) }
             trail.removeAll()
             if stars == 0, pt > 0.6 {
-                let d = abs(px - x0); stars = d > 1500 ? 3 : d > 600 ? 2 : 1; throwsDone += 1
+                let d = abs(px - x0); stars = d > marks[1] ? 3 : d > marks[0] ? 2 : 1; throwsDone += 1
                 if throwsDone >= 3 { Cheer.win(&sparks, px - camX, gy - ph + camY - k) } else { World.shared.add(2) }
             }
             if stars > 0, starSaid < stars, pt > 0.6 + Double(starSaid) * 0.28 { S.glass(PENTA[4 + starSaid * 2], 0.55); Haptic.buzz(6); starSaid += 1 }
@@ -190,6 +188,23 @@ final class PaperPlanePlay: ToyModel {
             if pt > 0.9 { paper += 1 + Int.random(in: 0...1); reset() }
         }
     }
+    /// 날개: 빠를수록 세게 받쳐 올린다(가는 쪽에 수직), 공기는 빠를수록 세게 붙든다. lift는 날개가 바람을 잡은 정도(왼쪽을 보면 음수)
+    private static func push(_ vx: Double, _ vh: Double, _ v: Double, _ lift: Double) -> (x: Double, h: Double) {
+        guard v > 1 else { return (0, -900) }
+        let dx = vx / v, dh = vh / v, up = min(0.0045 * v * v, 2600) * lift, drag = 0.0008 * v * v + 0.12 * v
+        return (-dh * up - dx * drag, dx * up - dh * drag - 900)
+    }
+    private static func hold(_ speed: Double) -> Double { clamp(pow(min(speed, 1500) / 620, 2), 0.12, 1) }
+    /// 손 자리에서 이 빠르기로(살짝 위로) 던지면 얼마나 가는가: 별 깃대 자리를 화면마다 이것으로 정해, 어디서든 같은 손놀림이 같은 별이 된다
+    private func glide(_ speed: Double) -> Double {
+        var x = 0.0, h = home.h, vx = speed * cos(0.26), vh = speed * sin(0.26), g = Self.hold(speed), t = 0.0
+        while t < 20, h > k * 0.42 || vh >= 0 {
+            g = min(1, g + 0.12 * 0.008)
+            let a = Self.push(vx, vh, hypot(vx, vh), g)
+            vx += a.x * 0.008; vh += a.h * 0.008; x += vx * 0.008; h += vh * 0.008; t += 0.008
+        }
+        return x
+    }
     private func turn(_ a: Double, _ b: Double, _ k: Double) -> Double { a + (b - a).remainder(dividingBy: TAU) * k }
     private func follow(_ dt: Double) {
         camX += (px - W * (face > 0 ? 0.38 : 0.62) - camX) * min(1, dt * 6)
@@ -197,7 +212,7 @@ final class PaperPlanePlay: ToyModel {
     }
     private func launch(_ x: Double, _ h: Double) {
         let sp = hypot(x, h), q = sp > 1500 ? 1500 / sp : 1
-        vx = x * q; vh = h * q; grip = clamp(pow(min(sp, 1500) / 620, 2), 0.12, 1); face = vx < -60 ? -1 : 1; x0 = px; reach = 0; trail = []; phase = .fly; pt = 0; held = nil
+        vx = x * q; vh = h * q; grip = Self.hold(sp); face = vx < -60 ? -1 : 1; x0 = px; reach = 0; trail = []; phase = .fly; pt = 0; held = nil
         if sp > 140 { S.cymbal(clamp(sp / 4000, 0.06, 0.3)); S.drop(PENTA[clamp(Int(sp / 250), 1, 7)], 0.45); Haptic.buzz(sp > 800 ? 11 : 7) } else { S.tick(1) }
         World.shared.add(1)
     }
@@ -252,7 +267,10 @@ final class PaperPlanePlay: ToyModel {
         g.stroke(line, with: .color(lo.opacity(0.85)), style: StrokeStyle(lineWidth: 2.6 * px, lineCap: .round, dash: [7 * px, 8 * px]))
         if snap < 0.5, step > 0 { var l = Path(); l.move(to: .zero); l.addLine(to: Self.folds[step - 1].b); g.stroke(l, with: .color(.white.opacity(1 - snap * 2)), style: StrokeStyle(lineWidth: 7 * px, lineCap: .round)) }
         let tg = target, cn = corner(ss)
-        g.stroke(ellipsePath(tg.x, tg.y, 0.06, 0.06), with: .color(lo.opacity(0.7 * (1 - ss))), style: StrokeStyle(lineWidth: 2.4 * px, dash: [5 * px, 5 * px]))
+        let ring = 0.075 * (1 + sin(T * 3.6) * 0.08), ro = 1 - ss                                         // 닿을 자리: 흰 바탕에 진한 점선 동그라미
+        g.fill(ellipsePath(tg.x, tg.y, ring, ring), with: .color(.white.opacity(0.75 * ro)))
+        g.stroke(ellipsePath(tg.x, tg.y, ring, ring), with: .color(lo.opacity(ro)), style: StrokeStyle(lineWidth: 3.2 * px, lineCap: .round, dash: [6 * px, 7 * px]))
+        g.fill(ellipsePath(tg.x, tg.y, 0.016, 0.016), with: .color(lo.opacity(ro)))
         let mv = folded(sp.move, sp.n, ss)
         for q in mv { shade(g, q, CGPoint(x: dn.x * (3 + lift * 12), y: dn.y * (3 + lift * 12)), 0.1 + lift * 0.06) }
         for q in mv { sheet(g, q, px: px, dim: lift * (ss > 0.5 ? 0.1 : 0.2)) }
@@ -279,7 +297,8 @@ final class PaperPlanePlay: ToyModel {
         d.p([nose, tail, keel], lo); d.p([nose, tail, keel], .black.opacity(0.16))             // 아래로 접힌 몸통
         let wing = d.path([nose, tail, near])                                                  // 가까운 날개(무늬)
         g.fill(wing, with: .color(hi))
-        var c = g; c.clip(to: wing); c.scaleBy(x: k * 2.4, y: k * 2.4); c.translateBy(x: 0, y: -0.65); pattern(c, pp)
+        var c = g; c.clip(to: wing); if pp.kind == 1 { c.scaleBy(x: k * 2.4, y: k * 2.4); c.translateBy(x: 0, y: -0.65); pattern(c, pp) }
+        else { c.scaleBy(x: k * 1.5, y: k * 1.5); for sx in [-0.55, 0.65] { var e = c; e.translateBy(x: sx, y: -0.59); pattern(e, pp) } }   // 점·별은 잘게: 좁은 날개에서도 온전히 보인다
         d.l([nose, (-1.0, 0.13 + flap * 0.5)], lo.opacity(0.55), 0.025)                        // 접은 자국
         d.l([nose, tail], .white.opacity(0.75), 0.035)
     }
@@ -295,13 +314,13 @@ final class PaperPlanePlay: ToyModel {
             var f = ctx; f.opacity = fl
             f.fill(Path(CGRect(x: -BLEED, y: floorY, width: W + BLEED * 2, height: H + BLEED * 2)), with: .color(Color(hex: 0x9cc0d2)))
             f.fill(Path(CGRect(x: -BLEED, y: floorY, width: W + BLEED * 2, height: 5)), with: .color(.white.opacity(0.4)))
-            // 거리 말뚝: 300마다 하나, 별이 걸린 자리(600·1500)는 별 깃대
+            // 거리 말뚝: 300마다 하나, 별이 걸린 자리(marks)는 별 깃대
             let lo = Int(floor((camX - 40 - x0) * face / 300)), hi = Int(ceil((camX + W + 40 - x0) * face / 300))
             for i in min(lo, hi)...max(lo, hi) where i > 0 {
                 let x = x0 + face * Double(i) * 300 - camX
                 f.fill(Path(roundedRect: CGRect(x: x - 3.5, y: floorY - 12, width: 7, height: 16), cornerRadius: 3.5), with: .color(.white.opacity(0.75)))
             }
-            for (i, m) in [600.0, 1500].enumerated() {
+            for (i, m) in marks.enumerated() {
                 let x = x0 + face * m - camX, lit = reach >= m && phase != .hold
                 guard x > -60, x < W + 60 else { continue }
                 f.fill(Path(roundedRect: CGRect(x: x - 3.5, y: floorY - k * 1.1, width: 7, height: k * 1.1 + 4), cornerRadius: 3.5), with: .color(.white.opacity(0.9)))
