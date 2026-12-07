@@ -232,6 +232,28 @@
         }
       }
     },
+    "곰" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bear"
+          }
+        }
+      }
+    },
+    "공" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ball"
+          }
+        }
+      }
+    },
     "고리를 끌면 오리 가족이 따라와요." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -265,17 +287,6 @@
         }
       }
     },
-    "곰" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bear"
-          }
-        }
-      }
-    },
     "곰의 눈, 코, 입을 눌러 봐요." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -294,17 +305,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bear forest"
-          }
-        }
-      }
-    },
-    "공" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ball"
           }
         }
       }
@@ -1288,6 +1288,7 @@
       }
     },
     "뒤로 당겼다 놓으면 쌩 달려요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2015,6 +2016,17 @@
         }
       }
     },
+    "벌" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bee"
+          }
+        }
+      }
+    },
     "버섯" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2066,17 +2078,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bus stop"
-          }
-        }
-      }
-    },
-    "벌" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bee"
           }
         }
       }
@@ -2575,6 +2576,7 @@
       }
     },
     "색을 골라 그림의 칸을 톡톡 채워요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2585,6 +2587,7 @@
       }
     },
     "색칠 놀이" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2789,6 +2792,7 @@
       }
     },
     "손가락을 아래위로 움직여 요요를 굴려요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3161,17 +3165,6 @@
         }
       }
     },
-    "야자수 섬" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Palm island"
-          }
-        }
-      }
-    },
     "양" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3179,6 +3172,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sheep"
+          }
+        }
+      }
+    },
+    "야자수 섬" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palm island"
           }
         }
       }
@@ -3436,6 +3440,7 @@
       }
     },
     "요요" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3824,6 +3829,17 @@
         }
       }
     },
+    "종" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bell"
+          }
+        }
+      }
+    },
     "조각을 끌어 제자리에 딸깍 맞춰요." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3856,17 +3872,6 @@
         }
       }
     },
-    "종" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bell"
-          }
-        }
-      }
-    },
     "종이 울리면 학교의 하루가 시작돼요." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3879,6 +3884,7 @@
       }
     },
     "종이를 접어서 휙 날려요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3889,6 +3895,7 @@
       }
     },
     "종이비행기" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4207,6 +4214,7 @@
       }
     },
     "태엽 자동차" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4356,6 +4364,7 @@
       }
     },
     "펌프를 꾹꾹 눌러 풍선을 불어요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4441,6 +4450,7 @@
       }
     },
     "풍선 펌프" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
