@@ -2,7 +2,7 @@
 
 1. Mac에서 `Jomul.xcodeproj`를 Xcode 16 이상으로 엽니다.
 2. 왼쪽에서 **Jomul** 프로젝트 → TARGETS **Jomul** → **Signing & Capabilities**에서 Team을 본인 Apple ID로 고릅니다.
-   `Bundle Identifier`(`com.example.jomul`)는 본인 것으로 바꿔 주세요.
+   `Bundle Identifier`(`com.leeo.jomul`)는 본인 것으로 바꿔 주세요.
 3. 위쪽에서 시뮬레이터나 연결한 아이폰·아이패드를 고르고 ▶︎(⌘R)를 누릅니다.
 
 - 인터넷 없이 동작합니다. 화면·소리 모두 SwiftUI 네이티브입니다(소리는 `Jomul/Sound.swift`에서 합성). 예전 웹 버전은 `legacy-web/`에 보관.
