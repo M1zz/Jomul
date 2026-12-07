@@ -184,6 +184,6 @@ enum N2 {
 
 /// 이 묶음의 놀이들. 마을에 넣을 때는 Plays.villages에 N2Plays.village를 더하면 된다.
 enum N2Plays {
-    static let all: [Play] = [.pullduck, .phone, .sandbox, .garage, .capsule, .camera]
+    static let all: [Play] = [.pullduck, .phone, .sandbox, .garage, .capsule, .camera, .pullback, .pump, .yoyo]
     static let village = PlayVillage(name: "장난감 가게", sky: (0xfbe0c8, 0xfff4e6), ground: (0xf0c08c, 0xdca56a), decor: [.gift, .robot, .car], fliers: [.balloon, .kite], plays: all)
 }

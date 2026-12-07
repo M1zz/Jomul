@@ -781,6 +781,7 @@
       }
     },
     "나무 위 새 식구의 하루를 들여다봐요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1212,6 +1213,7 @@
       }
     },
     "동물 병원" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1275,11 +1277,22 @@
       }
     },
     "둥지 집" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nest House"
+          }
+        }
+      }
+    },
+    "뒤로 당겼다 놓으면 쌩 달려요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull it back and let go to zoom away."
           }
         }
       }
@@ -1296,6 +1309,7 @@
       }
     },
     "등대" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1328,6 +1342,7 @@
       }
     },
     "등불을 켜고 종을 치고 식구들을 옮겨 보세요. 해를 누르면 때가 바뀌어요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1542,6 +1557,7 @@
       }
     },
     "만들기 공방" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1967,6 +1983,7 @@
       }
     },
     "밤이 되면 장난감들이 살아나요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2142,6 +2159,7 @@
       }
     },
     "별을 보는 식구들의 밤을 들여다봐요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2392,6 +2410,7 @@
       }
     },
     "빵 굽는 냄새가 나는 빵집을 들여다봐요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2555,6 +2574,26 @@
         }
       }
     },
+    "색을 골라 그림의 칸을 톡톡 채워요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a color and tap to fill each part of the picture."
+          }
+        }
+      }
+    },
+    "색칠 놀이" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coloring"
+          }
+        }
+      }
+    },
     "생일 잔치" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2578,6 +2617,7 @@
       }
     },
     "서커스 천막" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2748,6 +2788,16 @@
         }
       }
     },
+    "손가락을 아래위로 움직여 요요를 굴려요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move your finger up and down to roll the yo-yo."
+          }
+        }
+      }
+    },
     "손잡이를 돌려 차를 올리고 비탈길로 굴려요." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2859,6 +2909,7 @@
       }
     },
     "시계공 할아버지의 탑을 들여다봐요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3056,6 +3107,7 @@
       }
     },
     "아픈 동물 친구들을 돌보는 병원을 들여다봐요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3263,6 +3315,7 @@
       }
     },
     "연주자들이 모여 연주회를 열어요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3295,6 +3348,7 @@
       }
     },
     "오르골 탑" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3377,6 +3431,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alien garden"
+          }
+        }
+      }
+    },
+    "요요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yo-yo"
           }
         }
       }
@@ -3468,6 +3532,7 @@
       }
     },
     "음악당" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3553,6 +3618,7 @@
       }
     },
     "인형의 집" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3672,6 +3738,7 @@
       }
     },
     "장난감 가게 이층집" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3703,6 +3770,7 @@
       }
     },
     "장난감 식구들이 사는 집을 들여다봐요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3800,6 +3868,7 @@
       }
     },
     "종이 울리면 학교의 하루가 시작돼요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3809,7 +3878,28 @@
         }
       }
     },
+    "종이를 접어서 휙 날려요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold the paper, then flick it into the air."
+          }
+        }
+      }
+    },
+    "종이비행기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paper Plane"
+          }
+        }
+      }
+    },
     "종탑 학교" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3974,6 +4064,7 @@
       }
     },
     "천막 안 서커스 식구들을 만나요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3984,6 +4075,7 @@
       }
     },
     "천문대" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4110,6 +4202,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Big and Small"
+          }
+        }
+      }
+    },
+    "태엽 자동차" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull-Back Car"
           }
         }
       }
@@ -4253,6 +4355,16 @@
         }
       }
     },
+    "펌프를 꾹꾹 눌러 풍선을 불어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push the pump up and down to blow up the balloon."
+          }
+        }
+      }
+    },
     "펭귄" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4324,6 +4436,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Press a face button and the gorilla copies it with its whole body."
+          }
+        }
+      }
+    },
+    "풍선 펌프" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balloon Pump"
           }
         }
       }
