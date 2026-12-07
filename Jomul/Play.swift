@@ -87,7 +87,7 @@ enum Plays {
                     plays: [.goodnight, .fireworks, .stars, .flashlight, .sweetpotato]),
         PlayVillage(name: "소꿉 마을", sky: (0xfbd3bc, 0xfff5e8), ground: (0xf7dcb8, 0xf0c898), decor: [.stall, .cake, .icecream], fliers: [.bird],
                     plays: [.dressup, .icecream, .cutting, .pizza, .tea, .market, .pancake, .birthday, .babydoll], house: .bakery),
-        N2Plays.village,
+        N2Plays.village.housed(.toyshop),
         QiPlays.village.housed(.hall),
     ]
     /// 건물은 맨 뒤에 붙인다(다녀온 놀이를 번호로 기억하므로 앞 번호가 바뀌면 안 된다)
