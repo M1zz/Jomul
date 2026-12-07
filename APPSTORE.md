@@ -170,4 +170,4 @@ Animal sounds are CC0 recordings from freesound.org. All other sounds are synthe
 
 <!-- 내용 문항이 전부 '해당 없음' 인 앱이면 아래 줄의 주석을 풀어라.
      애플에 하는 내용 신고이므로 사람이 판단해서 적는다. -->
-<!-- 해당 없음 -->
+해당 없음
