@@ -430,33 +430,36 @@ final class Synth {
 }
 
 /// 녹음한 동물 소리(Sounds/animal-*.m4a, CC0). 같은 소리가 겹쳐도 끊기지 않게 둘씩 준비해 둔다.
+/// 재생기를 준비하고 트는 일은 오디오 세션을 깨울 수 있어 화면(메인 스레드) 밖의 줄에서 한다.
 enum Samples {
-    private static var players: [String: [AVAudioPlayer]] = [:]
-    private static var turn: [String: Int] = [:]
+    private static let q = DispatchQueue(label: "jomul.samples", qos: .userInitiated)
+    private static var urls: [String: URL?] = [:]               // 메인 스레드에서만
+    private static var players: [String: [AVAudioPlayer]] = [:] // q 에서만
+    private static var turn: [String: Int] = [:]                // q 에서만
 
-    private static func load(_ name: String) -> [AVAudioPlayer] {
-        if let p = players[name] { return p }
+    private static func url(_ name: String) -> URL? {
+        if let u = urls[name] { return u }
         let file = "animal-" + name
-        let url = Bundle.main.url(forResource: file, withExtension: "m4a") ?? Bundle.main.url(forResource: file, withExtension: "m4a", subdirectory: "Sounds")
-        var made: [AVAudioPlayer] = []
-        if let url {
-            for _ in 0..<2 { if let p = try? AVAudioPlayer(contentsOf: url) { p.prepareToPlay(); made.append(p) } }
-        }
-        players[name] = made
-        return made
+        let u = Bundle.main.url(forResource: file, withExtension: "m4a") ?? Bundle.main.url(forResource: file, withExtension: "m4a", subdirectory: "Sounds")
+        urls[name] = u
+        return u
     }
 
     /// 틀었으면 true(소리를 꺼 둔 때도 true: 합성음으로 넘어가지 않게)
     static func play(_ name: String, muted: Bool, volume: Float = 0.85) -> Bool {
-        let ps = load(name)
-        guard !ps.isEmpty else { return false }
+        guard let url = url(name) else { return false }
         if muted { return true }
         Synth.shared.start()
-        let i = (turn[name] ?? 0) % ps.count
-        turn[name] = i + 1
-        ps[i].volume = volume
-        ps[i].currentTime = 0
-        ps[i].play()
+        q.async {
+            let ps = players[name] ?? (0..<2).compactMap { _ in try? AVAudioPlayer(contentsOf: url) }
+            players[name] = ps
+            guard !ps.isEmpty else { return }
+            let i = (turn[name] ?? 0) % ps.count
+            turn[name] = i + 1
+            ps[i].volume = volume
+            ps[i].currentTime = 0
+            ps[i].play()
+        }
         return true
     }
 }
