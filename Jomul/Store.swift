@@ -35,11 +35,17 @@ final class Store: ObservableObject {
         }
         founder = d.bool(forKey: "jomul-founder")
         owned = d.bool(forKey: "jomul-founder") || d.bool(forKey: "jomul-all")
-        // (확인용) JOMUL_OWNED=0|1 로 잠긴 모습·열린 모습을 본다, JOMUL_PRICE 로 값이 온 것처럼
+        // (확인용) JOMUL_OWNED=0|1 로 잠긴 모습·열린 모습을 본다, JOMUL_PRICE 로 값이 온 것처럼.
+        // JOMUL_OWNED=buy 는 개발 빌드에서도 출시판처럼(잠긴 채로 스토어에 물어) — 샌드박스에서 사 볼 때
         let env = ProcessInfo.processInfo.environment
-        if let o = env["JOMUL_OWNED"] { founder = false; owned = o == "1" }
+        let look = env["JOMUL_OWNED"]
+        #if DEBUG
+        // 개발 빌드(Xcode 로 깐 것)는 온 마을이 그냥 열려 있다. 기기에 적어 두지는 않는다.
+        if look == nil { founder = true; owned = true }
+        #endif
+        if let look, look != "buy" { founder = false; owned = look == "1" }
         price = env["JOMUL_PRICE"]
-        guard env["JOMUL_OWNED"] == nil else { return }
+        guard look == nil || look == "buy" else { return }
         updates = Task { [weak self] in
             for await _ in Transaction.updates { await self?.refresh() }   // 다른 기기에서 샀거나 환불됐을 때
         }
