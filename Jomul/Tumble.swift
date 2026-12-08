@@ -10,6 +10,8 @@ private struct Tumbling: ViewModifier {
     @State private var dx: CGFloat = 0
     @State private var dy: CGFloat = 0
     @State private var spin = 0.0
+    @State private var from: CGPoint?   // 떨어지기를 기다리는 동안, 붙어 있을 자리
+    @State private var lean = 0.0       // 그때 누운 각도
 
     func body(content: Content) -> some View {
         content
@@ -31,28 +33,41 @@ private struct Tumbling: ViewModifier {
     }
 
     private func moved(_ f: CGRect) {
-        let now = Self.screen, c = CGPoint(x: f.midX, y: f.midY), was = seat
+        // 재어 온 자리에는 지금 밀어 둔 만큼(dx, dy)이 들어 있다. 그만큼 빼야 진짜 놓인 자리다
+        let now = Self.screen, c = CGPoint(x: f.midX - dx, y: f.midY - dy), was = seat
+        guard abs(c.x - was.at.x) > 0.5 || abs(c.y - was.at.y) > 0.5 || now.room != was.room else { return }
         seat = Seat(at: c, room: now.room, face: now.face)
-        guard was.room.width > 0, now.room.width > 0, (was.room.width > was.room.height) != (now.room.width > now.room.height),
-              !UIAccessibility.isReduceMotionEnabled,
+        let r = max(f.width / 2, 24)
+        guard was.room.width > 0, now.room.width > 0, (was.room.width > was.room.height) != (now.room.width > now.room.height) else {
+            // 화면이 도는 동안 새 자리가 몇 번에 걸쳐 잡힌다. 떨어지기 전까지는 있던 자리에 그대로 붙여 둔다
+            if let from { hold(from, c, r) }
+            return
+        }
+        guard !UIAccessibility.isReduceMotionEnabled,
               // 화면 밖에 서 있던 것(옆 마을의 물건)은 구르지 않는다. 굴리면 모서리를 가로질러 비친다
               CGRect(origin: .zero, size: was.room).contains(was.at), CGRect(origin: .zero, size: now.room).contains(c) else { return }
         // 기기가 돈 만큼 거꾸로 돌려 보면, 있던 자리가 새 화면의 어디인지 나온다
         let turn = ((now.face - was.face) % 4 + 4) % 4 == 3 ? -1.0 : 1.0
         let ox = was.at.x - was.room.width / 2, oy = was.at.y - was.room.height / 2
-        let from = CGPoint(x: now.room.width / 2 + oy * turn, y: now.room.height / 2 - ox * turn)
-        let r = max(f.width / 2, 24)
+        let start = CGPoint(x: now.room.width / 2 + oy * turn, y: now.room.height / 2 - ox * turn)
+        lean = -90 * turn; from = start
+        hold(start, c, r)
+        // 화면이 도는 동안은 가만히 있다가, 저마다 조금씩 다른 때에 떨어진다
+        let wait = 0.45 + Double(abs(Int(c.x + c.y)) % 7) * 0.02
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
+            guard from == start else { return }                                   // 그사이 또 돌았으면 그쪽이 맡는다
+            from = nil
+            withAnimation(.easeInOut(duration: 0.95)) { dx = 0; spin = 0 }        // 옆으로는 데굴데굴
+            withAnimation(.spring(duration: 0.7, bounce: 0.38)) { dy = 0 }        // 아래로는 떨어져 통
+        }
+    }
+
+    /// 새 자리 c 에 놓인 것을, 있던 자리에 있던 모습 그대로(새 화면에서는 누운 모습) 붙여 둔다. 굴러갈 거리만큼 바퀴를 채워 돈다
+    private func hold(_ start: CGPoint, _ c: CGPoint, _ r: CGFloat) {
         var still = Transaction(); still.disablesAnimations = true
         withTransaction(still) {
-            dx = from.x - c.x; dy = from.y - c.y
-            // 있던 모습 그대로(새 화면에서는 누운 모습)에서 시작해, 굴러간 거리만큼 바퀴를 채워 돈다
-            spin = -90 * turn + 360 * (Double(dx / r) / (2 * .pi)).rounded()
-        }
-        // 화면이 도는 동안은 가만히 있다가, 저마다 조금씩 다른 때에 떨어진다
-        let wait = 0.22 + Double(abs(Int(c.x + c.y)) % 7) * 0.02
-        DispatchQueue.main.async {
-            withAnimation(.easeInOut(duration: 0.95).delay(wait)) { dx = 0; spin = 0 }      // 옆으로는 데굴데굴
-            withAnimation(.spring(duration: 0.7, bounce: 0.38).delay(wait)) { dy = 0 }      // 아래로는 떨어져 통
+            dx = start.x - c.x; dy = start.y - c.y
+            spin = lean + 360 * (Double(dx / r) / (2 * .pi)).rounded()
         }
     }
 }

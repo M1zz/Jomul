@@ -208,7 +208,9 @@ struct RootView: View {
             }
             // 마을에서 옆으로 쓸면 이웃 마을로 넘어간다. 화면 어디서 시작해도(놀이터 그림 위에서도) 되도록
             // 창에 직접 붙인 인식기로 받는다. 쓸기로 인정되면 눌리던 단추는 취소된다.
+            // 화면이 도는 동안에는 그림이 화면을 다 덮지 못한다. 그 자리가 하얗게 비지 않게 창 바탕을 마을의 땅 빛깔로 둔다
             .background(PageSwipe(enabled: inVillage && paper == nil,
+                                  ground: page >= 1 && page <= trips.open ? VillageArt.ground(Seasons.village(at: page - 1)) : 0xf6ead2,
                                   onChange: { dx in
                                       guard Date().timeIntervalSince(pinchedAt) > 0.5 else { return }
                                       let edge = (dx > 0 && page == 0) || (dx < 0 && page == pages - 1)
@@ -258,11 +260,14 @@ struct RootView: View {
             S.muted = muted
             tuneIn()
             growSoon()   // 지난번에 장난감 안에서 앱을 닫았더라도, 찬 경험만큼 넓어진다
-            // (확인용) JOMUL_LANDSCAPE=1 이면 가로로 돌려서 시작
+            // (확인용) JOMUL_LANDSCAPE=1 이면 가로로 돌려서 시작, 2 면 돌렸다가 되돌린다
             // (확인용) JOMUL_BAND=1 이면 악기 화면에서 합주를 켠 채로 시작
             if Self.env["JOMUL_BAND"] != nil, let t = playing, Band.parts.contains(t) { Band.shared.start(t) }
-            if Self.env["JOMUL_LANDSCAPE"] != nil, let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
-                scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+            if let turn = Self.env["JOMUL_LANDSCAPE"], let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
+                // 2 면 잠시 뒤에 가로로 돌렸다가 다시 세로로 돌린다(도는 모습을 찍을 때)
+                let wait = turn == "2" ? 3.0 : 0
+                DispatchQueue.main.asyncAfter(deadline: .now() + wait) { scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) }
+                if turn == "2" { DispatchQueue.main.asyncAfter(deadline: .now() + 6) { scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) } }
             }
         }
         .defersSystemGestures(on: isOpen ? .all : [])   // 놀이 중에는 화면 끝에서 끌어도 시스템 손짓이 바로 나오지 않는다

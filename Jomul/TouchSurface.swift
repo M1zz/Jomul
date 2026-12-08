@@ -39,6 +39,7 @@ struct TouchSurface: UIViewRepresentable {
 /// 한 손가락으로 옆으로 쓸기(마을 넘기기). 화면 전체에서 받고, 위아래로 움직이기 시작하면 받지 않는다.
 struct PageSwipe: UIViewRepresentable {
     var enabled: Bool
+    var ground: UInt32 = 0xffffff          // 창 바탕 빛깔(그림이 닿지 않는 자리에 비친다)
     var onChange: (CGFloat) -> Void
     var onEnd: (_ distance: CGFloat, _ velocity: CGFloat) -> Void
 
@@ -52,11 +53,14 @@ struct PageSwipe: UIViewRepresentable {
         uiView.onChange = onChange
         uiView.onEnd = onEnd
         uiView.recognizer.isEnabled = enabled
+        uiView.ground = UIColor(Color(hex: ground))
     }
 
     final class Host: UIView, UIGestureRecognizerDelegate {
         var onChange: ((CGFloat) -> Void)?
         var onEnd: ((CGFloat, CGFloat) -> Void)?
+        var ground = UIColor.white { didSet { if ground != oldValue { paint() } } }
+        private func paint() { window?.backgroundColor = ground; window?.rootViewController?.view.backgroundColor = ground }
         lazy var recognizer: UIPanGestureRecognizer = {
             let g = UIPanGestureRecognizer(target: self, action: #selector(pan(_:)))
             g.maximumNumberOfTouches = 1
@@ -68,6 +72,7 @@ struct PageSwipe: UIViewRepresentable {
             super.didMoveToWindow()
             recognizer.view?.removeGestureRecognizer(recognizer)
             window?.addGestureRecognizer(recognizer)
+            paint()
         }
 
         override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {

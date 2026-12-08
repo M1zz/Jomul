@@ -616,6 +616,9 @@ enum VBaseArt {
 enum VillageArt {
     static let themes: [VTheme] = [ToyRoomArt.theme, NurseryArt.theme, SchoolArt.theme, SoundArt.theme, BayArt.theme, CareArt.theme, FairArt.theme, NightArt.theme, MarketArt.theme, ToyShopArt.theme, ConcertArt.theme]
 
+    /// 마을마다 땅 빛깔(themes 와 같은 차례). 화면을 돌리는 동안 그림이 닿지 않는 자리를 이 빛깔로 메운다
+    static let grounds: [UInt32] = [0xf0d5a4, 0xf5b9c7, 0xa6dca6, 0xbda9e6, 0x97d4e8, 0xa9dea9, 0xf5cf5e, 0x3d5092, 0xf4d2a8, 0xc2e8dc, 0xffe7ae]
+    static func ground(_ index: Int) -> UInt32 { grounds[((index % grounds.count) + grounds.count) % grounds.count] }
     static func theme(_ index: Int) -> VTheme { themes[((index % themes.count) + themes.count) % themes.count] }
     static func layout(_ index: Int, _ st: VStage) -> VLayout { let th = theme(index); return th.layouts[min(st.kind, th.layouts.count - 1)] }
 
