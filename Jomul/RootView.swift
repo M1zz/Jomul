@@ -140,12 +140,15 @@ struct RootView: View {
     private var pages: Int { 1 + trips.open + (teaser == nil ? 0 : 1) }
     private var teaser: Int? { trips.open >= Seasons.released ? Seasons.next : nil }
     @StateObject private var routine = RoutineModel()
+    @State private var beside = 0   // 마을을 넘기는 중(옆 마을이 서 있어야 하는 동안)
 
     var body: some View {
         GeometryReader { geo in
             let full = geo.size.width + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing
             let inVillage = !placeOpen && !isOpen
             let keep = Self.keepout(geo.safeAreaInsets)
+            // 옆 마을은 넘길 때만 서 있다. 늘 세워 두면 화면을 돌릴 때 화면 밖에 있던 옆 마을이 함께 비친다
+            let alone = slide == 0 && beside == 0
             ZStack {
                 VillageScene(active: inVillage, stage: world.stage, seen: world.seen, progress: world.progress,
                              visitor: Seasons.visitor(reached: trips.open), onVisit: { p in
@@ -163,16 +166,16 @@ struct RootView: View {
                     case .home: world.visit(8); open(.home)
                     }
                 }
-                .offset(x: -CGFloat(page) * full + slide).animation(nil, value: full)   // 화면을 돌릴 때 옆 마을이 미끄러져 비치지 않게
+                .offset(x: -CGFloat(page) * full + slide).opacity(alone && page != 0 ? 0 : 1)
                 .allowsHitTesting(inVillage && page == 0).accessibilityHidden(!inVillage || page != 0)
                 ForEach([page - 1, page, page + 1].filter { $0 >= 1 && $0 < pages }, id: \.self) { p in
                     if p > trips.open, let next = teaser {
-                        SeasonTeaser(village: next).offset(x: CGFloat(p - page) * full + slide).animation(nil, value: full).accessibilityHidden(!inVillage || p != page)
+                        SeasonTeaser(village: next).offset(x: CGFloat(p - page) * full + slide).opacity(alone && p != page ? 0 : 1).accessibilityHidden(!inVillage || p != page)
                     } else {
                         OutVillageScene(index: Seasons.village(at: p - 1), active: inVillage && p == page) { p in
                             if store.locked(p) { wish(p) } else { box.load(p); Trips.shared.visit(Plays.index(p)); open(.trip) }
                         }
-                            .offset(x: CGFloat(p - page) * full + slide).animation(nil, value: full)
+                            .offset(x: CGFloat(p - page) * full + slide).opacity(alone && p != page ? 0 : 1)
                             .allowsHitTesting(inVillage && p == page).accessibilityHidden(!inVillage || p != page)
                     }
                 }
@@ -216,6 +219,7 @@ struct RootView: View {
                                       let to = !go ? 0 : (dx < -full * 0.18 || v < -500) ? 1 : (dx > full * 0.18 || v > 500) ? -1 : 0
                                       let next = clamp(page + to, 0, pages - 1)
                                       if next != page { S.wood(to > 0 ? 262 : 196, 0.5); Haptic.buzz(5) }
+                                      stand()   // 제자리로 돌아갈 때도 옆 마을이 끝까지 보인다
                                       withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) { page = next; slide = 0 }
                                   }))
             .simultaneousGesture(MagnificationGesture().onChanged { _ in pinchedAt = Date() }, including: inVillage ? .all : .subviews)
@@ -235,6 +239,7 @@ struct RootView: View {
         .onChange(of: page) { reveal(); tuneIn() }
         .onChange(of: world.stage) { reveal() }
         .onChange(of: parents.openAll) { page = min(page, pages - 1) }
+        .onChange(of: page) { stand() }
         .overlay {
             switch paper {
             case .gate: ParentGate(onPass: { close(paper: .panel) }, onClose: { close(paper: nil) })
@@ -261,6 +266,12 @@ struct RootView: View {
             }
         }
         .defersSystemGestures(on: isOpen ? .all : [])   // 놀이 중에는 화면 끝에서 끌어도 시스템 손짓이 바로 나오지 않는다
+    }
+
+    /// 마을이 넘어가는 동안만 옆 마을을 세워 둔다
+    private func stand() {
+        beside += 1
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { beside -= 1 }
     }
 
     /// 악기를 연주하거나 노래·목소리를 듣는 놀이: 배경음악이 쉰다

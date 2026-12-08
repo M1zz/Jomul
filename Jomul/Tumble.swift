@@ -34,7 +34,9 @@ private struct Tumbling: ViewModifier {
         let now = Self.screen, c = CGPoint(x: f.midX, y: f.midY), was = seat
         seat = Seat(at: c, room: now.room, face: now.face)
         guard was.room.width > 0, now.room.width > 0, (was.room.width > was.room.height) != (now.room.width > now.room.height),
-              !UIAccessibility.isReduceMotionEnabled else { return }
+              !UIAccessibility.isReduceMotionEnabled,
+              // 화면 밖에 서 있던 것(옆 마을의 물건)은 구르지 않는다. 굴리면 모서리를 가로질러 비친다
+              CGRect(origin: .zero, size: was.room).contains(was.at), CGRect(origin: .zero, size: now.room).contains(c) else { return }
         // 기기가 돈 만큼 거꾸로 돌려 보면, 있던 자리가 새 화면의 어디인지 나온다
         let turn = ((now.face - was.face) % 4 + 4) % 4 == 3 ? -1.0 : 1.0
         let ox = was.at.x - was.room.width / 2, oy = was.at.y - was.room.height / 2
