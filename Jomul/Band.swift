@@ -87,24 +87,29 @@ final class Band: ObservableObject {
     }
 }
 
-/// 악기 화면 손잡이 옆에 놓이는 합주 단추와, 함께 연주하는 세 연주자
+/// 악기 화면의 합주 단추와, 함께 연주하는 세 연주자.
+/// 단추는 집으로 가는 나무 손잡이 안, 집 그림의 맞은편 끝에 있다(▶ 로 켜고 ■ 로 끈다).
+/// 켜면 단추가 노랗게 켜져 박에 맞춰 뛰고, 손잡이 옆에 연주자 셋이 나와 제 소리를 낼 때마다 폴짝인다.
 struct BandChip: View {
     let toy: Toy?
-    /// 손잡이 자리: 긴 변 길이, 두께, 세로 띠인지, 그 띠가 왼쪽인지
-    let long: CGFloat, thick: CGFloat, vertical: Bool, leading: Bool
-    var faded = false                 // 시간이 지나 사라진 상태(그때 누르면 먼저 나타나기만 한다)
+    /// 손잡이 자리: 긴 변 길이, 두께, 세로 띠인지, 그 띠가 왼쪽인지, 손잡이가 노치를 감싸는지(아니면 위쪽 가운데의 작은 손잡이)
+    let long: CGFloat, thick: CGFloat, vertical: Bool, leading: Bool, wraps: Bool
+    var faded = false                 // 시간이 지나 손잡이가 흐려진 상태
     var reveal: () -> Void = {}
     @ObservedObject private var band = Band.shared
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
         GeometryReader { g in
-            let run = vertical ? g.size.height : g.size.width
-            let side = max(40, (run - long) / 2)                    // 손잡이 옆에 남는 자리
-            let b = min(46, side - 14), icon = min(26, (side - 14) / 3)
-            let others = Band.parts.filter { $0 != toy }
-            let cross = vertical ? (leading ? thick / 2 - 2 : g.size.width - thick / 2 + 2) : max(thick / 2 - 2, b / 2 + 6)
-            let members = ForEach(others, id: \.self) { t in
+            let W = g.size.width, H = g.size.height
+            let side = max(40, ((vertical ? H : W) - long) / 2)     // 손잡이 옆에 남는 자리
+            let icon = min(26, (side - 14) / 3)
+            // 손잡이의 가운데 줄과, 그 줄 위에서 단추·연주자가 놓일 자리
+            let line = !wraps ? 14.0 : vertical ? (leading ? thick / 2 - 4 : W - thick / 2 + 4) : thick / 2 - 2
+            let end = (vertical ? H : W) / 2 + long / 2
+            let at = wraps ? end - 23 : end + 30                    // 노치를 감싼 손잡이면 그 안쪽 끝, 아니면 바로 옆
+            let friends = wraps ? end + side / 2 : at + 34 + icon * 1.5
+            let members = ForEach(Band.parts.filter { $0 != toy }, id: \.self) { t in
                 ToyIcon(toy: t)
                     .frame(width: icon, height: icon)
                     .scaleEffect(band.lit.contains(t) ? 1.28 : 1)
@@ -116,24 +121,29 @@ struct BandChip: View {
                     Group {
                         if vertical { VStack(spacing: 2) { members } } else { HStack(spacing: 2) { members } }
                     }
-                    .position(x: vertical ? cross : side / 2 + 2, y: vertical ? side / 2 + 2 : cross)
+                    .position(x: vertical ? line : friends, y: vertical ? friends : max(line, icon / 2 + 8))
                     .transition(.scale.combined(with: .opacity))
                     .accessibilityHidden(true)
                 }
                 Button {
-                    if faded { reveal(); return }
                     reveal()
                     band.toggle(toy)
                     Haptic.buzz(8)
                 } label: {
-                    Image(systemName: band.on ? "stop.fill" : "music.note.list")
-                        .font(.body.weight(.bold))
-                        .frame(width: b, height: b)
+                    Image(systemName: band.on ? "stop.fill" : "play.fill")
+                        .font((band.on ? Font.footnote : .body).weight(.bold))
+                        .foregroundColor(band.on ? .white : .ink.opacity(0.8))
+                        .frame(width: 32, height: 32)
+                        .background(Circle().fill(Color.mustard).opacity(band.on ? 1 : 0))
+                        .background(wraps ? nil : Circle().fill(Color(hex: 0xe9d5ae)).shadow(color: .black.opacity(0.18), radius: 2, y: 2))
+                        .frame(width: 46, height: 46)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(WoodStyle(radius: b / 2, lip: 3))
-                .scaleEffect(band.on && band.step % 2 == 0 ? 1.08 : 1)     // 박에 맞춰 콩닥
+                .buttonStyle(.plain)
+                .scaleEffect(band.on && band.step % 2 == 0 ? 1.12 : 1)     // 박에 맞춰 콩닥
                 .animation(.easeOut(duration: 0.12), value: band.step)
-                .position(x: vertical ? cross : g.size.width - side / 2 - 2, y: vertical ? g.size.height - side / 2 - 2 : cross)
+                .opacity(faded && !band.on ? 0.28 : 1)                      // 손잡이와 같이 흐려지되, 연주 중에는 또렷하게
+                .position(x: vertical ? line : at, y: vertical ? at : line)
                 .accessibilityLabel(band.on ? Text("합주 멈추기") : Text("함께 연주하기"))
             }
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: band.on)

@@ -196,14 +196,14 @@ struct RootView: View {
                     .offset(x: isOpen ? 0 : full + 40)
                     .accessibilityAction(.escape) { close() }
                 homeTab(insets: geo.safeAreaInsets)
-                // 음악회 악기: 손잡이 옆에 합주 단추
+                // 음악회 악기: 손잡이 끝에 합주 단추
                 // 악기 마을의 악기도 마찬가지: 음악회 악단 넷이 모두 받쳐 주는 연주회가 된다
                 let concert = playing == .trip && box.play.map { Self.concert.contains($0.id) } == true
                 if let t = playing, Band.parts.contains(t) || concert {
                     let phone = keep.wraps, tall = keep.ori.isPortrait
                     BandChip(toy: concert ? nil : t, long: phone ? (keep.cut >= 51 ? 204 : 262) : 76, thick: phone ? keep.cut + 2 : 44,
-                             vertical: phone && !tall, leading: keep.ori == .landscapeRight, faded: faded, reveal: reveal)
-                        .opacity(isOpen ? (faded ? 0 : 1) : 0).allowsHitTesting(isOpen)
+                             vertical: phone && !tall, leading: keep.ori == .landscapeRight, wraps: phone, faded: faded, reveal: reveal)
+                        .opacity(isOpen ? 1 : 0).allowsHitTesting(isOpen)
                 }
             }
             // 마을에서 옆으로 쓸면 이웃 마을로 넘어간다. 화면 어디서 시작해도(놀이터 그림 위에서도) 되도록
