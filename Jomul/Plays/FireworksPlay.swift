@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// 불꽃놀이: 어두운 밤하늘. 아래에서 위로 휙 튕기면 그 빠르기와 방향대로 폭죽이 휘파람을 불며 올라가, 힘이 다한 곳에서 터진다.
-/// 살살 튕기면 동그라미, 조금 세게는 버들, 더 세게는 별, 아주 세게는 하트. 하늘을 톡 치면 작은 불꽃이 핀다.
+/// 살살 튕기면 동그라미나 토성, 조금 세게는 버들이나 야자, 더 세게는 별이나 꽃, 아주 세게는 하트나 웃는 얼굴. 하늘을 톡 치면 작은 불꽃이 핀다.
 /// 여럿을 잇달아 터뜨리면 환호가 터진다.
 final class FireworksPlay: ToyModel {
-    private struct Rocket { var x: Double, y: Double, vx: Double, vy: Double; var power: Double; var t = 0.0, peep = 0.0; var hue: Int }
+    private struct Rocket { var x: Double, y: Double, vx: Double, vy: Double; var power: Double; var t = 0.0, peep = 0.0; var hue: Int; var alt: Bool }
     private struct Dot { var x: Double, y: Double, vx: Double, vy: Double; var px = 0.0, py = 0.0; var tx = -1e9, ty = 0.0; var t = 0.0; var life: Double; var c: Color; var grav: Double; var drag: Double; var r: Double }
     private struct Flick { var last: CGPoint; var at: Double; var vx = 0.0, vy = 0.0 }
     private struct Blast { var x: Double, y: Double; var t = 0.0; var c: Color; var size: Double }
@@ -28,7 +28,7 @@ final class FireworksPlay: ToyModel {
         glow = max(0, glow - dt * 0.22); flash = max(0, flash - dt * 2.5)
         if glow < 0.3 { cheered = false }
         if glow > 1.55, !cheered { cheered = true; Cheer.win(&sparks, W / 2, H * 0.6) }   // 잇달아 많이 터뜨렸다
-        if Qd.demo > 0 { demoT += dt; if demoT > 0.7 { demoT = 0; launch(CGPoint(x: W * Double.random(in: 0.2...0.8), y: H * 0.9), vx: Double.random(in: -0.3...0.3), vy: -1, power: [0.3, 0.55, 0.75, 0.95][shots % 4]) } }   // (확인용)
+        if Qd.demo > 0 { demoT += dt; if demoT > 0.7 { demoT = 0; launch(CGPoint(x: W * Double.random(in: 0.2...0.8), y: H * 0.9), vx: Double.random(in: -0.3...0.3), vy: -1, power: [0.3, 0.55, 0.75, 0.95][shots % 4], alt: shots / 4 % 2 == 1) } }   // (확인용)
         let g = H * 1.6
         var live: [Rocket] = []
         for var r in rockets {
@@ -54,14 +54,38 @@ final class FireworksPlay: ToyModel {
         blasts.removeAll { $0.t > 1.0 }
     }
 
-    /// 힘이 다한 곳에서 터진다. 모양은 튕긴 세기에 따라
+    /// 힘이 다한 곳에서 터진다. 모양은 튕긴 세기에 따라 둘 중 하나
     private func burst(_ r: Rocket) {
         let cs = Self.hues[r.hue % Self.hues.count], sp = u * (0.5 + r.power * 0.45)
         let shape = r.power < 0.42 ? 0 : r.power < 0.62 ? 1 : r.power < 0.82 ? 2 : 3
         func put(_ dx: Double, _ dy: Double, _ j: Int, life: Double = 1.5, grav: Double = 0.1, drag: Double = 2.2, r rad: Double = 3.4) {
             dots.append(Dot(x: r.x, y: r.y, vx: dx * sp, vy: dy * sp, px: r.x, py: r.y, life: life * Double.random(in: 0.85...1.1), c: cs[j % cs.count], grav: u * grav, drag: drag, r: rad))
         }
-        switch shape {
+        switch shape + (r.alt ? 4 : 0) {
+        case 4:   // 토성: 속이 찬 공에 비스듬한 고리
+            for j in 0..<26 { let a = Double.random(in: 0...TAU), q = Double.random(in: 0.05...0.34); put(cos(a) * q, sin(a) * q, 0, life: 1.4, r: 3.4) }
+            for j in 0..<40 {
+                let a = Double(j) / 40 * TAU, ex = cos(a), ey = sin(a) * 0.3
+                put(ex * cos(-0.4) - ey * sin(-0.4), ex * sin(-0.4) + ey * cos(-0.4), 1, life: 1.7, r: 3.8)
+            }
+        case 5:   // 야자: 굵은 줄기 일곱이 뻗었다가 휘어 내린다
+            let turn = Double.random(in: 0...TAU)
+            for i in 0..<7 {
+                let a = Double(i) / 7 * TAU + turn
+                for q in 0..<7 { let f = 0.3 + 0.7 * Double(q) / 6; put(cos(a) * f, sin(a) * f - 0.2, q == 6 ? 1 : 0, life: 2.3, grav: 0.5, drag: 1.6, r: 2.6 + f * 2) }
+            }
+            for j in 0..<8 { let a = Double(j) / 8 * TAU; put(cos(a) * 0.14, sin(a) * 0.14 - 0.1, 1, life: 1.2, grav: 0.3, r: 3) }
+        case 6:   // 꽃: 꽃잎 여섯 장에 노란 꽃술
+            for j in 0..<72 {
+                let a = Double(j) / 72 * TAU, q = 0.32 + 0.68 * abs(cos(a * 3))
+                put(cos(a) * q, sin(a) * q, 0, life: 1.9, r: 4)
+                if j % 3 == 0 { put(cos(a) * q * 0.6, sin(a) * q * 0.6, 0, life: 1.5, r: 3) }
+            }
+            for j in 0..<10 { let a = Double(j) / 10 * TAU; put(cos(a) * 0.14, sin(a) * 0.14, 1, life: 1.6, r: 3.6) }
+        case 7:   // 웃는 얼굴
+            for j in 0..<40 { let a = Double(j) / 40 * TAU; put(cos(a), sin(a), 0, life: 2.0, r: 4) }
+            for sx in [-0.36, 0.36] { for j in 0..<6 { let a = Double(j) / 6 * TAU; put(sx + cos(a) * 0.07, -0.3 + sin(a) * 0.1, 1, life: 2.0, r: 3.6) } }
+            for j in 0..<13 { let a = (0.15 + 0.7 * Double(j) / 12) * .pi; put(cos(a) * 0.58, sin(a) * 0.58 - 0.02, 1, life: 2.0, r: 3.6) }
         case 0:   // 동그라미
             for j in 0..<36 { let a = Double(j) / 36 * TAU; put(cos(a), sin(a), j, r: 4) }
             for j in 0..<20 { let a = (Double(j) + 0.5) / 20 * TAU; put(cos(a) * 0.66, sin(a) * 0.66, j + 1) }
@@ -93,14 +117,14 @@ final class FireworksPlay: ToyModel {
         glow = min(1.9, glow + 0.3 + r.power * 0.25); flash = 0.6 + r.power * 0.4; flashC = cs[0]
     }
 
-    private func launch(_ p: CGPoint, vx: Double, vy: Double, power: Double) {
+    private func launch(_ p: CGPoint, vx: Double, vy: Double, power: Double, alt: Bool = .random()) {
         let h = max(H * 0.12, (p.y - H * 0.14) * (0.42 + 0.58 * power)), v0 = sqrt(2 * H * 1.6 * h)
         let lean = vy < 0 ? clamp(vx / -vy, -0.6, 0.6) : 0
         var from = p
         if p.y > H * 0.7, let i = (0..<nPad).filter({ away[$0] > 1.2 }).min(by: { abs(pad($0).x - p.x) < abs(pad($1).x - p.x) }), abs(pad(i).x - p.x) < max(70, W * 0.12) {
             away[i] = 0; from = CGPoint(x: pad(i).x, y: pad(i).y - pk * 1.4)            // 땅에서 기다리던 폭죽이 떠난다
         }
-        rockets.append(Rocket(x: from.x, y: from.y, vx: lean * v0 * 0.55, vy: -v0, power: power, hue: shots)); shots += 1; idle = 0
+        rockets.append(Rocket(x: from.x, y: from.y, vx: lean * v0 * 0.55, vy: -v0, power: power, hue: shots, alt: alt)); shots += 1; idle = 0
         S.pop(); S.boing(PENTA[5], 0.3); Haptic.buzz(5)
         for j in 0..<7 { sparks.add(j % 2 == 0 ? 0 : 6, from.x, from.y + 10, vx: Double(j - 3) * 50, vy: 30, life: 0.6, c: .mustard, size: 0.7) }
     }
