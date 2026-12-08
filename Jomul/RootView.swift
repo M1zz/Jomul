@@ -163,16 +163,16 @@ struct RootView: View {
                     case .home: world.visit(8); open(.home)
                     }
                 }
-                .offset(x: -CGFloat(page) * full + slide)
+                .offset(x: -CGFloat(page) * full + slide).animation(nil, value: full)   // 화면을 돌릴 때 옆 마을이 미끄러져 비치지 않게
                 .allowsHitTesting(inVillage && page == 0).accessibilityHidden(!inVillage || page != 0)
                 ForEach([page - 1, page, page + 1].filter { $0 >= 1 && $0 < pages }, id: \.self) { p in
                     if p > trips.open, let next = teaser {
-                        SeasonTeaser(village: next).offset(x: CGFloat(p - page) * full + slide).accessibilityHidden(!inVillage || p != page)
+                        SeasonTeaser(village: next).offset(x: CGFloat(p - page) * full + slide).animation(nil, value: full).accessibilityHidden(!inVillage || p != page)
                     } else {
                         OutVillageScene(index: Seasons.village(at: p - 1), active: inVillage && p == page) { p in
                             if store.locked(p) { wish(p) } else { box.load(p); Trips.shared.visit(Plays.index(p)); open(.trip) }
                         }
-                            .offset(x: CGFloat(p - page) * full + slide)
+                            .offset(x: CGFloat(p - page) * full + slide).animation(nil, value: full)
                             .allowsHitTesting(inVillage && p == page).accessibilityHidden(!inVillage || p != page)
                     }
                 }
@@ -303,12 +303,12 @@ struct RootView: View {
             HStack {
                 if page > 0 {
                     Button { turn(-1) } label: { Image(systemName: "chevron.left").font(.title3.weight(.bold)).frame(width: 46, height: 46) }
-                        .buttonStyle(WoodStyle(radius: 23, lip: 4)).accessibilityLabel(Text("이전 마을"))
+                        .buttonStyle(WoodStyle(radius: 23, lip: 4)).accessibilityLabel(Text("이전 마을")).tumbling()
                 }
                 Spacer()
                 if page < pages - 1 {
                     Button { turn(1) } label: { Image(systemName: "chevron.right").font(.title3.weight(.bold)).frame(width: 46, height: 46) }
-                        .buttonStyle(WoodStyle(radius: 23, lip: 4)).accessibilityLabel(Text("다음 마을"))
+                        .buttonStyle(WoodStyle(radius: 23, lip: 4)).accessibilityLabel(Text("다음 마을")).tumbling()
                 }
             }
             .padding(.horizontal, 10)
@@ -474,8 +474,8 @@ struct RootView: View {
         HStack(alignment: .top, spacing: 12) {
             title(clamp(vmin * 0.075, 24, 46))
             Spacer(minLength: 0)
-            parentButton
-            muteButton
+            parentButton.tumbling()
+            muteButton.tumbling()
         }
         .opacity(faded ? 0 : 1)
         .overlay { if faded { Color.clear.contentShape(Rectangle()).onTapGesture { reveal() } } }   // 사라진 자리를 누르면 먼저 나타나기만 한다
@@ -501,6 +501,7 @@ struct RootView: View {
                         .woodBlock(radius: size * 0.22, lip: max(3, size * 0.1))
                         .rotationEffect(.degrees(tilt[i % tilt.count]))
                         .offset(y: i % 2 == 0 ? -2 : 2)
+                        .tumbling()
                 }
             }
         }

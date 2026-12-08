@@ -1,0 +1,60 @@
+import SwiftUI
+
+/// 화면을 가로·세로로 돌릴 때: 물건들은 손에 든 기기 위에서 있던 자리에 그대로 있다가,
+/// 새로 아래가 된 쪽으로 떨어지고 데굴데굴 굴러서 제자리를 찾는다.
+/// 놓는 자리(.position)를 정하기 전에 `.tumbling()` 한 줄을 붙이면 된다.
+private struct Tumbling: ViewModifier {
+    /// 마지막으로 앉아 있던 자리(화면 좌표)와 그때의 화면
+    private struct Seat { var at = CGPoint.zero, room = CGSize.zero, face = 0 }
+    @State private var seat = Seat()
+    @State private var dx: CGFloat = 0
+    @State private var dy: CGFloat = 0
+    @State private var spin = 0.0
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { moved($0) }
+            .rotationEffect(.degrees(spin))
+            .offset(x: dx, y: dy)
+    }
+
+    /// 화면과 그 방향(세로 0, 가로 1·3, 거꾸로 2)
+    private static var screen: (room: CGSize, face: Int) {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let room = scene?.windows.first?.bounds.size ?? .zero
+        switch scene?.interfaceOrientation {
+        case .landscapeRight: return (room, 1)
+        case .portraitUpsideDown: return (room, 2)
+        case .landscapeLeft: return (room, 3)
+        default: return (room, 0)
+        }
+    }
+
+    private func moved(_ f: CGRect) {
+        let now = Self.screen, c = CGPoint(x: f.midX, y: f.midY), was = seat
+        seat = Seat(at: c, room: now.room, face: now.face)
+        guard was.room.width > 0, now.room.width > 0, (was.room.width > was.room.height) != (now.room.width > now.room.height),
+              !UIAccessibility.isReduceMotionEnabled else { return }
+        // 기기가 돈 만큼 거꾸로 돌려 보면, 있던 자리가 새 화면의 어디인지 나온다
+        let turn = ((now.face - was.face) % 4 + 4) % 4 == 3 ? -1.0 : 1.0
+        let ox = was.at.x - was.room.width / 2, oy = was.at.y - was.room.height / 2
+        let from = CGPoint(x: now.room.width / 2 + oy * turn, y: now.room.height / 2 - ox * turn)
+        let r = max(f.width / 2, 24)
+        var still = Transaction(); still.disablesAnimations = true
+        withTransaction(still) {
+            dx = from.x - c.x; dy = from.y - c.y
+            // 있던 모습 그대로(새 화면에서는 누운 모습)에서 시작해, 굴러간 거리만큼 바퀴를 채워 돈다
+            spin = -90 * turn + 360 * (Double(dx / r) / (2 * .pi)).rounded()
+        }
+        // 화면이 도는 동안은 가만히 있다가, 저마다 조금씩 다른 때에 떨어진다
+        let wait = 0.22 + Double(abs(Int(c.x + c.y)) % 7) * 0.02
+        DispatchQueue.main.async {
+            withAnimation(.easeInOut(duration: 0.95).delay(wait)) { dx = 0; spin = 0 }      // 옆으로는 데굴데굴
+            withAnimation(.spring(duration: 0.7, bounce: 0.38).delay(wait)) { dy = 0 }      // 아래로는 떨어져 통
+        }
+    }
+}
+
+extension View {
+    func tumbling() -> some View { modifier(Tumbling()) }
+}

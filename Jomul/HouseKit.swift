@@ -1214,6 +1214,7 @@ struct VHouseView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(VHouseStyle())
+        .tumbling()
         .position(x: st.x(prop.x), y: st.y(prop.y, prop.ay) - up + h / 2)
         .accessibilityLabel(LocalizedStringKey(play.name))
         .accessibilityHint(LocalizedStringKey(play.hint))

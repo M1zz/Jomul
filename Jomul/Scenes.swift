@@ -48,6 +48,7 @@ private struct Hot: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(SpotStyle())
+        .tumbling()
         .position(at)
         .accessibilityLabel(label)
     }
@@ -744,6 +745,7 @@ struct WorkshopScene: View {
                 ForEach(items, id: \.0) { it in
                     Button { onPick(it.0) } label: { ToyIcon(toy: it.0).frame(width: s, height: s).contentShape(Rectangle()) }
                         .buttonStyle(SpotStyle())
+                        .tumbling()
                         .position(x: inset.leading + Wp * it.1, y: H * it.2)
                         .accessibilityLabel(it.0.title)
                 }

@@ -691,6 +691,7 @@ struct VSpotView: View {
             .contentShape(Path(CGRect(x: (Self.ox + 50) * k - hit / 2, y: (Self.oy + 50) * k - hit / 2, width: hit, height: hit)))
         }
         .buttonStyle(VSpotStyle())
+        .tumbling()
         .position(x: st.x(spot.x) + (Self.fw / 2 - Self.ox - 50) * k, y: st.y(spot.y) + (Self.fh / 2 - Self.oy - 50) * k)
         .accessibilityLabel(LocalizedStringKey(play.name))
     }
