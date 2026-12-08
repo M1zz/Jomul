@@ -4673,36 +4673,6 @@
         }
       }
     },
-    "꺼 두면 한 마을에서 놀이 세 가지를 해 볼 때마다 다음 마을이 생겨요. 한 번에 보이는 장난감이 적을수록 아이는 하나를 더 오래, 더 여러 가지로 갖고 놉니다." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When off, a new village appears each time your child tries three toys in the newest one. With fewer toys in view, children play longer and in more ways with each one."
-          }
-        }
-      }
-    },
-    "나이에 맞는 놀이만 마을에 놓을게요. 아이가 자라면 놀이도 함께 바뀌어요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We'll set out only the toys that fit this age. As your child grows, the toys change too."
-          }
-        }
-      }
-    },
-    "나중에 정할게요" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Decide later"
-          }
-        }
-      }
-    },
     "네 돌부터" : {
       "localizations" : {
         "en" : {
@@ -4719,16 +4689,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Close"
-          }
-        }
-      }
-    },
-    "두 돌" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Age 2"
           }
         }
       }
@@ -4763,22 +4723,182 @@
         }
       }
     },
-    "세 돌" : {
+    "꺼 두면 이웃 마을은 하나씩 생겨요. 가장 새 마을에서 놀이 세 가지를 해 보면 다음 마을이 나타납니다. 한 번에 보이는 장난감이 적을수록 아이는 하나를 더 오래, 더 여러 가지로 갖고 놉니다." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Age 3"
+            "value" : "When off, neighbor villages appear one at a time: try three toys in the newest village and the next one shows up. With fewer toys in view, children play longer and in more ways with each one."
           }
         }
       }
     },
-    "아이가 몇 살인가요?" : {
+    "나이별 장난감" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How old is your child?"
+            "value" : "Toys by age"
+          }
+        }
+      }
+    },
+    "어느 장난감이 몇 살부터 알맞은지 모았어요. 아이 화면에는 나이가 보이지 않아요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Here's which toys suit which age. Ages are never shown on your child's screen."
+          }
+        }
+      }
+    },
+    "두 돌부터" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Age 2+"
+          }
+        }
+      }
+    },
+    "세 돌부터" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Age 3+"
+          }
+        }
+      }
+    },
+    "톡 치고 문지르면 대답하는 아기 장난감이에요. 곁에서 함께 놀아 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baby toys that answer a tap or a rub. Please play alongside your child."
+          }
+        }
+      }
+    },
+    "끌고, 넣고, 쌓는 장난감과 간단한 흉내 놀이예요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toys to drag, drop in and stack, plus simple pretend play."
+          }
+        }
+      }
+    },
+    "끌어다 맞추고 돌리는 장난감, 차례가 있는 일, 역할 놀이예요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toys to fit and turn, step-by-step jobs, and role play."
+          }
+        }
+      }
+    },
+    "규칙과 기억, 셈이 있는 놀이예요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games with rules, memory and counting."
+          }
+        }
+      }
+    },
+    "아이가 좋아한 장난감" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorite toys"
+          }
+        }
+      }
+    },
+    "아직 기록이 없어요. 아이가 놀고 나면 오래 논 장난감이 여기에 보여요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing yet. Once your child plays, the toys they spent the most time with show up here."
+          }
+        }
+      }
+    },
+    "모두 %@ 놀았어요. 놀이 시간은 이 기기에만 남아요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of play in all. Play time stays on this device only."
+          }
+        }
+      }
+    },
+    "모두 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all"
+          }
+        }
+      }
+    },
+    "접기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show less"
+          }
+        }
+      }
+    },
+    "1분 미만" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under 1 min"
+          }
+        }
+      }
+    },
+    "%lld분" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        }
+      }
+    },
+    "%lld시간 %lld분" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld h %2$lld min"
+          }
+        }
+      }
+    },
+    "우리 마을" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Our village"
           }
         }
       }

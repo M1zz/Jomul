@@ -122,12 +122,11 @@ struct RootView: View {
     @State private var slide: CGFloat = 0
     @State private var pinchedAt = Date.distantPast
     @ObservedObject private var trips = Trips.shared
-    @ObservedObject private var child = Child.shared
-    /// 부모에게 뜨는 종이: 처음 켰을 때 나이 묻기, 또는 부모 확인 → 부모님 화면
-    private enum Paper { case ask, gate, panel }
+    @ObservedObject private var parents = Parents.shared
+    /// 부모에게 뜨는 종이: 부모 확인 → 부모님 화면
+    private enum Paper { case gate, panel }
     // (확인용) JOMUL_PAPER=gate|panel 로 부모 확인·부모님 화면을 바로 띄운다
-    @State private var paper: Paper? = env["JOMUL_PAPER"] == "gate" ? .gate : env["JOMUL_PAPER"] == "panel" ? .panel
-        : Child.shared.asked || Child.debugging ? nil : .ask
+    @State private var paper: Paper? = env["JOMUL_PAPER"] == "gate" ? .gate : env["JOMUL_PAPER"] == "panel" ? .panel : nil
     /// 우리 마을 + 아이가 만난 이웃 마을(시즌 차례대로) + 다 만났으면 다음 시즌의 잠든 마을 한 장
     private var pages: Int { 1 + trips.open + (teaser == nil ? 0 : 1) }
     private var teaser: Int? { trips.open >= Seasons.released ? Seasons.next : nil }
@@ -216,7 +215,11 @@ struct RootView: View {
                                   }))
         }
         .onReceive(second) { _ in
-            if isOpen { world.add(1) }   // 장난감 안에서 논 시간이 경험이 된다
+            if isOpen {
+                world.add(1)   // 장난감 안에서 논 시간이 경험이 된다
+                // 어느 장난감에서 놀았는지도 적어 둔다(부모님 화면의 "아이가 좋아한 장난감")
+                if let t = playing, let key = t == .trip ? box.play?.id : "toy-" + t.rawValue { Played.shared.tick(key) }
+            }
             if !faded, Date().timeIntervalSince(shownAt) > 6, !UIAccessibility.isVoiceOverRunning {
                 withAnimation(.easeInOut(duration: 1.2)) { faded = true }
             }
@@ -225,14 +228,11 @@ struct RootView: View {
         .onChange(of: placeOpen) { reveal(); tuneIn() }
         .onChange(of: page) { reveal(); tuneIn() }
         .onChange(of: world.stage) { reveal() }
-        // 나이가 바뀌면 마을의 차례와 수가 달라진다: 우리 마을로 돌아온다
-        .onChange(of: child.band) { page = 0; slide = 0; tuneIn() }
-        .onChange(of: child.openAll) { page = min(page, pages - 1) }
+        .onChange(of: parents.openAll) { page = min(page, pages - 1) }
         .overlay {
             switch paper {
-            case .ask: ParentPanel(first: true) { close(paper: nil) }
             case .gate: ParentGate(onPass: { close(paper: .panel) }, onClose: { close(paper: nil) })
-            case .panel: ParentPanel(first: false) { close(paper: nil) }
+            case .panel: ParentPanel { close(paper: nil) }
             case nil: EmptyView()
             }
         }

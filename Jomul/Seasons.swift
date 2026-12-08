@@ -2,7 +2,6 @@ import SwiftUI
 
 /// 시즌 — 이웃 마을은 한꺼번에 열리지 않는다. 출시 때 세 곳이 열려 있고, 그 뒤로 한 달에 한 곳씩 새 시즌으로 열린다.
 /// 열린 시즌 안에서도 아이는 한 마을씩 만난다: 처음 한 마을, 그 마을에서 놀이 세 가지를 해 보면 다음 마을이 생긴다(Trips).
-/// 마을에는 아이 나이에 맞는 놀이만 놓이고, 마을의 차례도 나이를 따른다(Ages.swift).
 /// 아직 만나지 못한 마을의 놀이는 하루에 하나씩 우리 마을로 놀러 온다(오늘 놀러 온 놀이).
 ///
 /// 결제는 아직 없다(출시 뒤에 붙인다). 붙일 때의 자리: 우리 마을과 오늘 놀러 온 놀이는 무료,
@@ -14,8 +13,8 @@ enum Seasons {
     static let start = DateComponents(calendar: Calendar(identifier: .gregorian), year: 2027, month: 1, day: 1).date ?? .distantPast
 
     /// 마을이 열리는 차례(Plays.villages의 번호). 앞의 launch 곳은 출시 때부터 열려 있고, 그 뒤는 시즌마다 하나씩.
-    /// 아이 나이에 맞는 놀이가 많은 마을부터 놓인다(Child.order). 나이를 정하지 않았으면 Child.base 그대로.
-    static var order: [Int] { Child.shared.order }
+    /// 장난감 방·소꿉 마을·물과 바람 → 배움 마당 → 악기 마을 → 놀이 마당 → 아기 방 → 만들기 공방 → 돌봄 마을 → 장난감 가게 → 별밤 마을
+    static let order = [0, 8, 4, 2, 10, 6, 1, 3, 5, 9, 7]
     static let launch = 3
 
     /// (확인용) JOMUL_SEASON=0… : 출시한 것으로 치고 그만큼의 시즌이 지난 상태로 본다
@@ -38,7 +37,7 @@ enum Seasons {
     static var next: Int? { released < order.count ? order[released] : nil }
 
     /// 왼쪽에서 slot번째로 놓이는 마을(Plays.villages의 번호)
-    static func village(at slot: Int) -> Int { let o = order; return o[clamp(slot, 0, o.count - 1)] }
+    static func village(at slot: Int) -> Int { order[clamp(slot, 0, order.count - 1)] }
     /// 그 마을이 놓이는 차례
     static func slot(of village: Int) -> Int { order.firstIndex(of: village) ?? 0 }
 
@@ -51,8 +50,8 @@ enum Seasons {
     /// 오늘 놀러 온 놀이: 아이가 아직 만나지 못한 마을(reached번째 뒤)의 놀이 가운데 하나. 다 만났으면 모든 놀이 가운데 하나.
     /// 날마다 다른 마을에서 오도록 마을을 돌아가며 고른다.
     static func visitor(reached: Int) -> Play? {
-        var homes = order.dropFirst(max(0, reached)).map { Plays.villages[$0].suited }.filter { !$0.isEmpty }
-        if homes.isEmpty { homes = order.map { Plays.villages[$0].suited }.filter { !$0.isEmpty } }
+        var homes = order.dropFirst(max(0, reached)).map { Plays.villages[$0].plays }.filter { !$0.isEmpty }
+        if homes.isEmpty { homes = Plays.villages.map { $0.plays }.filter { !$0.isEmpty } }
         guard !homes.isEmpty else { return nil }
         let d = max(0, day), from = homes[d % homes.count]
         return from[(d / homes.count) % from.count]

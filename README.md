@@ -13,7 +13,7 @@
 - 햅틱은 아이폰에서만 느껴집니다(아이패드에는 진동 모터가 없습니다).
 - 동물 울음 녹음은 freesound.org의 CC0 음원입니다(`Jomul/Sounds/animal-sounds-CREDITS.txt`). 나머지 소리는 모두 합성입니다.
 - 확인용 환경 변수: `JOMUL_TOY`, `JOMUL_PLACE`, `JOMUL_LANDSCAPE=1`, `JOMUL_CASTLE=0…3`(때), `JOMUL_FARM=0…4`(동물), `JOMUL_FARM_GIFT=1`, `JOMUL_GARDEN=1`, `JOMUL_STAGE=0…3`(세상 단계), `JOMUL_XP`(경험), `JOMUL_ZOOM`(마을 줌), `JOMUL_TRIP=0…92`(여행지, `JOMUL_TOY=trip`과 함께), `JOMUL_TRIPS=1`(여행 지도 전부 열기), `JOMUL_HOME=0…8`(우리 집의 일, `JOMUL_TOY=home`과 함께), `JOMUL_VILLAGE=0…10`(이웃 마을에서 시작), `JOMUL_DEMO=n`(놀이 중간·끝 모습), `JOMUL_BREATH=0…1`(입김 세기 흉내), `JOMUL_PLAY=<id>`(놀이 하나 바로 열기, id는 `Jomul/Plays/`의 각 파일에 있음), `JOMUL_BAND=1`(합주 켠 채로), `JOMUL_FARM_EAT=1…3`(베어 문 먹이).
-- 처음 켜면 부모에게 아이 나이를 묻습니다(18개월부터 · 두 돌 · 세 돌 · 네 돌부터). 이웃 마을에는 그 나이에 맞는 놀이만 놓이고, 마을의 차례도 나이를 따릅니다. 나이 분류표와 근거는 `Jomul/Ages.swift` 한 곳에 있습니다. 마을 화면의 부모 단추(곱셈 확인 뒤)에서 나이를 바꾸거나 마을을 전부 열어 둘 수 있습니다(`Jomul/Parents.swift`).
-- 이웃 마을은 하나씩 생깁니다: 처음 한 곳, 가장 새 마을에서 놀이 세 가지를 해 보면 다음 마을(`Trips.open`, `Diorama.swift`). 확인용 `JOMUL_AGE=0…3`(나이 칸), `JOMUL_AGE=ask`(나이 묻기 화면). `JOMUL_` 환경 변수로 열 때는 나이를 묻지 않습니다.
+- 이웃 마을은 하나씩 생깁니다: 처음 한 곳, 가장 새 마을에서 놀이 세 가지를 해 보면 다음 마을(`Trips.open`, `Diorama.swift`).
+- 마을 화면의 부모 단추(곱셈 확인 뒤)가 부모님 화면을 엽니다(`Jomul/Parents.swift`): 아이가 좋아한 장난감(장난감마다 논 시간, 오래 논 차례. 기기에만 저장 — `Played`), 마을 전부 열어 두기 스위치, 어느 장난감이 몇 살부터 알맞은지 모은 "나이별 장난감". 나이 표와 근거는 `Jomul/Ages.swift` 한 곳에 있고, 아이가 노는 화면에는 나이가 보이지 않으며 나이로 장난감을 가리지 않습니다. 확인용 `JOMUL_PAPER=gate|panel`, `JOMUL_PLAYED=1`(놀이 기록 채우기).
 - 세상은 놀수록 넓어집니다(목장 → 집 세 곳 → 마을 → 성). `World`(RootView.swift)가 단계와 경험을 기기에 저장하고, 제목을 4초 꾹 누르면 처음으로 돌아갑니다.
 - 글꼴 Jua는 SIL Open Font License입니다(`Jomul/Jua-OFL.txt`).

@@ -1,52 +1,163 @@
 import SwiftUI
 
-/// 부모에게 보이는 화면: 처음 켰을 때 나이를 묻고(first), 나중에는 부모 확인을 지나 나이와 마을 열기를 바꾼다.
-/// 아이는 글을 읽지 않으므로 글은 모두 부모에게 하는 말이다.
-struct ParentPanel: View {
-    /// 처음 묻는 것이면 true: 닫기 대신 "나중에", 마을 열기 스위치는 보이지 않는다
-    let first: Bool
-    var onDone: () -> Void
-    @ObservedObject private var child = Child.shared
+/// 부모가 정해 두는 것
+final class Parents: ObservableObject {
+    static let shared = Parents()
+    /// 이웃 마을을 전부 열어 두었는지. 꺼져 있으면 마을은 하나씩 생긴다(Trips.open).
+    @Published var openAll = UserDefaults.standard.bool(forKey: "jomul-open-all") {
+        didSet { UserDefaults.standard.set(openAll, forKey: "jomul-open-all") }
+    }
+}
 
-    private static let names: [LocalizedStringKey] = ["18개월부터", "두 돌", "세 돌", "네 돌부터"]
+/// 장난감마다 논 시간(초). 기기에만 남는다. 부모님 화면의 "아이가 좋아한 장난감"에 쓰인다.
+/// 열쇠: 이웃 마을 놀이는 Play.id, 우리 마을 장난감은 "toy-" + Toy.rawValue.
+final class Played: ObservableObject {
+    static let shared = Played()
+    @Published private(set) var seconds: [String: Int]
+    private init() {
+        seconds = UserDefaults.standard.dictionary(forKey: "jomul-played") as? [String: Int] ?? [:]
+        // (확인용) JOMUL_PLAYED=1 이면 기록이 있는 것처럼 채운다
+        if ProcessInfo.processInfo.environment["JOMUL_PLAYED"] != nil {
+            seconds = ["toy-wood": 1560, "bubbles": 1130, "toy-farm": 845, "doctor": 610, "peekaboo": 320, "pizza": 250, "toy-castle": 95, "hammer": 40]
+        }
+    }
+    /// 그 장난감 안에서 1초 놀았다
+    func tick(_ key: String) {
+        seconds[key, default: 0] += 1
+        UserDefaults.standard.set(seconds, forKey: "jomul-played")
+    }
+
+    struct Entry: Identifiable {
+        let id: String, name: LocalizedStringKey, place: LocalizedStringKey, seconds: Int
+        let play: Play?, toy: Toy?
+    }
+    /// 오래 논 차례대로
+    var ranked: [Entry] {
+        seconds.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.compactMap { key, sec in
+            if key.hasPrefix("toy-"), let t = Toy(rawValue: String(key.dropFirst(4))) {
+                return Entry(id: key, name: t.title, place: "우리 마을", seconds: sec, play: nil, toy: t)
+            }
+            guard let v = Plays.villages.first(where: { $0.all.contains { $0.id == key } }), let p = v.all.first(where: { $0.id == key }) else { return nil }
+            return Entry(id: key, name: LocalizedStringKey(p.name), place: LocalizedStringKey(v.name), seconds: sec, play: p, toy: nil)
+        }
+    }
+    static func time(_ s: Int) -> String {
+        let m = s / 60
+        if m < 1 { return String(localized: "1분 미만") }
+        if m < 60 { return String(localized: "\(m)분") }
+        return String(localized: "\(m / 60)시간 \(m % 60)분")
+    }
+}
+
+/// 부모님 화면: 부모 확인을 지나서 온다. 아이가 좋아한 장난감(논 시간), 마을 열기 스위치,
+/// 어느 장난감이 몇 살부터 알맞은지 모은 "나이별 장난감".
+/// 아이는 글을 읽지 않으므로 글은 모두 부모에게 하는 말이다. 나이는 여기에서만 보인다.
+struct ParentPanel: View {
+    var onDone: () -> Void
+    @ObservedObject private var parents = Parents.shared
+    @ObservedObject private var played = Played.shared
+    @State private var showAll = false
+
+    private static let bands: [(name: LocalizedStringKey, note: LocalizedStringKey)] = [
+        ("18개월부터", "톡 치고 문지르면 대답하는 아기 장난감이에요. 곁에서 함께 놀아 주세요."),
+        ("두 돌부터", "끌고, 넣고, 쌓는 장난감과 간단한 흉내 놀이예요."),
+        ("세 돌부터", "끌어다 맞추고 돌리는 장난감, 차례가 있는 일, 역할 놀이예요."),
+        ("네 돌부터", "규칙과 기억, 셈이 있는 놀이예요."),
+    ]
 
     var body: some View {
         ParentCard {
-            Text(first ? "아이가 몇 살인가요?" : "부모님 화면").font(Theme.display(26)).foregroundColor(.ink)
+            Text("부모님 화면").font(Theme.display(26)).foregroundColor(.ink).accessibilityAddTraits(.isHeader)
+            favorites
+            Divider()
+            Toggle(isOn: $parents.openAll) {
+                Text("마을 전부 열어 두기").font(.body.weight(.semibold)).foregroundColor(.ink)
+            }
+            .tint(.sage)
+            note("꺼 두면 이웃 마을은 하나씩 생겨요. 가장 새 마을에서 놀이 세 가지를 해 보면 다음 마을이 나타납니다. 한 번에 보이는 장난감이 적을수록 아이는 하나를 더 오래, 더 여러 가지로 갖고 놉니다.")
+            Divider()
+            Text("나이별 장난감").font(Theme.display(22)).foregroundColor(.ink).frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
-            Text("나이에 맞는 놀이만 마을에 놓을게요. 아이가 자라면 놀이도 함께 바뀌어요.")
-                .font(.body).foregroundColor(.ink.opacity(0.8)).multilineTextAlignment(.center)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 14) {
-                ForEach(0..<4, id: \.self) { b in
-                    Button {
-                        S.wood(262, 0.5); child.set(b)
-                        if first { onDone() }
-                    } label: {
-                        Text(Self.names[b]).font(Theme.display(20)).frame(maxWidth: .infinity, minHeight: 52)
+            note("어느 장난감이 몇 살부터 알맞은지 모았어요. 아이 화면에는 나이가 보이지 않아요.")
+            ForEach(0..<Self.bands.count, id: \.self) { b in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(Self.bands[b].name).font(Theme.display(20)).foregroundColor(.coral).accessibilityAddTraits(.isHeader)
+                    note(Self.bands[b].note)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10, alignment: .leading)], alignment: .leading, spacing: 10) {
+                        ForEach(Ages.toys(b), id: \.play.id) { toy in
+                            HStack(spacing: 8) {
+                                Canvas { ctx, size in
+                                    var g = ctx; g.scaleBy(x: size.width / 100, y: size.height / 100)
+                                    toy.play.icon(g, 0)
+                                }
+                                .frame(width: 40, height: 40).accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(LocalizedStringKey(toy.play.name)).font(.subheadline.weight(.semibold)).foregroundColor(.ink)
+                                    Text(LocalizedStringKey(toy.village)).font(.caption).foregroundColor(.ink.opacity(0.6))
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityElement(children: .combine)
+                        }
                     }
-                    .buttonStyle(WoodStyle(radius: 16, lip: 5, dim: !first && child.band != b))
-                    .accessibilityAddTraits(child.band == b ? .isSelected : [])
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 6)
             }
-            Text("18개월 전에는 화면보다 손에 쥐는 장난감이 좋아요. 두 돌 전에는 곁에서 함께 놀아 주세요.")
-                .font(.footnote).foregroundColor(.ink.opacity(0.65)).multilineTextAlignment(.center)
-            if !first {
-                Toggle(isOn: $child.openAll) {
-                    Text("마을 전부 열어 두기").font(.body.weight(.semibold)).foregroundColor(.ink)
-                }
-                .tint(.sage).padding(.top, 4)
-                Text("꺼 두면 한 마을에서 놀이 세 가지를 해 볼 때마다 다음 마을이 생겨요. 한 번에 보이는 장난감이 적을수록 아이는 하나를 더 오래, 더 여러 가지로 갖고 놉니다.")
-                    .font(.footnote).foregroundColor(.ink.opacity(0.65)).frame(maxWidth: .infinity, alignment: .leading)
-            }
-            Button {
-                S.tick(2)
-                if first { child.set(nil) }
-                onDone()
-            } label: {
-                Text(first ? "나중에 정할게요" : "닫기").font(.body.weight(.semibold)).foregroundColor(.ink.opacity(0.7))
-                    .frame(maxWidth: .infinity, minHeight: 44)
+            note("18개월 전에는 화면보다 손에 쥐는 장난감이 좋아요. 두 돌 전에는 곁에서 함께 놀아 주세요.")
+            Button { S.tick(2); onDone() } label: {
+                Text("닫기").font(.body.weight(.semibold)).foregroundColor(.ink.opacity(0.7)).frame(maxWidth: .infinity, minHeight: 44)
             }
         }
+    }
+
+    /// 아이가 좋아한 장난감: 오래 논 다섯 가지(모두 보기를 누르면 전부). 막대는 가장 오래 논 것에 견준 길이.
+    @ViewBuilder private var favorites: some View {
+        let all = played.ranked, top = max(all.first?.seconds ?? 1, 1)
+        Text("아이가 좋아한 장난감").font(Theme.display(22)).foregroundColor(.ink).frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+        if all.isEmpty {
+            note("아직 기록이 없어요. 아이가 놀고 나면 오래 논 장난감이 여기에 보여요.")
+        } else {
+            note("모두 \(Played.time(all.reduce(0) { $0 + $1.seconds })) 놀았어요. 놀이 시간은 이 기기에만 남아요.")
+            ForEach(showAll ? all : Array(all.prefix(5))) { e in
+                HStack(spacing: 10) {
+                    Group {
+                        if let toy = e.toy { ToyIcon(toy: toy) }
+                        else if let play = e.play {
+                            Canvas { ctx, size in
+                                var g = ctx; g.scaleBy(x: size.width / 100, y: size.height / 100)
+                                play.icon(g, 0)
+                            }
+                        }
+                    }
+                    .frame(width: 40, height: 40).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(e.name).font(.subheadline.weight(.semibold)).foregroundColor(.ink)
+                            Text(e.place).font(.caption).foregroundColor(.ink.opacity(0.6))
+                            Spacer(minLength: 4)
+                            Text(verbatim: Played.time(e.seconds)).font(.subheadline.weight(.semibold)).foregroundColor(.ink).monospacedDigit()
+                        }
+                        GeometryReader { g in
+                            Capsule().fill(Color.ink.opacity(0.1))
+                            Capsule().fill(Color.coral).frame(width: max(6, g.size.width * CGFloat(e.seconds) / CGFloat(top)))
+                        }
+                        .frame(height: 6)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if all.count > 5 {
+                Button { S.tick(2); withAnimation(.easeOut(duration: 0.2)) { showAll.toggle() } } label: {
+                    Text(showAll ? "접기" : "모두 보기").font(.footnote.weight(.semibold)).foregroundColor(.ink.opacity(0.7)).frame(maxWidth: .infinity, minHeight: 36)
+                }
+            }
+        }
+    }
+
+    private func note(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(.footnote).foregroundColor(.ink.opacity(0.65)).frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
