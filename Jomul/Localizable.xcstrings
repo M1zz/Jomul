@@ -4652,6 +4652,136 @@
           }
         }
       }
+    },
+    "18개월 전에는 화면보다 손에 쥐는 장난감이 좋아요. 두 돌 전에는 곁에서 함께 놀아 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before 18 months, toys they can hold are better than a screen. Before age 2, please play alongside them."
+          }
+        }
+      }
+    },
+    "18개월부터" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "18 months+"
+          }
+        }
+      }
+    },
+    "꺼 두면 한 마을에서 놀이 세 가지를 해 볼 때마다 다음 마을이 생겨요. 한 번에 보이는 장난감이 적을수록 아이는 하나를 더 오래, 더 여러 가지로 갖고 놉니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When off, a new village appears each time your child tries three toys in the newest one. With fewer toys in view, children play longer and in more ways with each one."
+          }
+        }
+      }
+    },
+    "나이에 맞는 놀이만 마을에 놓을게요. 아이가 자라면 놀이도 함께 바뀌어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll set out only the toys that fit this age. As your child grows, the toys change too."
+          }
+        }
+      }
+    },
+    "나중에 정할게요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decide later"
+          }
+        }
+      }
+    },
+    "네 돌부터" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Age 4+"
+          }
+        }
+      }
+    },
+    "닫기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "두 돌" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Age 2"
+          }
+        }
+      }
+    },
+    "마을 전부 열어 두기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep every village open"
+          }
+        }
+      }
+    },
+    "부모님 화면" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For parents"
+          }
+        }
+      }
+    },
+    "부모님 확인" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grown-ups only"
+          }
+        }
+      }
+    },
+    "세 돌" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Age 3"
+          }
+        }
+      }
+    },
+    "아이가 몇 살인가요?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How old is your child?"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

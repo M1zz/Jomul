@@ -752,12 +752,13 @@ struct OutVillageScene: View {
     var active: Bool
     var onPick: (Play) -> Void
     @ObservedObject private var trips = Trips.shared
+    @ObservedObject private var child = Child.shared
     @StateObject private var life = VillageLife()
 
     var body: some View {
-        let idx = clamp(index, 0, Plays.villages.count - 1), vil = Plays.villages[idx]
+        let idx = clamp(index, 0, Plays.villages.count - 1), vil = Plays.villages[idx], plays = vil.suited   // 아이 나이에 맞는 놀이만
         GeometryReader { geo in
-            let st = VStage(geo.size), lay = VillageArt.layout(idx, st), n = min(vil.plays.count, lay.spots.count)
+            let st = VStage(geo.size), lay = VillageArt.layout(idx, st), n = min(plays.count, lay.spots.count)
             let night = VillageArt.theme(idx).night
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !active)) { tl in
                 let t = tl.date.timeIntervalSinceReferenceDate
@@ -766,16 +767,16 @@ struct OutVillageScene: View {
                         .gesture(SpatialTapGesture().onEnded { life.tap($0.location, st, lay, used: n) })
                         .accessibilityHidden(true)
                     ForEach(0..<n, id: \.self) { i in
-                        VSpotView(play: vil.plays[i], spot: lay.spots[i], st: st, t: t + Double(i) * 1.3, night: night) { onPick(vil.plays[i]) }
+                        VSpotView(play: plays[i], spot: lay.spots[i], st: st, t: t + Double(i) * 1.3, night: night) { onPick(plays[i]) }
                             .zIndex(lay.spots[i].y)
                     }
                     // 마을 가운데 건물: 문이 열려 있고 식구들이 손을 흔든다. 누르면 건물 놀이로 들어간다
-                    if let house = vil.house, let at = VHouseView.anchor(lay, vil.landmark) {
+                    if let house = vil.suitedHouse, let at = VHouseView.anchor(lay, vil.landmark) {
                         VHouseView(play: house, prop: at, st: st, t: t, night: night, fresh: !trips.visited.contains(Plays.index(house))) { onPick(house) }
                             .zIndex(at.y)
                     }
                     Canvas { ctx, _ in
-                        VillageArt.front(ctx, st, t, idx, fresh: (0..<n).map { !trips.visited.contains(Plays.index(vil.plays[$0])) }, life: life)
+                        VillageArt.front(ctx, st, t, idx, fresh: (0..<n).map { !trips.visited.contains(Plays.index(plays[$0])) }, life: life)
                     }
                     .allowsHitTesting(false).accessibilityHidden(true).zIndex(100000)
                 }

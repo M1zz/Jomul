@@ -122,6 +122,12 @@ struct RootView: View {
     @State private var slide: CGFloat = 0
     @State private var pinchedAt = Date.distantPast
     @ObservedObject private var trips = Trips.shared
+    @ObservedObject private var child = Child.shared
+    /// 부모에게 뜨는 종이: 처음 켰을 때 나이 묻기, 또는 부모 확인 → 부모님 화면
+    private enum Paper { case ask, gate, panel }
+    // (확인용) JOMUL_PAPER=gate|panel 로 부모 확인·부모님 화면을 바로 띄운다
+    @State private var paper: Paper? = env["JOMUL_PAPER"] == "gate" ? .gate : env["JOMUL_PAPER"] == "panel" ? .panel
+        : Child.shared.asked || Child.debugging ? nil : .ask
     /// 우리 마을 + 아이가 만난 이웃 마을(시즌 차례대로) + 다 만났으면 다음 시즌의 잠든 마을 한 장
     private var pages: Int { 1 + trips.open + (teaser == nil ? 0 : 1) }
     private var teaser: Int? { trips.open >= Seasons.released ? Seasons.next : nil }
@@ -188,7 +194,7 @@ struct RootView: View {
             }
             // 마을에서 옆으로 쓸면 이웃 마을로 넘어간다. 화면 어디서 시작해도(놀이터 그림 위에서도) 되도록
             // 창에 직접 붙인 인식기로 받는다. 쓸기로 인정되면 눌리던 단추는 취소된다.
-            .background(PageSwipe(enabled: inVillage,
+            .background(PageSwipe(enabled: inVillage && paper == nil,
                                   onChange: { dx in
                                       guard Date().timeIntervalSince(pinchedAt) > 0.5 else { return }
                                       let edge = (dx > 0 && page == 0) || (dx < 0 && page == pages - 1)
@@ -219,6 +225,17 @@ struct RootView: View {
         .onChange(of: placeOpen) { reveal(); tuneIn() }
         .onChange(of: page) { reveal(); tuneIn() }
         .onChange(of: world.stage) { reveal() }
+        // 나이가 바뀌면 마을의 차례와 수가 달라진다: 우리 마을로 돌아온다
+        .onChange(of: child.band) { page = 0; slide = 0; tuneIn() }
+        .onChange(of: child.openAll) { page = min(page, pages - 1) }
+        .overlay {
+            switch paper {
+            case .ask: ParentPanel(first: true) { close(paper: nil) }
+            case .gate: ParentGate(onPass: { close(paper: .panel) }, onClose: { close(paper: nil) })
+            case .panel: ParentPanel(first: false) { close(paper: nil) }
+            case nil: EmptyView()
+            }
+        }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .onAppear {
             S.muted = muted
@@ -295,6 +312,11 @@ struct RootView: View {
             }
             .allowsHitTesting(false).accessibilityHidden(true)
         }
+    }
+
+    private func close(paper next: Paper?) {
+        withAnimation(.easeOut(duration: 0.2)) { paper = next }
+        reveal()
     }
 
     /// 사라졌던 단추와 제목을 다시 보여 준다
@@ -442,6 +464,7 @@ struct RootView: View {
         HStack(alignment: .top, spacing: 12) {
             title(clamp(vmin * 0.075, 24, 46))
             Spacer(minLength: 0)
+            parentButton
             muteButton
         }
         .opacity(faded ? 0 : 1)
@@ -480,6 +503,20 @@ struct RootView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("조물조물"))
         .accessibilityAddTraits(.isHeader)
+    }
+
+    /// 부모님 화면으로: 부모 확인을 먼저 지난다
+    private var parentButton: some View {
+        Button {
+            reveal(); S.tick(2)
+            withAnimation(.easeOut(duration: 0.2)) { paper = .gate }
+        } label: {
+            Image(systemName: "figure.and.child.holdinghands")
+                .font(.title3.weight(.semibold))
+                .frame(width: 50, height: 50)
+        }
+        .buttonStyle(WoodStyle(radius: 25, lip: 4))
+        .accessibilityLabel(Text("부모님 화면"))
     }
 
     /// 소리 켜기·끄기: 글자 없는 둥근 나무 단추

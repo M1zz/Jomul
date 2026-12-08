@@ -164,10 +164,25 @@ enum Stages {
 final class Trips: ObservableObject {
     static let shared = Trips()
     @Published private(set) var visited: Set<Int>
-    private let all = ProcessInfo.processInfo.environment["JOMUL_TRIPS"] != nil     // (확인용) 전부 열어 둔다
+    // (확인용) 전부 열어 둔다. JOMUL_VILLAGE 로 마을을 바로 열 때도.
+    private let all = ProcessInfo.processInfo.environment["JOMUL_TRIPS"] != nil || ProcessInfo.processInfo.environment["JOMUL_VILLAGE"] != nil
     private init() { visited = Set(UserDefaults.standard.array(forKey: "jomul-trips") as? [Int] ?? []) }
-    /// 아이가 만난 이웃 마을 수: 처음 두 마을 + 놀이 두 가지를 다녀올 때마다 한 마을씩. 이번 시즌까지 열린 마을(Seasons)을 넘지 않는다.
-    var open: Int { all ? Seasons.released : min(Seasons.released, 2 + visited.count / 2) }
+    /// 한 마을에서 이만큼 해 보면 다음 마을이 생긴다
+    static let enough = 3
+    /// 아이가 만난 이웃 마을 수: 처음 한 마을, 그 뒤로는 가장 새 마을에서 놀이 세 가지(맞는 놀이가 더 적으면 그만큼)를 해 볼 때마다 한 마을씩.
+    /// 한 번에 보이는 장난감이 적을수록 아이는 하나를 더 오래, 더 여러 방법으로 갖고 논다
+    /// (Dauch 외 2018, Infant Behavior and Development: 18~30개월, 장난감 4개와 16개 비교).
+    /// 부모가 전부 열어 두었으면(Child.openAll) 다 보인다. 이번 시즌까지 열린 마을(Seasons)을 넘지 않는다.
+    var open: Int {
+        if all || Child.shared.openAll { return Seasons.released }
+        var n = 1
+        for v in Seasons.order.dropLast() {
+            let here = Plays.villages[v].all.filter { Ages.fits($0) }
+            guard here.filter({ visited.contains(Plays.index($0)) }).count >= min(Self.enough, here.count) else { break }
+            n += 1
+        }
+        return min(Seasons.released, n)
+    }
     func visit(_ i: Int) {
         guard !visited.contains(i) else { return }
         visited.insert(i)
