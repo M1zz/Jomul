@@ -74,7 +74,7 @@ protocol ToyModel: AnyObject {
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint)
 }
 
-/// 홈 손잡이가 차지하는 가장자리. 장난감은 이만큼 안쪽(놀이 칸)에서만 놀고, 배경만 화면 끝까지 깔린다.
+/// 화면 끝(세이프 에리어 + 여유)과 홈 손잡이가 차지하는 가장자리. 장난감은 이만큼 안쪽(놀이 칸)에서만 놀고, 배경만 화면 끝까지 깔린다.
 private struct PlayInsetKey: EnvironmentKey { static let defaultValue = EdgeInsets() }
 extension EnvironmentValues {
     var playInset: EdgeInsets {

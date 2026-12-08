@@ -87,8 +87,8 @@ final class World: ObservableObject {
 
 /// 큰 그림 한 장(마을)에서 시작해 안으로 들어간다: 마을 → 음악회·작업실 → 악기·장난감.
 /// 연못과 젤리는 마을에서 바로 열린다. 장난감은 화면 전체를 차지한다.
-/// 다이나믹 아일랜드를 감싼 나무 손잡이(없는 기기는 위쪽 가운데 손잡이)를 누르거나
-/// 왼쪽 가장자리에서 오른쪽으로 쓸면 한 단계 밖으로 나온다.
+/// 다이나믹 아일랜드를 감싼 나무 손잡이(없는 기기는 위쪽 가운데 손잡이)를 누르면 한 단계 밖으로 나온다.
+/// 가장자리 쓸기로는 나오지 않는다 — 아이가 화면 끝에서 끌며 놀다가 놀이가 닫히면 안 된다.
 struct RootView: View {
     /// 스크린샷·확인용: 환경 변수 JOMUL_PLACE=concert|workshop, JOMUL_TOY=jelly|… 로 바로 그 화면에서 시작
     private static let env = ProcessInfo.processInfo.environment
@@ -96,7 +96,6 @@ struct RootView: View {
     @State private var placeOpen = Place(rawValue: env["JOMUL_PLACE"] ?? "") != nil
     @State private var playing = env["JOMUL_PLAY"] != nil ? Toy.trip : Toy(rawValue: env["JOMUL_TOY"] ?? "")
     @State private var isOpen = env["JOMUL_PLAY"] != nil || Toy(rawValue: env["JOMUL_TOY"] ?? "") != nil
-    @State private var drag: CGFloat = 0     // 가장자리 쓸기로 끌려 나온 만큼
     @AppStorage("jomul-muted") private var muted = false
     @ObservedObject private var world = World.shared
     // 단추와 제목은 잠깐 보였다가 스르르 사라진다. 그 자리를 누르면 다시 나타난다.
@@ -171,14 +170,12 @@ struct RootView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .environment(\.playInset, keep.inset)
-                .overlay(edgeShade)
-                .offset(x: placeOpen ? (isOpen ? 0 : drag) : full + 40)
+                .offset(x: placeOpen ? 0 : full + 40)
                 .allowsHitTesting(placeOpen && !isOpen).accessibilityHidden(!placeOpen || isOpen)
                 ZStack { toys(keep.inset, geo.safeAreaInsets) }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .environment(\.playInset, keep.inset)
-                    .overlay(edgeShade)
-                    .offset(x: isOpen ? drag : full + 40)
+                    .offset(x: isOpen ? 0 : full + 40)
                     .accessibilityAction(.escape) { close() }
                 homeTab(insets: geo.safeAreaInsets)
                 // 음악회 악기: 손잡이 옆에 합주 단추
@@ -188,7 +185,7 @@ struct RootView: View {
                     let phone = keep.wraps, tall = keep.ori.isPortrait
                     BandChip(toy: concert ? nil : t, long: phone ? (keep.cut >= 51 ? 204 : 262) : 76, thick: phone ? keep.cut + 2 : 44,
                              vertical: phone && !tall, leading: keep.ori == .landscapeRight, faded: faded, reveal: reveal)
-                        .offset(x: drag).opacity(isOpen ? (faded ? 0 : 1) : 0).allowsHitTesting(isOpen)
+                        .opacity(isOpen ? (faded ? 0 : 1) : 0).allowsHitTesting(isOpen)
                 }
             }
             // 마을에서 옆으로 쓸면 이웃 마을로 넘어간다. 화면 어디서 시작해도(놀이터 그림 위에서도) 되도록
@@ -207,12 +204,6 @@ struct RootView: View {
                                       withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) { page = next; slide = 0 }
                                   }))
             .simultaneousGesture(MagnificationGesture().onChanged { _ in pinchedAt = Date() }, including: inVillage ? .all : .subviews)
-            .background(EdgeSwipe(enabled: isOpen || placeOpen,
-                                  onChange: { drag = max(0, $0) },
-                                  onEnd: { x, v in
-                                      if x > full * 0.3 || v > 600 { close() }
-                                      else { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { drag = 0 } }
-                                  }))
         }
         .onReceive(second) { _ in
             if isOpen {
@@ -248,7 +239,7 @@ struct RootView: View {
                 scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
             }
         }
-        .defersSystemGestures(on: isOpen ? [.top, .bottom, .trailing] : [])
+        .defersSystemGestures(on: isOpen ? .all : [])   // 놀이 중에는 화면 끝에서 끌어도 시스템 손짓이 바로 나오지 않는다
     }
 
     /// 악기를 연주하거나 노래·목소리를 듣는 놀이: 배경음악이 쉰다
@@ -328,7 +319,6 @@ struct RootView: View {
     private func enter(_ p: Place) {
         S.wood(196, 0.6)
         place = p
-        drag = 0
         withAnimation(.easeOut(duration: 0.28)) { placeOpen = true }
     }
 
@@ -336,7 +326,6 @@ struct RootView: View {
         S.wood(196, 0.6)
         if t == .jelly { jelly.shuffle() }   // 올 때마다 새 말랑이들
         playing = t
-        drag = 0
         withAnimation(.easeOut(duration: 0.28)) { isOpen = true }
     }
 
@@ -345,13 +334,13 @@ struct RootView: View {
         if isOpen {
             S.tick(2)
             Band.shared.stop()
-            withAnimation(.easeOut(duration: 0.25)) { isOpen = false; drag = 0 }
+            withAnimation(.easeOut(duration: 0.25)) { isOpen = false }
             // 다 밀려 나간 뒤에 내려놓는다(젤리·연못은 그때 멈춘다)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { if !isOpen { playing = nil } }
             growSoon()
         } else if placeOpen {
             S.tick(2)
-            withAnimation(.easeOut(duration: 0.25)) { placeOpen = false; drag = 0 }
+            withAnimation(.easeOut(duration: 0.25)) { placeOpen = false }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { if !placeOpen { place = nil } }
             growSoon()
         }
@@ -390,16 +379,6 @@ struct RootView: View {
         if playing == .home { RoutineToy(model: routine).ignoresSafeArea() }
     }
 
-    /// 판을 끌어낼 때 왼쪽에 지는 그늘
-    private var edgeShade: some View {
-        LinearGradient(colors: [.clear, .black.opacity(0.3)], startPoint: .leading, endPoint: .trailing)
-            .frame(width: 18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .ignoresSafeArea()
-            .offset(x: -18)
-            .allowsHitTesting(false)
-    }
-
     /// 홈으로 가는 나무 손잡이.
     /// 다이나믹 아일랜드(노치)가 있는 아이폰에서는 그 둘레를 감싸서, 아일랜드를 누르듯 누르면 된다.
     /// 그런 게 없는 기기(아이패드 등)에서는 위쪽 가운데에 작은 손잡이가 내려와 있다.
@@ -420,24 +399,26 @@ struct RootView: View {
                         .position(x: g.size.width / 2, y: 14)
                 }
             }
-            .offset(x: drag)
             .opacity(isOpen || placeOpen ? (faded ? 0.28 : 1) : 0)   // 집으로 가는 길이라 흐릿하게는 남긴다
         }
         .ignoresSafeArea()
         .allowsHitTesting(isOpen || placeOpen)
     }
 
-    /// 손잡이가 놓이는 자리와, 장난감이 그 자리를 비키려고 들여야 하는 여백(화면 전체 기준)
+    /// 손잡이가 놓이는 자리와, 장난감이 화면 끝·손잡이를 비키려고 들여야 하는 여백(화면 전체 기준)
     private static func keepout(_ ins: EdgeInsets) -> (inset: EdgeInsets, ori: UIInterfaceOrientation, cut: CGFloat, wraps: Bool) {
         let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
         let ori = scene?.interfaceOrientation ?? .portrait
         let cut = ori.isPortrait ? ins.top : max(ins.leading, ins.trailing)
         let wraps = UIDevice.current.userInterfaceIdiom == .phone && cut >= 44
-        var e = EdgeInsets()
-        if !wraps { e.top = 44 }
-        else if ori.isPortrait { e.top = cut + 6 }
-        else if ori == .landscapeRight { e.leading = cut + 6 }
-        else { e.trailing = cut + 6 }
+        // 네 가장자리 모두 세이프 에리어에서 조금 더 안쪽: 둥근 모서리·홈 막대·노치에 장난감이 걸리지 않는다
+        let m: CGFloat = 12
+        var e = EdgeInsets(top: ins.top + m, leading: ins.leading + m, bottom: ins.bottom + m, trailing: ins.trailing + m)
+        // 손잡이가 놓인 쪽은 손잡이만큼 더 비킨다
+        if !wraps { e.top = max(e.top, 44 + m) }
+        else if ori.isPortrait { e.top = max(e.top, cut + 6 + m) }
+        else if ori == .landscapeRight { e.leading = max(e.leading, cut + 6 + m) }
+        else { e.trailing = max(e.trailing, cut + 6 + m) }
         return (e, ori, cut, wraps)
     }
 

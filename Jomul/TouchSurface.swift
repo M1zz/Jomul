@@ -36,51 +36,6 @@ struct TouchSurface: UIViewRepresentable {
     }
 }
 
-/// 왼쪽 가장자리에서 오른쪽으로 쓰는 손짓. 화면을 가리지 않도록 창에 직접 붙인다.
-struct EdgeSwipe: UIViewRepresentable {
-    var enabled: Bool
-    var onChange: (CGFloat) -> Void
-    var onEnd: (_ distance: CGFloat, _ velocity: CGFloat) -> Void
-
-    func makeUIView(context: Context) -> Host {
-        let v = Host()
-        v.isUserInteractionEnabled = false
-        return v
-    }
-
-    func updateUIView(_ uiView: Host, context: Context) {
-        uiView.onChange = onChange
-        uiView.onEnd = onEnd
-        uiView.recognizer.isEnabled = enabled
-    }
-
-    final class Host: UIView {
-        var onChange: ((CGFloat) -> Void)?
-        var onEnd: ((CGFloat, CGFloat) -> Void)?
-        lazy var recognizer: UIScreenEdgePanGestureRecognizer = {
-            let g = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(pan(_:)))
-            g.edges = .left
-            return g
-        }()
-
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            recognizer.view?.removeGestureRecognizer(recognizer)
-            window?.addGestureRecognizer(recognizer)
-        }
-
-        @objc private func pan(_ g: UIScreenEdgePanGestureRecognizer) {
-            let x = g.translation(in: g.view).x
-            switch g.state {
-            case .began, .changed: onChange?(x)
-            case .ended: onEnd?(x, g.velocity(in: g.view).x)
-            case .cancelled, .failed: onEnd?(0, 0)
-            default: break
-            }
-        }
-    }
-}
-
 /// 한 손가락으로 옆으로 쓸기(마을 넘기기). 화면 전체에서 받고, 위아래로 움직이기 시작하면 받지 않는다.
 struct PageSwipe: UIViewRepresentable {
     var enabled: Bool
