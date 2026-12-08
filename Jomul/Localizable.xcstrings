@@ -4902,6 +4902,156 @@
           }
         }
       }
+    },
+    "엄마 아빠랑 같이 열어요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open it with a grown-up"
+          }
+        }
+      }
+    },
+    "온 마을 열기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open every village"
+          }
+        }
+      }
+    },
+    "온 마을" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every village"
+          }
+        }
+      }
+    },
+    "아이가 방금 더 하고 싶어 했어요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your child just wanted more of this"
+          }
+        }
+      }
+    },
+    "아이가 갖고 싶어 한 장난감" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toys your child asked for"
+          }
+        }
+      }
+    },
+    "%lld번" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld×"
+          }
+        }
+      }
+    },
+    "이웃 마을의 장난감 %lld가지와 앞으로 생기는 마을까지 전부 열려요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens all %lld toys in the neighbor villages, plus every village we add later."
+          }
+        }
+      }
+    },
+    "한 번만 사면 돼요. 구독이 아니에요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buy it once. It's not a subscription."
+          }
+        }
+      }
+    },
+    "가족 공유로 온 가족이 함께 써요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Family Sharing lets the whole family use it."
+          }
+        }
+      }
+    },
+    "%@에 열기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open for %@"
+          }
+        }
+      }
+    },
+    "결제를 마치지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The purchase didn't go through. Check your connection and tap again."
+          }
+        }
+      }
+    },
+    "구매 복원" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore purchase"
+          }
+        }
+      }
+    },
+    "온 마을이 열려 있어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every village is open."
+          }
+        }
+      }
+    },
+    "처음부터 함께해 주셔서 온 마을이 열려 있어요. 고맙습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every village is open because you were here from the start. Thank you."
+          }
+        }
+      }
+    },
+    "우리 마을과 마을마다 장난감 하나는 늘 무료예요. 날마다 다른 장난감이 수레를 타고 놀러 와요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Our village and one toy in each village are always free. A different toy rides in on the cart each day."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

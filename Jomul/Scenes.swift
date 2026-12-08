@@ -110,6 +110,8 @@ struct VillageScene: View {
     var seen: Set<Int> = [] // 가 본 곳(자리 번호)
     var progress = 0.0      // 다음 단계까지 온 정도
     var visitor: Play?      // 오늘 놀러 온 놀이(이웃 마을에서 하루에 하나씩 수레를 타고 온다)
+    var past: Play?         // 저번에 놀러 왔던 놀이(아직 열리지 않은 것): 선물이 되어 풍선에 매달려 있다
+    var onPast: (Play) -> Void
     var onVisit: (Play) -> Void
     var onPick: (Spot) -> Void
     @State private var nightOn = false
@@ -122,8 +124,10 @@ struct VillageScene: View {
     /// 가장 멀리 본 배율(온 세상 기준). 처음부터 누구나 여기까지 물러날 수 있다.
     private let farWorld: CGFloat = 0.5
 
-    init(active: Bool, stage: Int, seen: Set<Int>, progress: Double, visitor: Play? = nil, onVisit: @escaping (Play) -> Void = { _ in }, onPick: @escaping (Spot) -> Void) {
+    init(active: Bool, stage: Int, seen: Set<Int>, progress: Double, visitor: Play? = nil, onVisit: @escaping (Play) -> Void = { _ in },
+         past: Play? = nil, onPast: @escaping (Play) -> Void = { _ in }, onPick: @escaping (Spot) -> Void) {
         self.active = active; self.stage = stage; self.seen = seen; self.progress = progress; self.visitor = visitor; self.onVisit = onVisit; self.onPick = onPick
+        self.past = past; self.onPast = onPast
         _from = State(initialValue: stage)
     }
 
@@ -197,6 +201,12 @@ struct VillageScene: View {
                     if pop(4) > 0.01 { Hot(label: "텃밭", at: at(4), size: s * ck * pop(4), action: { onPick(.garden) }) { Self.garden($0, t) } }
                     Hot(label: "냠냠 목장", at: at(5), size: s * ck, action: { onPick(.farm) }) { Self.farm($0, t) }
                     if let v = visitor, pop(7) > 0.01 { Hot(label: LocalizedStringKey(v.name), at: at(7), size: s * 0.78 * ck * pop(7), action: { onVisit(v) }) { Self.cart($0, t, v) } }
+                    if let p = past, visitor != nil, pop(7) > 0.01 {
+                        let cart = s * 0.78 * ck * pop(7)
+                        // 세로는 수레 위 하늘에, 가로는 하늘이 낮아 수레 오른쪽에 띄운다
+                        let off: (CGFloat, CGFloat) = wide ? (0.72, -0.25) : (-0.06, -0.86)
+                        Hot(label: LocalizedStringKey(p.name), at: CGPoint(x: at(7).x + cart * off.0, y: at(7).y + cart * off.1), size: cart * 0.74, action: { onPast(p) }) { Gift.balloon($0, t, p) }
+                    }
                     // 아직 안 가 본 곳 위에서 반짝이는 별
                     Canvas { ctx, _ in
                         for i in 0..<9 where (i != 7 || visitor != nil) && pop(i) > 0.9 && !seen.contains(i) {
@@ -752,6 +762,7 @@ struct OutVillageScene: View {
     var active: Bool
     var onPick: (Play) -> Void
     @ObservedObject private var trips = Trips.shared
+    @ObservedObject private var store = Store.shared
     @StateObject private var life = VillageLife()
 
     var body: some View {
@@ -766,12 +777,12 @@ struct OutVillageScene: View {
                         .gesture(SpatialTapGesture().onEnded { life.tap($0.location, st, lay, used: n) })
                         .accessibilityHidden(true)
                     ForEach(0..<n, id: \.self) { i in
-                        VSpotView(play: vil.plays[i], spot: lay.spots[i], st: st, t: t + Double(i) * 1.3, night: night) { onPick(vil.plays[i]) }
+                        VSpotView(play: vil.plays[i], spot: lay.spots[i], st: st, t: t + Double(i) * 1.3, night: night, locked: store.locked(vil.plays[i])) { onPick(vil.plays[i]) }
                             .zIndex(lay.spots[i].y)
                     }
                     // 마을 가운데 건물: 문이 열려 있고 식구들이 손을 흔든다. 누르면 건물 놀이로 들어간다
                     if let house = vil.house, let at = VHouseView.anchor(lay, vil.landmark) {
-                        VHouseView(play: house, prop: at, st: st, t: t, night: night, fresh: !trips.visited.contains(Plays.index(house))) { onPick(house) }
+                        VHouseView(play: house, prop: at, st: st, t: t, night: night, fresh: !trips.visited.contains(Plays.index(house)), locked: store.locked(house)) { onPick(house) }
                             .zIndex(at.y)
                     }
                     Canvas { ctx, _ in

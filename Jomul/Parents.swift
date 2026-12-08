@@ -53,9 +53,11 @@ final class Played: ObservableObject {
 /// 어느 장난감이 몇 살부터 알맞은지 모은 "나이별 장난감".
 /// 아이는 글을 읽지 않으므로 글은 모두 부모에게 하는 말이다. 나이는 여기에서만 보인다.
 struct ParentPanel: View {
+    var onShop: () -> Void
     var onDone: () -> Void
     @ObservedObject private var parents = Parents.shared
     @ObservedObject private var played = Played.shared
+    @ObservedObject private var store = Store.shared
     @State private var showAll = false
 
     private static let bands: [(name: LocalizedStringKey, note: LocalizedStringKey)] = [
@@ -69,6 +71,8 @@ struct ParentPanel: View {
         ParentCard {
             Text("부모님 화면").font(Theme.display(26)).foregroundColor(.ink).accessibilityAddTraits(.isHeader)
             favorites
+            Divider()
+            town
             Divider()
             Toggle(isOn: $parents.openAll) {
                 Text("마을 전부 열어 두기").font(.body.weight(.semibold)).foregroundColor(.ink)
@@ -108,6 +112,22 @@ struct ParentPanel: View {
             Button { S.tick(2); onDone() } label: {
                 Text("닫기").font(.body.weight(.semibold)).foregroundColor(.ink.opacity(0.7)).frame(maxWidth: .infinity, minHeight: 44)
             }
+        }
+    }
+
+    /// 온 마을: 열려 있는지, 아니면 아이가 갖고 싶어 한 장난감과 여는 단추
+    @ViewBuilder private var town: some View {
+        Text("온 마을").font(Theme.display(22)).foregroundColor(.ink).frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+        if store.owned {
+            note(store.founder ? "처음부터 함께해 주셔서 온 마을이 열려 있어요. 고맙습니다." : "온 마을이 열려 있어요.")
+        } else {
+            note("우리 마을과 마을마다 장난감 하나는 늘 무료예요. 날마다 다른 장난감이 수레를 타고 놀러 와요.")
+            WishList()
+            Button { S.wood(262, 0.5); onShop() } label: {
+                Text("온 마을 열기").font(Theme.display(20)).frame(maxWidth: .infinity, minHeight: 52)
+            }
+            .buttonStyle(WoodStyle(radius: 16, lip: 5))
         }
     }
 
@@ -197,7 +217,7 @@ struct ParentGate: View {
 }
 
 /// 마을 위에 뜨는 종이 한 장. 뒤는 어둡게 가리고, 화면이 낮으면(가로 전화) 안에서 굴린다.
-private struct ParentCard<Content: View>: View {
+struct ParentCard<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         ZStack {

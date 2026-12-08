@@ -122,10 +122,20 @@ struct RootView: View {
     @State private var pinchedAt = Date.distantPast
     @ObservedObject private var trips = Trips.shared
     @ObservedObject private var parents = Parents.shared
-    /// 부모에게 뜨는 종이: 부모 확인 → 부모님 화면
-    private enum Paper { case gate, panel }
-    // (확인용) JOMUL_PAPER=gate|panel 로 부모 확인·부모님 화면을 바로 띄운다
-    @State private var paper: Paper? = env["JOMUL_PAPER"] == "gate" ? .gate : env["JOMUL_PAPER"] == "panel" ? .panel : nil
+    @ObservedObject private var store = Store.shared
+    @ObservedObject private var wishes = Wishes.shared
+    /// 마을 위에 뜨는 종이: 부모 확인 → 부모님 화면, 아이가 선물을 눌렀을 때의 조르는 그림 → 부모 확인 → 결제 화면
+    private enum Paper { case gate, panel, wish(Play), shopGate(Play?), shop(Play?) }
+    // (확인용) JOMUL_PAPER=gate|panel|shop 으로 바로 띄운다. JOMUL_WISH=<id> 는 그 장난감의 조르는 그림(shop 과 함께면 그 장난감을 조른 결제 화면)
+    @State private var paper: Paper? = {
+        let wished = env["JOMUL_WISH"].flatMap { Plays.find($0)?.play }
+        switch env["JOMUL_PAPER"] {
+        case "gate": return .gate
+        case "panel": return .panel
+        case "shop": return .shop(wished)
+        default: return wished.map { .wish($0) }
+        }
+    }()
     /// 우리 마을 + 아이가 만난 이웃 마을(시즌 차례대로) + 다 만났으면 다음 시즌의 잠든 마을 한 장
     private var pages: Int { 1 + trips.open + (teaser == nil ? 0 : 1) }
     private var teaser: Int? { trips.open >= Seasons.released ? Seasons.next : nil }
@@ -138,7 +148,10 @@ struct RootView: View {
             let keep = Self.keepout(geo.safeAreaInsets)
             ZStack {
                 VillageScene(active: inVillage, stage: world.stage, seen: world.seen, progress: world.progress,
-                             visitor: Seasons.visitor(reached: trips.open), onVisit: { p in box.load(p); open(.trip) }) { spot in
+                             visitor: Seasons.visitor(reached: trips.open), onVisit: { p in
+                                 if store.locked(p) { wishes.hosted(p) }   // 놀러 온 날은 마음껏 논다. 나중에 "저번에 그거"가 된다
+                                 box.load(p); open(.trip)
+                             }, past: store.owned ? nil : wishes.past, onPast: { wish($0) }) { spot in
                     switch spot {
                     case .concert: world.visit(0); enter(.concert)
                     case .workshop: world.visit(1); enter(.workshop)
@@ -156,7 +169,9 @@ struct RootView: View {
                     if p > trips.open, let next = teaser {
                         SeasonTeaser(village: next).offset(x: CGFloat(p - page) * full + slide).accessibilityHidden(!inVillage || p != page)
                     } else {
-                        OutVillageScene(index: Seasons.village(at: p - 1), active: inVillage && p == page) { p in box.load(p); Trips.shared.visit(Plays.index(p)); open(.trip) }
+                        OutVillageScene(index: Seasons.village(at: p - 1), active: inVillage && p == page) { p in
+                            if store.locked(p) { wish(p) } else { box.load(p); Trips.shared.visit(Plays.index(p)); open(.trip) }
+                        }
                             .offset(x: CGFloat(p - page) * full + slide)
                             .allowsHitTesting(inVillage && p == page).accessibilityHidden(!inVillage || p != page)
                     }
@@ -223,7 +238,13 @@ struct RootView: View {
         .overlay {
             switch paper {
             case .gate: ParentGate(onPass: { close(paper: .panel) }, onClose: { close(paper: nil) })
-            case .panel: ParentPanel { close(paper: nil) }
+            case .panel: ParentPanel(onShop: { close(paper: .shop(nil)) }) { close(paper: nil) }
+            case .wish(let p): WishCard(play: p, onParent: { close(paper: .shopGate(p)) }, onClose: { close(paper: nil) })
+            case .shopGate(let p): ParentGate(onPass: { close(paper: .shop(p)) }, onClose: { close(paper: nil) })
+            case .shop(let p): Shop(wished: p) { bought in
+                if !bought { wishes.rest() }   // 부모가 닫은 날에는 더 조르지 않는다
+                close(paper: nil)
+            }
             case nil: EmptyView()
             }
         }
@@ -303,6 +324,14 @@ struct RootView: View {
             }
             .allowsHitTesting(false).accessibilityHidden(true)
         }
+    }
+
+    /// 아이가 선물(아직 열리지 않은 장난감)을 눌렀다: 조르는 그림을 띄운다. 부모가 오늘 결제 화면을 닫았으면 선물이 달그락거리기만 한다.
+    private func wish(_ p: Play) {
+        wishes.want(p)
+        if wishes.resting { S.wood(196, 0.4); Haptic.buzz(5); return }
+        S.wood(262, 0.5)
+        withAnimation(.easeOut(duration: 0.2)) { paper = .wish(p) }
     }
 
     private func close(paper next: Paper?) {

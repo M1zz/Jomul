@@ -1,0 +1,339 @@
+import SwiftUI
+import StoreKit
+
+/// 온 마을 평생권 하나. 무료로 받아 놀고, 한 번 사면 이웃 마을의 장난감이 전부 열린다(구독 없음).
+///
+/// 무료: 우리 마을 전부 + 이웃 마을마다 장난감 하나(free) + 날마다 수레를 타고 놀러 오는 장난감 하나(Seasons.visitor).
+/// 요금제가 들어오기 전부터 놀던 사람(창단 가족)은 사지 않아도 전부 열려 있다.
+final class Store: ObservableObject {
+    static let shared = Store()
+    static let productID = "com.leeo.jomul.all"
+    /// 요금제가 처음 들어간 빌드 번호. 이보다 앞선 빌드로 처음 받은 사람은 창단 가족이다(지웠다 다시 깔아도).
+    /// ⚠️ 요금제 없는 빌드가 이 번호 이상으로 나가면 안 된다. 배포할 때 실제 빌드 번호와 맞는지 본다.
+    static let firstPaidBuild = 3.0
+    /// 이웃 마을마다 늘 무료인 장난감 하나:
+    /// 장난감 방·아기 방·배움 마당·만들기 공방·물과 바람·돌봄 마을·놀이 마당·별밤 마을·소꿉 마을·장난감 가게·악기 마을
+    static let free: Set<String> = ["shapes", "peekaboo", "whosound", "drawing", "bubbles", "doctor", "seek", "fireworks", "icecream", "pullduck", "choir"]
+
+    /// 온 마을이 열려 있다(샀거나 창단 가족)
+    @Published private(set) var owned: Bool
+    @Published private(set) var founder: Bool
+    /// 스토어가 알려 준 값(그 나라 돈으로). 아직 못 받았으면 nil
+    @Published private(set) var price: String?
+    @Published private(set) var busy = false
+    @Published var failed = false
+    private var product: Product?
+    private var updates: Task<Void, Never>?
+    private let d = UserDefaults.standard
+
+    private init() {
+        let d = UserDefaults.standard
+        // 창단 가족: 이 버전을 처음 켠 순간에 전에 놀던 흔적이 있으면. 한 번 정하면 바뀌지 않는다.
+        if d.object(forKey: "jomul-founder") == nil {
+            let before = ["jomul-xp", "jomul-stage", "jomul-seen", "jomul-trips", "jomul-played", "jomul-muted"].contains { d.object(forKey: $0) != nil }
+            d.set(before, forKey: "jomul-founder")
+        }
+        founder = d.bool(forKey: "jomul-founder")
+        owned = d.bool(forKey: "jomul-founder") || d.bool(forKey: "jomul-all")
+        // (확인용) JOMUL_OWNED=0|1 로 잠긴 모습·열린 모습을 본다, JOMUL_PRICE 로 값이 온 것처럼
+        let env = ProcessInfo.processInfo.environment
+        if let o = env["JOMUL_OWNED"] { founder = false; owned = o == "1" }
+        price = env["JOMUL_PRICE"]
+        guard env["JOMUL_OWNED"] == nil else { return }
+        updates = Task { [weak self] in
+            for await _ in Transaction.updates { await self?.refresh() }   // 다른 기기에서 샀거나 환불됐을 때
+        }
+        Task { await refresh() }
+    }
+
+    func locked(_ p: Play) -> Bool { !owned && !Self.free.contains(p.id) }
+    /// 사면 열리는 장난감 수
+    var lockedCount: Int { Plays.all.filter { !Self.free.contains($0.id) }.count }
+
+    /// 값과 권한을 스토어에서 다시 읽는다. 산 것은 기기에 적어 두고(인터넷이 없어도 열려 있게), 환불이 확인됐을 때만 내린다.
+    @MainActor func refresh() async {
+        if product == nil, let p = try? await Product.products(for: [Self.productID]).first {
+            product = p; price = p.displayPrice
+        }
+        var has = false
+        for await r in Transaction.currentEntitlements {
+            if case .verified(let t) = r, t.productID == Self.productID, t.revocationDate == nil { has = true }
+        }
+        if has { bought(true) } else if d.bool(forKey: "jomul-all") {
+            for await r in Transaction.all {
+                if case .verified(let t) = r, t.productID == Self.productID, t.revocationDate != nil { bought(false) }
+            }
+        }
+        // 지웠다 다시 깐 창단 가족: 처음 받은 빌드가 요금제보다 앞이면(심사·시험 환경은 늘 1.0 이라 빼고 본다)
+        if !founder, let r = try? await AppTransaction.shared, case .verified(let app) = r, app.environment == .production,
+           let first = Double(app.originalAppVersion), first < Self.firstPaidBuild {
+            d.set(true, forKey: "jomul-founder")
+            founder = true; owned = true
+        }
+    }
+
+    @MainActor private func bought(_ on: Bool) {
+        d.set(on, forKey: "jomul-all")
+        owned = founder || on
+    }
+
+    /// 산다. 끝까지 사면 true
+    @MainActor func buy() async -> Bool {
+        if product == nil { await refresh() }
+        guard let product, !busy else { failed = self.product == nil; return false }
+        busy = true; failed = false
+        defer { busy = false }
+        do {
+            if case .success(let v) = try await product.purchase(), case .verified(let t) = v {
+                await t.finish()
+                bought(true)
+                return true
+            }
+        } catch { failed = true }
+        return false
+    }
+
+    @MainActor func restore() async {
+        busy = true; defer { busy = false }
+        try? await AppStore.sync()
+        await refresh()
+    }
+}
+
+/// 아이가 갖고 싶어 한 장난감: 선물 상자를 누른 횟수와, 수레를 타고 놀러 와서 놀아 본 장난감. 기기에만 남는다.
+final class Wishes: ObservableObject {
+    static let shared = Wishes()
+    /// 장난감(Play.id)마다 선물 상자를 누른 횟수
+    @Published private(set) var counts: [String: Int]
+    /// 놀러 와서 놀아 본 장난감과 그날(Seasons.day)
+    private var guests: [String: Int]
+    private var restDay: Int
+    private let d = UserDefaults.standard
+
+    private init() {
+        counts = d.dictionary(forKey: "jomul-wishes") as? [String: Int] ?? [:]
+        guests = d.dictionary(forKey: "jomul-guests") as? [String: Int] ?? [:]
+        restDay = d.integer(forKey: "jomul-wish-rest")
+        // (확인용) JOMUL_GUEST=<id> : 그 장난감이 어제 놀러 왔던 것처럼, JOMUL_WISHES=1 : 조른 기록이 있는 것처럼
+        let env = ProcessInfo.processInfo.environment
+        if let g = env["JOMUL_GUEST"] { guests = [g: Seasons.day - 1] }
+        if env["JOMUL_WISHES"] != nil { counts = ["salon": 4, "pizza": 3, "fishing": 1] }
+    }
+
+    /// 선물 상자를 눌렀다
+    func want(_ p: Play) {
+        counts[p.id, default: 0] += 1
+        d.set(counts, forKey: "jomul-wishes")
+    }
+    /// 오늘 놀러 온 장난감과 놀았다
+    func hosted(_ p: Play) {
+        guests[p.id] = Seasons.day
+        d.set(guests, forKey: "jomul-guests")
+    }
+    /// 저번에 놀러 왔던 장난감: 오늘보다 앞선 날 가운데 가장 최근에 놀아 본, 아직 잠긴 장난감
+    var past: Play? {
+        let today = Seasons.day
+        return guests.filter { $0.value < today }.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+            .lazy.compactMap { Plays.find($0.key)?.play }.first { Store.shared.locked($0) }
+    }
+    /// 부모가 결제 화면을 닫은 날에는 더 조르지 않는다
+    var resting: Bool { restDay == Seasons.day }
+    func rest() { restDay = Seasons.day; d.set(restDay, forKey: "jomul-wish-rest") }
+
+    /// 많이 조른 차례대로
+    var ranked: [(play: Play, village: String, count: Int)] {
+        counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.compactMap { id, n in
+            Plays.find(id).map { ($0.play, $0.village, n) }
+        }
+    }
+}
+
+extension Plays {
+    /// 그 이름표(id)의 장난감과 그것이 있는 마을
+    static func find(_ id: String) -> (play: Play, village: String)? {
+        for v in villages { if let p = v.all.first(where: { $0.id == id }) { return (p, v.name) } }
+        return nil
+    }
+}
+
+/// 선물 포장: 잠긴 장난감은 자물쇠가 아니라 리본을 두른 선물로 보인다.
+enum Gift {
+    private static let band = Color(hex: 0xe8604a), bow = Color(hex: 0xf28b78)
+
+    /// 아이콘 칸(0…100) 위에 선물 매듭을 얹는다. 장난감이 무엇인지는 그대로 보인다.
+    static func ribbon(_ g: GraphicsContext, _ t: Double) {
+        // 매듭에서 늘어진 두 가닥
+        for dx in [-1.0, 1.0] {
+            var tail = Path(); tail.move(to: CGPoint(x: 50, y: 12))
+            tail.addQuadCurve(to: CGPoint(x: 50 + dx * 13, y: 34 + sin(t * 2.2 + dx) * 1.5), control: CGPoint(x: 50 + dx * 12, y: 16))
+            g.stroke(tail, with: .color(band), style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
+        }
+        knot(g, 50, 10, 1.25, t)
+    }
+
+    private static func knot(_ g: GraphicsContext, _ x: Double, _ y: Double, _ k: Double, _ t: Double) {
+        let w = sin(t * 2.2) * 0.08
+        g.fill(ellipsePath(x - 11 * k, y - 2 * k, 11 * k, 7 * k, -0.45 - w), with: .color(bow))
+        g.fill(ellipsePath(x + 11 * k, y - 2 * k, 11 * k, 7 * k, 0.45 + w), with: .color(bow))
+        g.fill(ellipsePath(x, y, 5.5 * k, 5.5 * k), with: .color(band))
+    }
+
+    /// 선물 상자에서 고개를 내민 장난감(100×100)
+    static func box(_ g: GraphicsContext, _ t: Double, _ play: Play) {
+        var toy = g
+        toy.translateBy(x: 19, y: 2 + sin(t * 2) * 1.5); toy.scaleBy(x: 0.62, y: 0.62)
+        play.icon(toy, t)
+        g.fill(Path(roundedRect: CGRect(x: 16, y: 56, width: 68, height: 38), cornerRadius: 6), with: .color(Color(hex: 0xf5c93a)))
+        g.fill(Path(roundedRect: CGRect(x: 12, y: 50, width: 76, height: 13), cornerRadius: 5), with: .color(Color(hex: 0xf8d866)))
+        g.fill(Path(CGRect(x: 44, y: 50, width: 12, height: 44)), with: .color(band))
+        knot(g, 50, 50, 0.8, t)
+    }
+
+    /// 풍선에 매달려 떠 있는 선물(100×100): 저번에 놀러 왔던 장난감
+    static func balloon(_ g: GraphicsContext, _ t: Double, _ play: Play) {
+        let sway = sin(t * 1.3) * 2
+        var line = Path(); line.move(to: CGPoint(x: 70 + sway, y: 34)); line.addQuadCurve(to: CGPoint(x: 62, y: 58), control: CGPoint(x: 62 + sway, y: 46))
+        g.stroke(line, with: .color(.ink.opacity(0.55)), lineWidth: 1.4)
+        g.fill(ellipsePath(70 + sway, 18, 14, 17), with: .color(Color(hex: 0x4fa3dc)))
+        g.fill(ellipsePath(65 + sway, 12, 4, 6, -0.4), with: .color(.white.opacity(0.45)))
+        var hang = g
+        hang.translateBy(x: 14, y: 30 + sin(t * 1.3 + 1) * 1.5); hang.scaleBy(x: 0.68, y: 0.68)
+        box(hang, t, play)
+    }
+}
+
+/// 조르는 그림: 아이가 선물 상자를 눌렀을 때. 글 없이 그림만 — 상자 속 장난감과, 어른을 데려오라는 단추.
+/// 어른 단추를 누르면 부모 확인을 지나 결제 화면으로 간다. 다른 곳을 누르면 닫힌다.
+struct WishCard: View {
+    let play: Play
+    var onParent: () -> Void
+    var onClose: () -> Void
+    @State private var pulse = false
+
+    var body: some View {
+        ZStack {
+            Color.ink.opacity(0.5).ignoresSafeArea().contentShape(Rectangle()).onTapGesture { S.tick(2); onClose() }
+                .accessibilityLabel(Text("닫기")).accessibilityAddTraits(.isButton)
+            VStack(spacing: 22) {
+                TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
+                    Canvas { ctx, size in
+                        var g = ctx; g.scaleBy(x: size.width / 100, y: size.height / 100)
+                        Gift.box(g, tl.date.timeIntervalSinceReferenceDate, play)
+                    }
+                }
+                .frame(width: 210, height: 210)
+                .accessibilityLabel(LocalizedStringKey(play.name))
+                Button { S.wood(262, 0.5); onParent() } label: {
+                    Image(systemName: "figure.and.child.holdinghands").font(.system(size: 40, weight: .semibold)).frame(width: 104, height: 104)
+                }
+                .buttonStyle(WoodStyle(radius: 52, lip: 6))
+                .scaleEffect(pulse ? 1.08 : 1)
+                .accessibilityLabel(Text("엄마 아빠랑 같이 열어요"))
+            }
+            .padding(30)
+            .background(RoundedRectangle(cornerRadius: 36, style: .continuous).fill(Color.cream).shadow(color: .black.opacity(0.25), radius: 18, y: 8))
+        }
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { pulse = true }
+            Say.it(ko: "엄마 아빠랑 같이 열어 볼까?", en: "Shall we open it with a grown-up?")
+        }
+    }
+}
+
+/// 결제 화면(부모 확인을 지나서 온다): 아이가 방금 조른 장난감, 그동안 갖고 싶어 한 것들, 무엇이 열리는지, 값.
+struct Shop: View {
+    /// 아이가 방금 누른 선물(부모님 화면에서 왔으면 nil)
+    let wished: Play?
+    /// 닫힐 때. 샀으면 true
+    var onDone: (Bool) -> Void
+    @ObservedObject private var store = Store.shared
+    @ObservedObject private var wishes = Wishes.shared
+
+    var body: some View {
+        ParentCard {
+            Text("온 마을 열기").font(Theme.display(26)).foregroundColor(.ink).accessibilityAddTraits(.isHeader)
+            if let p = wished {
+                VStack(spacing: 6) {
+                    ToyFace(play: p, size: 84)
+                    Text(LocalizedStringKey(p.name)).font(Theme.display(20)).foregroundColor(.ink)
+                    Text("아이가 방금 더 하고 싶어 했어요").font(.subheadline).foregroundColor(.ink.opacity(0.75))
+                }
+            }
+            WishList(skip: wished?.id)
+            VStack(alignment: .leading, spacing: 8) {
+                point("gift.fill", "이웃 마을의 장난감 \(store.lockedCount)가지와 앞으로 생기는 마을까지 전부 열려요.")
+                point("checkmark.seal.fill", "한 번만 사면 돼요. 구독이 아니에요.")
+                point("person.3.fill", "가족 공유로 온 가족이 함께 써요.")
+            }
+            Button {
+                Task { if await store.buy() { S.glass(PENTA[4], 0.5); S.glass(PENTA[7], 0.5); onDone(true) } }
+            } label: {
+                Group {
+                    if store.busy { ProgressView() }
+                    else if let price = store.price { Text("\(price)에 열기") }
+                    else { Text("온 마을 열기") }
+                }
+                .font(Theme.display(22)).frame(maxWidth: .infinity, minHeight: 58)
+            }
+            .buttonStyle(WoodStyle(radius: 18, lip: 6))
+            .disabled(store.busy)
+            if store.failed {
+                Text("결제를 마치지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.").font(.footnote).foregroundColor(.coral).multilineTextAlignment(.center)
+            }
+            HStack {
+                Button { Task { await store.restore(); if store.owned { onDone(true) } } } label: {
+                    Text("구매 복원").font(.body.weight(.semibold)).foregroundColor(.ink.opacity(0.7)).frame(maxWidth: .infinity, minHeight: 44)
+                }
+                Button { S.tick(2); onDone(false) } label: {
+                    Text("닫기").font(.body.weight(.semibold)).foregroundColor(.ink.opacity(0.7)).frame(maxWidth: .infinity, minHeight: 44)
+                }
+            }
+        }
+    }
+
+    private func point(_ icon: String, _ text: LocalizedStringKey) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: icon).foregroundColor(.sage).frame(width: 24)
+            Text(text).font(.subheadline).foregroundColor(.ink).frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// 아이가 갖고 싶어 한 장난감(선물 상자를 누른 횟수). 결제 화면과 부모님 화면에 함께 쓴다.
+struct WishList: View {
+    var skip: String? = nil
+    @ObservedObject private var wishes = Wishes.shared
+
+    var body: some View {
+        let all = wishes.ranked.filter { $0.play.id != skip && Store.shared.locked($0.play) }.prefix(5)
+        if !all.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("아이가 갖고 싶어 한 장난감").font(.subheadline.weight(.semibold)).foregroundColor(.ink.opacity(0.75))
+                ForEach(Array(all), id: \.play.id) { w in
+                    HStack(spacing: 10) {
+                        ToyFace(play: w.play, size: 40)
+                        Text(LocalizedStringKey(w.play.name)).font(.subheadline.weight(.semibold)).foregroundColor(.ink)
+                        Text(LocalizedStringKey(w.village)).font(.caption).foregroundColor(.ink.opacity(0.6))
+                        Spacer(minLength: 4)
+                        Text("\(w.count)번").font(.subheadline.weight(.semibold)).foregroundColor(.ink).monospacedDigit()
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// 장난감 그림 한 칸(마을에 놓이는 그 그림)
+struct ToyFace: View {
+    let play: Play
+    let size: CGFloat
+    var body: some View {
+        Canvas { ctx, sz in
+            var g = ctx; g.scaleBy(x: sz.width / 100, y: sz.height / 100)
+            play.icon(g, 0)
+        }
+        .frame(width: size, height: size).accessibilityHidden(true)
+    }
+}

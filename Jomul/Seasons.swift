@@ -4,8 +4,7 @@ import SwiftUI
 /// 열린 시즌 안에서도 아이는 한 마을씩 만난다: 처음 한 마을, 그 마을에서 놀이 세 가지를 해 보면 다음 마을이 생긴다(Trips).
 /// 아직 만나지 못한 마을의 놀이는 하루에 하나씩 우리 마을로 놀러 온다(오늘 놀러 온 놀이).
 ///
-/// 결제는 아직 없다(출시 뒤에 붙인다). 붙일 때의 자리: 우리 마을과 오늘 놀러 온 놀이는 무료,
-/// 이웃 마을은 시즌권(열린 시즌 전부) 또는 영구 소장으로 연다.
+/// 결제(Store.swift): 우리 마을, 마을마다 장난감 하나, 오늘 놀러 온 놀이는 무료. 나머지는 온 마을 평생권 하나로 연다.
 enum Seasons {
     /// 출시할 때 true로 바꾸고 start에 출시일을 넣는다. false인 동안(만드는 중)은 모든 시즌이 열려 있어 전부 놀아 볼 수 있다.
     static let live = false
@@ -50,7 +49,10 @@ enum Seasons {
     /// 오늘 놀러 온 놀이: 아이가 아직 만나지 못한 마을(reached번째 뒤)의 놀이 가운데 하나. 다 만났으면 모든 놀이 가운데 하나.
     /// 날마다 다른 마을에서 오도록 마을을 돌아가며 고른다.
     static func visitor(reached: Int) -> Play? {
-        var homes = order.dropFirst(max(0, reached)).map { Plays.villages[$0].plays }.filter { !$0.isEmpty }
+        let store = Store.shared
+        // 아직 온 마을을 열지 않았으면: 잠긴 장난감이 하루에 하나씩 놀러 온다(그날은 마음껏 논다)
+        var homes = store.owned ? order.dropFirst(max(0, reached)).map { Plays.villages[$0].plays }.filter { !$0.isEmpty }
+                                : order.map { Plays.villages[$0].plays.filter { store.locked($0) } }.filter { !$0.isEmpty }
         if homes.isEmpty { homes = Plays.villages.map { $0.plays }.filter { !$0.isEmpty } }
         guard !homes.isEmpty else { return nil }
         let d = max(0, day), from = homes[d % homes.count]

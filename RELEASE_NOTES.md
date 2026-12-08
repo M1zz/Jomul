@@ -2,6 +2,24 @@
 
 DeployBar 가 이 파일을 읽어 App Store 의 '이 버전의 새로운 기능' 에 올린다.
 
+## 2026.50.3
+
+### 앱스토어 (한국어)
+
+부모님 화면이 생겼어요
+아이가 오래 논 장난감을 볼 수 있어요
+장난감마다 알맞은 나이를 알려 드려요
+이웃 마을이 하나씩 차례로 나타나요
+화면 끝에서 놀이가 닫히지 않아요
+
+### App Store (English)
+
+A new screen just for parents
+See the toys your child plays most
+Find the right age for every toy
+Neighbor villages now appear one by one
+Play no longer closes at the screen edge
+
 ## 2026.50.2
 
 ### 앱스토어 (한국어)

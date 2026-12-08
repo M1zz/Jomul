@@ -19,12 +19,12 @@ DeployBar 가 이 파일을 읽어 App Store Connect 의 스토어 페이지를 
 
 ### 프로모션 텍스트
 
-실로폰을 두드리고, 토끼에게 당근을 주고, 입김으로 비눗방울을 불어요. 마을 열두 곳에 아흔 가지 넘는 놀이가 있습니다. 광고도 결제도 없고 인터넷 없이 놉니다.
+실로폰을 두드리고, 토끼에게 당근을 주고, 입김으로 비눗방울을 불어요. 마을 열두 곳에 아흔 가지 넘는 놀이가 있습니다. 광고가 없고 인터넷 없이 놉니다. 우리 마을은 늘 무료예요.
 
 ### 설명
 
 아이가 누르고, 끌고, 문지르고, 입김을 불며 노는 장난감 마을입니다.
-광고도 결제도 없고, 인터넷 없이 놉니다.
+광고가 없고, 인터넷 없이 놉니다.
 
 조물조물은 화면 속 장난감을 진짜 장난감처럼 만지게 합니다. 글을 몰라도 놀 수 있고, 점수도 시간 제한도 틀렸다는 말도 없습니다. 아이가 만지면 장난감이 대답할 뿐입니다.
 
@@ -59,7 +59,11 @@ DeployBar 가 이 파일을 읽어 App Store Connect 의 스토어 페이지를 
 비눗방울과 생일 촛불은 마이크에 대고 후 불 수 있습니다. 소리는 저장하거나 보내지 않고 세기만 잽니다. 마이크를 허락하지 않아도 손가락으로 똑같이 놉니다.
 
 부모님께
-광고, 앱 안 결제, 바깥으로 나가는 링크가 없습니다.
+광고와 바깥으로 나가는 링크가 없습니다.
+우리 마을 전부와 이웃 마을마다 장난감 하나는 늘 무료입니다. 날마다 다른 장난감이 수레를 타고 놀러 옵니다.
+나머지 장난감과 앞으로 생기는 마을은 한 번만 사면 전부 열립니다. 구독이 아닙니다.
+결제 화면은 부모 확인을 지나야 열립니다.
+부모님 화면에서 아이가 오래 논 장난감과, 장난감마다 몇 살부터 알맞은지 볼 수 있습니다.
 계정이 없고 개인정보를 모으지 않습니다.
 인터넷 없이 동작해 차 안이나 비행기에서도 놉니다.
 아이폰과 아이패드, 세로와 가로 모두 됩니다.
@@ -93,12 +97,12 @@ baby,preschool,sensory,educational,offline,animals,music,shapes,colors,puzzle,to
 
 ### 프로모션 텍스트
 
-Tap the xylophone, feed the rabbit a carrot, blow real breath to make bubbles. Twelve villages hold more than ninety activities. No ads, no purchases, no internet needed.
+Tap the xylophone, feed the rabbit, blow real breath to make bubbles. Twelve villages, ninety-plus activities. No ads, no internet needed. Our village is always free.
 
 ### 설명
 
 A toy village where little hands tap, drag, rub and blow to play.
-No ads, no purchases, and no internet needed.
+No ads, and no internet needed.
 
 Jomul Jomul lets children handle the toys on screen the way they handle real ones. There is nothing to read, no score to chase, no timer and no wrong answer. A child touches something, and the toy answers back.
 
@@ -133,7 +137,11 @@ Blow with real breath
 Bubbles and birthday candles respond to a real puff of air on the microphone. Only the loudness is measured. Nothing is recorded or sent. Say no to the microphone and both work just the same with a finger.
 
 For parents
-No ads, no in-app purchases and no links that leave the app.
+No ads and no links that leave the app.
+All of our village and one toy in every neighbor village are always free. A different toy rides in on the cart each day.
+The rest of the toys, and every village we add later, open with a single purchase. It is not a subscription.
+The purchase screen only opens after a grown-up check.
+The parents' screen shows which toys your child played with most, and what age each toy suits.
 No accounts, and no personal information collected.
 Works offline, so it is ready for the car or a flight.
 Made for iPhone and iPad, in portrait and landscape.
@@ -153,7 +161,7 @@ https://m1zz.github.io/Jomul/en/
 
 ## 심사 메모
 
-Jomul Jomul is a play app for young children. It has no account, no login, no ads, no in-app purchases and no network access, so no demo account is needed.
+Jomul Jomul is a play app for young children. It has no account, no login and no ads, so no demo account is needed. There is one non-consumable in-app purchase ("Every Village, Forever") that opens the toys in the neighbor villages. To reach it: on the village screen swipe left to a neighbor village, tap any toy that wears a red bow, tap the round grown-up button, and answer the multiplication question (parental gate). It is also reachable from the parent button at the top right of the village screen. People who installed the app before this version keep everything unlocked for free.
 
 How to see everything quickly: the app starts with a single farm and the world grows as you play. Pinch with two fingers on the village screen to zoom out and every place becomes reachable right away. Swipe sideways on the village screen to visit the eleven neighbouring villages. Tap the wooden handle at the top centre of the screen to go back one level.
 

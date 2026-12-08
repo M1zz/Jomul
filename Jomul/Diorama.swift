@@ -169,7 +169,8 @@ final class Trips: ObservableObject {
     private init() { visited = Set(UserDefaults.standard.array(forKey: "jomul-trips") as? [Int] ?? []) }
     /// 한 마을에서 이만큼 해 보면 다음 마을이 생긴다
     static let enough = 3
-    /// 아이가 만난 이웃 마을 수: 처음 한 마을, 그 뒤로는 가장 새 마을에서 놀이 세 가지를 해 볼 때마다 한 마을씩.
+    /// 아이가 만난 이웃 마을 수: 처음 한 마을, 그 뒤로는 가장 새 마을에서 놀이 세 가지를 해 볼 때마다 한 마을씩
+    /// (그 마을에 열려 있는 놀이가 더 적으면 그만큼 — 온 마을을 열지 않았으면 무료 놀이 하나).
     /// 한 번에 보이는 장난감이 적을수록 아이는 하나를 더 오래, 더 여러 방법으로 갖고 논다
     /// (Dauch 외 2018, Infant Behavior and Development: 18~30개월, 장난감 4개와 16개 비교).
     /// 부모가 전부 열어 두었으면(Parents.openAll) 다 보인다. 이번 시즌까지 열린 마을(Seasons)을 넘지 않는다.
@@ -177,7 +178,7 @@ final class Trips: ObservableObject {
         if all || Parents.shared.openAll { return Seasons.released }
         var n = 1
         for v in Seasons.order.dropLast() {
-            let here = Plays.villages[v].all
+            let here = Plays.villages[v].all.filter { !Store.shared.locked($0) }
             guard here.filter({ visited.contains(Plays.index($0)) }).count >= min(Self.enough, here.count) else { break }
             n += 1
         }
