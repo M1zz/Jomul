@@ -113,7 +113,10 @@ final class JellyModel: ObservableObject, ToyModel {
         var look: JellyLook
         let k: Double, f: Double
         var x = 0.0, y = 0.0, vx = 0.0, vy = 0.0, r = 40.0
-        var s = 0.0, sv = 0.0, wa = Double.pi / 2
+        // 눌린 모양은 화살표 하나(길이 = 눌린 정도, 방향 = 눌린 축의 두 배 각)로 둔다.
+        // 여러 번 부딪혀도 축이 한순간에 바뀌지 않고 부드럽게 섞인다.
+        var qx = 0.0, qy = 0.0, qvx = 0.0, qvy = 0.0
+        var lx = 0.0, ly = 0.0   // 그릴 때 쓰는 느긋한 빠르기(늘어남·눈길이 떨리지 않게)
         var blink = Double.random(in: 1...4), last = 0.0
         var grab: CGPoint?
     }
@@ -189,14 +192,18 @@ final class JellyModel: ObservableObject, ToyModel {
     }
 
     private func hit(_ b: inout Blob, _ impact: Double, _ ang: Double) {
-        b.wa = ang
-        b.sv += clamp(impact / 90, 0, 9)
+        push(&b, clamp(impact / 220, 0, 3.2), ang)
         let now = CACurrentMediaTime() * 1000
         if impact > 150, now - b.last > 90 {
             b.last = now
             S.boing(b.f, clamp(impact / 1500, 0.12, 1))
             if impact > 600 { Haptic.buzz(6) }
         }
+    }
+
+    /// ang 쪽으로 눌리게 민다
+    private func push(_ b: inout Blob, _ k: Double, _ ang: Double) {
+        b.qvx += cos(ang * 2) * k; b.qvy += sin(ang * 2) * k
     }
 
     private func step(_ dt: Double) {
@@ -223,8 +230,13 @@ final class JellyModel: ObservableObject, ToyModel {
             if b.y - b.r < 0, b.vy < 0 { b.y = b.r; hit(&b, -b.vy, .pi / 2); b.vy *= -0.5 }
             if b.x - b.r < 0 { b.x = b.r; if b.vx < 0 { hit(&b, -b.vx, 0); b.vx *= -0.6 } }
             if b.x + b.r > W { b.x = W - b.r; if b.vx > 0 { hit(&b, b.vx, 0); b.vx *= -0.6 } }
-            b.sv += (-300 * b.s - 7.5 * b.sv) * dt
-            b.s = clamp(b.s + b.sv * dt, -0.45, 0.45)
+            // 푸딩처럼: 천천히 출렁이고 두어 번 만에 가라앉는다
+            b.qvx += (-150 * b.qx - 9 * b.qvx) * dt; b.qvy += (-150 * b.qy - 9 * b.qvy) * dt
+            b.qx += b.qvx * dt; b.qy += b.qvy * dt
+            let q = hypot(b.qx, b.qy)
+            if q > 0.3 { b.qx *= 0.3 / q; b.qy *= 0.3 / q }
+            let ease = 1 - pow(0.0005, dt)
+            b.lx += (b.vx - b.lx) * ease; b.ly += (b.vy - b.ly) * ease
             b.blink -= dt
             if b.blink < -0.13 { b.blink = Double.random(in: 1.5...5) }
             blobs[i] = b
@@ -286,12 +298,13 @@ final class JellyModel: ObservableObject, ToyModel {
     }
 
     private func drawBlob(_ ctx: GraphicsContext, _ b: Blob) {
-        let r = b.r, sp = hypot(b.vx, b.vy), st = clamp(sp / 5200, 0, 0.28), va = atan2(b.vy, b.vx)
+        let r = b.r, sp = hypot(b.lx, b.ly), st = clamp(sp / 7000, 0, 0.16), va = atan2(b.ly, b.lx)
+        let s = hypot(b.qx, b.qy), wa = atan2(b.qy, b.qx) / 2
         let look = b.look, shape = JellyLook.shapes[look.shape], hex = JellyLook.tints[look.tint]
         let ink = Color.ink, dark = shade(hex, -0.22)
         var g = ctx
         g.translateBy(x: b.x, y: b.y)
-        g.rotate(by: .radians(b.wa)); g.scaleBy(x: 1 - b.s, y: 1 + b.s); g.rotate(by: .radians(-b.wa))
+        g.rotate(by: .radians(wa)); g.scaleBy(x: 1 - s, y: 1 + s); g.rotate(by: .radians(-wa))
         if st > 0.01 { g.rotate(by: .radians(va)); g.scaleBy(x: 1 + st, y: 1 - st * 0.7); g.rotate(by: .radians(-va)) }
         g.scaleBy(x: r, y: r)   // 여기부터는 반지름 1짜리 눈금
 
@@ -304,7 +317,7 @@ final class JellyModel: ObservableObject, ToyModel {
                 g.fill(ellipsePath(-0.17, top - 0.3, 0.2, 0.1, 0.5), with: .color(Color(hex: 0x5fbf7a)))
                 g.fill(ellipsePath(0.17, top - 0.3, 0.2, 0.1, -0.5), with: .color(Color(hex: 0x8fbd76)))
             case 2:   // 더듬이
-                let sway = clamp(b.vx / 2500, -0.3, 0.3) + b.s
+                let sway = clamp(b.lx / 2500, -0.3, 0.3) + b.qx
                 for s in [-1.0, 1.0] {
                     var a = Path(); a.move(to: CGPoint(x: s * 0.18, y: top + 0.08))
                     let tip = CGPoint(x: s * 0.34 - sway * 0.3, y: top - 0.34)
@@ -349,8 +362,8 @@ final class JellyModel: ObservableObject, ToyModel {
         d.fill(ellipsePath(-0.62, -0.14, 0.06, 0.06), with: .color(.white.opacity(0.5)))
 
         // 얼굴: 움직이는 쪽을 쳐다본다
-        let ex = clamp(b.vx / 900, -1, 1) * 0.08, ey = clamp(b.vy / 900, -1, 1) * 0.06 + shape.face
-        let shut = b.blink < 0 || abs(b.s) > 0.25
+        let ex = clamp(b.lx / 900, -1, 1) * 0.08, ey = clamp(b.ly / 900, -1, 1) * 0.06 + shape.face
+        let shut = b.blink < 0
         let gap = look.eyes == 3 ? 0.4 : 0.28
         func arcEye(_ x: Double, up: Bool) {
             var a = Path()
@@ -442,8 +455,7 @@ final class JellyModel: ObservableObject, ToyModel {
             if let t = target {
                 blobs[t].grab = p
                 grabs[id] = t
-                blobs[t].wa = atan2(y - blobs[t].y, x - blobs[t].x)
-                blobs[t].sv += 5
+                push(&blobs[t], 2.2, atan2(y - blobs[t].y, x - blobs[t].x))
                 S.squish(0.8); Haptic.buzz(8)
             } else {
                 // 바닥을 쿵: 가까운 젤리가 폴짝
@@ -462,7 +474,7 @@ final class JellyModel: ObservableObject, ToyModel {
         case .ended:
             if let i = grabs.removeValue(forKey: id), i < blobs.count {
                 blobs[i].grab = nil
-                blobs[i].sv += 4
+                push(&blobs[i], 1.6, .pi / 2)
                 S.boing(blobs[i].f * 1.2, 0.5)
             }
         }
