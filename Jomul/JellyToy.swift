@@ -129,6 +129,7 @@ final class JellyModel: ObservableObject, ToyModel {
     private var fresh = true          // 새 말랑이들을 뿌려야 한다
     private var spin = 0.0            // 새로 뽑기 단추가 도는 각도
     private var lastDate: Date?
+    private var rolls = Rolls()   // 화면이 돌면 말랑이들과 새로 뽑기 단추가 굴러서 제자리를 찾는다
 
     /// 다음에 그릴 때 말랑이들을 새로 뽑는다
     func shuffle() { fresh = true }
@@ -183,6 +184,8 @@ final class JellyModel: ObservableObject, ToyModel {
         layout(size)
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
+        let d = dice
+        rolls.track(size, dt, blobs.map { CGPoint(x: $0.x, y: $0.y) } + [CGPoint(x: d.x, y: d.y)], r: u * 0.7)
         guard dt > 0, W > 0 else { return }
         if fresh { fresh = false; spawn() }
         step(dt * 0.5); step(dt * 0.5)
@@ -268,22 +271,22 @@ final class JellyModel: ObservableObject, ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        for b in blobs where b.y > -b.r {
-            let h = clamp(1 - (floor - b.y - b.r) / (H * 0.6), 0.15, 1)
+        for (i, b) in blobs.enumerated() where b.y > -b.r {
+            let h = clamp(1 - (floor - b.y - b.r) / (H * 0.6), 0.15, 1), ctx = b.grab == nil ? rolls.on(ctx, i) : ctx
             ctx.fill(ellipsePath(b.x, floor + 2, b.r * (0.6 + 0.4 * h), b.r * 0.16 * h + 2),
                      with: .color(Color(.sRGB, red: 90 / 255, green: 60 / 255, blue: 20 / 255, opacity: 0.22 * h)))
         }
-        for b in blobs { drawBlob(ctx, b) }
+        for (i, b) in blobs.enumerated() { drawBlob(b.grab == nil ? rolls.on(ctx, i) : ctx, b) }   // 손에 든 것은 손가락 아래에
         for p in puffs {
             let k = p.t / 0.4
             ctx.stroke(ellipsePath(p.x, p.y, p.r * (0.7 + k * 0.7), p.r * (0.7 + k * 0.7)), with: .color(p.c.opacity(1 - k)), lineWidth: 5 * (1 - k) + 1)
         }
         // 새로 뽑기 단추: 반짝이가 박힌 나무 단추
-        let d = dice
-        ctx.fill(ellipsePath(d.x, d.y + 4, d.r, d.r), with: .color(Color(hex: 0x8a6238)))
-        ctx.fill(ellipsePath(d.x, d.y, d.r, d.r), with: .color(.maple))
-        ctx.stroke(ellipsePath(d.x, d.y, d.r - 1, d.r - 1), with: .color(.white.opacity(0.5)), lineWidth: 1.5)
-        var g = ctx
+        let d = dice, btn = rolls.on(ctx, blobs.count)
+        btn.fill(ellipsePath(d.x, d.y + 4, d.r, d.r), with: .color(Color(hex: 0x8a6238)))
+        btn.fill(ellipsePath(d.x, d.y, d.r, d.r), with: .color(.maple))
+        btn.stroke(ellipsePath(d.x, d.y, d.r - 1, d.r - 1), with: .color(.white.opacity(0.5)), lineWidth: 1.5)
+        var g = btn
         g.translateBy(x: d.x, y: d.y); g.rotate(by: .radians(spin))
         for (dx, dy, k, c) in [(-0.22, 0.12, 0.42, Color.coral), (0.3, -0.26, 0.26, Color.mustard), (0.32, 0.34, 0.18, Color.sky)] {
             var star = Path()

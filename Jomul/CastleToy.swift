@@ -82,6 +82,7 @@ final class CastleModel: ObservableObject, ToyModel {
     private var lit = [Bool](repeating: false, count: 6)
     private var W = 0.0, H = 0.0, T = 0.0
     private var lastDate: Date?
+    private var rolls = Rolls()   // 화면이 돌면 식구 다섯 · 방 여섯의 가구 · 해 · 보초가 굴러서 제자리를 찾는다(성벽과 방 칸은 그대로)
     // 방 물건
     private var books = [Double](repeating: 9, count: 10), globe = 0.0, globeV = 0.4
     private var toot = 9.0, curtains = false, shower = false, showerAcc = 0.0, duck = 9.0
@@ -226,6 +227,9 @@ final class CastleModel: ObservableObject, ToyModel {
         guard dt > 0, W > 0 else { return }
         while skip > 0 { skip -= 1; advance(); clock = Double(turns) }
         if resized || T == 0 { for i in dolls.indices { let p = goalPoint(dolls[i].goal); dolls[i].x = p.x; dolls[i].y = p.y; dolls[i].moving = false; dolls[i].falling = false } }
+        let folk = dolls.map { CGPoint(x: $0.x, y: $0.y - height($0.kind) * 0.5) }, rooms = (0..<6).map { CGPoint(x: rect($0).midX, y: rect($0).midY) }
+        let sp = sun, gh = min(m * 0.36, top * 0.36), sky = [CGPoint(x: sp.x, y: sp.y), CGPoint(x: bx + bw * guardX, y: top - gh * 0.3)]
+        rolls.track(size, dt, folk + rooms + sky, r: m * 0.3)
         T += dt
         while demoStep < script.count, T >= script[demoStep].0 { demoStep += 1; script[demoStep - 1].1() }
         clock += (Double(turns) - clock) * min(1, dt * 2.2)
@@ -969,9 +973,9 @@ final class CastleModel: ObservableObject, ToyModel {
         let behind: (Doll) -> Bool = { d in
             d.settled && d.kind != 4 && (d.goal.pose == .eat || d.goal.pose == .sleep || d.goal.pose == .bathe)
         }
-        for d in dolls where behind(d) { drawDoll(ctx, d) }
+        for d in dolls where behind(d) { drawDoll(roll(ctx, d), d) }
         for room in 0..<6 { drawRoom(ctx, room, front: true, sky: sky1) }
-        for d in dolls where !behind(d) && d.held == nil && !onWall(d) { drawDoll(ctx, d) }
+        for d in dolls where !behind(d) && d.held == nil && !onWall(d) { drawDoll(roll(ctx, d), d) }
 
         // 어둠과 불빛
         for room in 0..<6 {
@@ -1031,7 +1035,7 @@ final class CastleModel: ObservableObject, ToyModel {
         }
         // 해와 달: 누르면 다음 때로 넘어간다
         let s = sun, isMoon = s.moon
-        var g = ctx
+        var g = rolls.on(ctx, 11)
         g.opacity = s.show
         g.translateBy(x: s.x, y: s.y)
         if isMoon {
@@ -1095,15 +1099,15 @@ final class CastleModel: ObservableObject, ToyModel {
         bg.fill(ellipsePath(0, bs * 1.85, bs * 0.22, bs * 0.22), with: .color(Color(hex: 0xa87a22)))
 
         // 보초(성벽 뒤에 서 있어 허리 위만 보인다)
-        let gx = bx + bw * guardX, gh = min(m * 0.36, top * 0.36)
-        drawFigure(ctx, kind: 5, x: gx, feet: top + gh * 0.28, h: gh, pose: .stand, moving: salute > 1.2, face: guardDir, hop: salute, shut: false, held: false, t: T + 5)
+        let gx = bx + bw * guardX, gh = min(m * 0.36, top * 0.36), gc = rolls.on(ctx, 12)
+        drawFigure(gc, kind: 5, x: gx, feet: top + gh * 0.28, h: gh, pose: .stand, moving: salute > 1.2, face: guardDir, hop: salute, shut: false, held: false, t: T + 5)
         if dark > 0.4 {   // 밤에는 등불을 든다
-            ctx.fill(ellipsePath(gx - gh * 0.36, top - gh * 0.3, gh * 0.5, gh * 0.5), with: .radialGradient(
+            gc.fill(ellipsePath(gx - gh * 0.36, top - gh * 0.3, gh * 0.5, gh * 0.5), with: .radialGradient(
                 Gradient(colors: [Color(hex: 0xffe08a, opacity: 0.55 * dark), Color(hex: 0xffe08a, opacity: 0)]), center: CGPoint(x: gx - gh * 0.36, y: top - gh * 0.3), startRadius: 1, endRadius: gh * 0.5))
-            ctx.fill(box(gx - gh * 0.42, top - gh * 0.36, gh * 0.12, gh * 0.16, 2), with: .color(Color(hex: 0xffe08a)))
+            gc.fill(box(gx - gh * 0.42, top - gh * 0.36, gh * 0.12, gh * 0.16, 2), with: .color(Color(hex: 0xffe08a)))
         }
         // 성벽 위에 올려놓은 식구들: 보초처럼 성가퀴 뒤를 걷는다
-        for d in dolls where onWall(d) { drawDoll(ctx, d) }
+        for d in dolls where onWall(d) { drawDoll(roll(ctx, d), d) }
         // 돌벽과 톱니 모양 성가퀴
         ctx.fill(box(bx - 10, top - 4, bw + 20, bottom - top + 6, 6), with: .color(stone))
         let mw = clamp(u * 0.045, 14, 22)
@@ -1171,14 +1175,23 @@ final class CastleModel: ObservableObject, ToyModel {
             g.fill(ellipsePath(lx, ly + m * 0.075, m * 0.03, m * 0.03), with: .color(lit[room] ? Color(hex: 0xfff3c4) : Color(hex: 0xcdb48c)))
             g.fill(shapeOf([(lx - m * 0.03, ly), (lx + m * 0.03, ly), (lx + m * 0.075, ly + m * 0.07), (lx - m * 0.075, ly + m * 0.07)]), with: .color(room == 3 ? .sage : .coral))
         }
+        // 가구는 방마다 한 붓으로 굴러 온다(벽 · 창 · 등은 방 칸과 함께 그대로)
+        var fg = rolls.on(ctx, 5 + room)
+        fg.translateBy(x: r.minX, y: r.minY)
         switch room {
-        case 0: throneRoom(g, w, h, m, front)
-        case 1: library(g, w, h, m, front)
-        case 2: bedroom(g, w, h, m, front)
-        case 3: bath(g, w, h, m, front)
-        case 4: kitchen(g, w, h, m, front)
-        default: dining(g, w, h, m, front)
+        case 0: throneRoom(fg, w, h, m, front)
+        case 1: library(fg, w, h, m, front)
+        case 2: bedroom(fg, w, h, m, front)
+        case 3: bath(fg, w, h, m, front)
+        case 4: kitchen(fg, w, h, m, front)
+        default: dining(fg, w, h, m, front)
         }
+    }
+
+    /// 인형을 그릴 붓: 손에 든 인형은 손가락 아래에, 자리 잡고 앉은(누운) 인형은 그 방 가구와 함께 구른다
+    private func roll(_ ctx: GraphicsContext, _ d: Doll) -> GraphicsContext {
+        guard d.held == nil else { return ctx }
+        return rolls.on(ctx, d.settled && d.goal.room < 6 ? 5 + d.goal.room : d.kind)
     }
 
     private func throneRoom(_ g: GraphicsContext, _ w: Double, _ h: Double, _ m: Double, _ front: Bool) {

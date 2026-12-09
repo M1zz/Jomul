@@ -20,6 +20,7 @@ final class PuzzlePlay: ToyModel {
     private var pics = Array(0..<6).shuffled(), round = 0, pic = 0, cols = 2, rows = 2
     private var doneT = -1.0, aliveT = 0.0, joy = 9.0, idle = 0.0, hint = -1, hintT = 9.0, trayWig = 9.0
     private var eye: CGPoint?
+    private var rolls = Rolls()   // 화면이 돌면 쟁반(들어간 조각째)과 흩어진 조각들이 굴러서 제자리를 찾는다
 
     private var wide: Bool { W > H * 1.15 }
     private var side: Double { wide ? min(H * 0.74, W * 0.42, 500) : min(W * 0.84, H * 0.44, 500) }
@@ -82,7 +83,7 @@ final class PuzzlePlay: ToyModel {
     }
 
     func tick(_ date: Date, _ size: CGSize) {
-        let changed = abs(W - size.width) > 1 || abs(H - size.height) > 1
+        let changed = abs(W - size.width) > 1 || abs(H - size.height) > 1, flip = W > 0 && (W > H) != (size.width > size.height)
         W = size.width; H = size.height
         if pieces.isEmpty {
             deal(true)
@@ -91,7 +92,14 @@ final class PuzzlePlay: ToyModel {
                 pieces = (0..<cols * rows).map { Piece(col: $0 % cols, row: $0 / cols) }; order = Array(pieces.indices); scatter(fly: false)
                 for i in pieces.indices { pieces[i].x = pieces[i].fx * W; pieces[i].y = pieces[i].fy * H; pieces[i].a = pieces[i].restA } }
             if N2.demo == 2 || (10..<20).contains(N2.demo) { for i in pieces.indices { pieces[i].home = true; let h = homeOf(pieces[i]); pieces[i].x = h.x; pieces[i].y = h.y; pieces[i].a = 0 }; doneT = 0.8; settle = 1 }
-        } else if changed { scatter(fly: false) }
+        } else if changed {
+            scatter(fly: false)
+            if flip {                                                   // 화면이 돌면 흩어진 조각은 새 자리에 바로 두고 구르기만 보인다
+                for i in pieces.indices where !pieces[i].home && !pieces[i].held && pieces[i].delay <= 0 {
+                    pieces[i].x = pieces[i].fx * W; pieces[i].y = pieces[i].fy * H; pieces[i].vx = 0; pieces[i].vy = 0; pieces[i].a = pieces[i].restA
+                }
+            }
+        }
         let dt = clock.step(date); sparks.tick(dt)
         joy += dt; hintT += dt; trayWig += dt; idle += dt
         settle = clamp(settle + (doneT > 0.7 ? dt * 1.4 : -dt * 2.2), 0, 1)                     // 다 맞추면 쟁반이 가운데로 내려온다
@@ -123,6 +131,8 @@ final class PuzzlePlay: ToyModel {
         } else if idle > 6, fingers.isEmpty, let i = pieces.indices.filter({ !pieces[$0].home }).randomElement() {   // 가만히 있으면 귀띔
             idle = 2; hint = i; hintT = 0; pieces[i].wig = 0; S.glass(PENTA[6], 0.2)
         }
+        let t = tray
+        rolls.track(size, dt, [CGPoint(x: t.midX, y: t.midY)] + pieces.map { CGPoint(x: $0.x, y: $0.y) }, r: max(cw, ch) * 0.6)
     }
 
     // MARK: 그림
@@ -216,7 +226,7 @@ final class PuzzlePlay: ToyModel {
         let T = clock.T, t = tray, s = side, fr = s * 0.055
         Backdrops.plain(ctx, W, H, 0xf3e9dc)
         // 쟁반
-        var tg = ctx; tg.translateBy(x: t.midX, y: t.midY); tg.rotate(by: .radians(N2.wob(trayWig, 0.5, 26) * 0.025)); tg.translateBy(x: -t.midX, y: -t.midY)
+        var tg = rolls.on(ctx, 0); tg.translateBy(x: t.midX, y: t.midY); tg.rotate(by: .radians(N2.wob(trayWig, 0.5, 26) * 0.025)); tg.translateBy(x: -t.midX, y: -t.midY)
         N2.shadow(tg, t.midX, t.maxY + fr + 8, s * 0.56, 0.12)
         tg.volume(t.insetBy(dx: -fr, dy: -fr)) { l in
             N2.plank(l, t.insetBy(dx: -fr, dy: -fr), rad: fr * 1.3, 0xe8c58e, thick: 8)
@@ -239,10 +249,10 @@ final class PuzzlePlay: ToyModel {
             for c in 1..<cols { tg.fill(Path(roundedRect: CGRect(x: t.minX + Double(c) * cw - 1.5, y: t.minY + 4, width: 3, height: s - 8), cornerRadius: 1.5), with: .color(Color(hex: 0xb58a58, opacity: 0.55 * seam))) }
             for r in 1..<rows { tg.fill(Path(roundedRect: CGRect(x: t.minX + 4, y: t.minY + Double(r) * ch - 1.5, width: s - 8, height: 3), cornerRadius: 1.5), with: .color(Color(hex: 0xb58a58, opacity: 0.55 * seam))) }
         }
-        if hint >= 0, hint < pieces.count, hintT < 2.2, !pieces[hint].home { let h = homeOf(pieces[hint]); N2.glow(ctx, h.x, h.y, min(cw, ch) * 0.55, T, .white.opacity(1 - hintT / 2.2)) }
+        if hint >= 0, hint < pieces.count, hintT < 2.2, !pieces[hint].home { let h = homeOf(pieces[hint]); N2.glow(tg, h.x, h.y, min(cw, ch) * 0.55, T, .white.opacity(1 - hintT / 2.2)) }
         // 조각: 들어간 것 먼저, 그다음 흩어진 것(나중에 잡은 것이 위)
         if !done || doneT < 0.7 { for i in order where pieces[i].home { piece(tg, i, T, knob: seam) } }
-        for i in order where !pieces[i].home { piece(ctx, i, T, knob: 1) }
+        for i in order where !pieces[i].home { piece(pieces[i].held ? ctx : rolls.on(ctx, i + 1), i, T, knob: 1) }   // 손에 든 조각은 그대로
         sparks.draw(ctx)
     }
 

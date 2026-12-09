@@ -20,6 +20,7 @@ final class KaleidoPlay: ToyModel {
     private var fold = 6, taps = 0, pulse = QbSpring(1), chimeD = 0.0, chimeT = 0.0, nextCell = 0, lastHue = -1
     private let demo = ProcessInfo.processInfo.environment["JOMUL_DEMO"] != nil
     private var demoDone = false
+    private var rolls = Rolls()   // 화면이 돌면 무늬와 가운데 꽃이 함께 빙글 돌아 제자리를 찾는다
 
     private func piece(_ born: Double, _ cell: Int) -> Piece {
         var h = Int.random(in: 0..<Self.gems.count)
@@ -34,6 +35,7 @@ final class KaleidoPlay: ToyModel {
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt)
         pulse.step(1, dt, k: 120, c: 9)
+        rolls.track(size, dt, [CGPoint(x: W / 2, y: H / 2)], r: Qb.unit(W, H) * 0.15)
         if pieces.isEmpty { pieces = (0..<(Self.gx * Self.gy)).map { piece(-1, $0) } }
         if demo, !demoDone, clock.T > 0.5 { demoDone = true; taps = 2; handful(CGPoint(x: W / 2, y: H / 2)) }      // (확인용) 여덟 겹 거울
         if fingers.isEmpty {                               // 손을 떼면 미끄러지다가 느린 흐름으로 돌아간다
@@ -57,8 +59,9 @@ final class KaleidoPlay: ToyModel {
         wedge.addLine(to: CGPoint(x: far * cos(-0.004), y: far * sin(-0.004)))
         wedge.addLine(to: CGPoint(x: far * cos(wa + 0.004), y: far * sin(wa + 0.004)))
         wedge.closeSubpath()
+        let scope = rolls.on(ctx, 0)
         for j in 0..<(fold * 2) {
-            var g = ctx
+            var g = scope
             g.translateBy(x: c.x, y: c.y); g.scaleBy(x: zoom, y: zoom)
             if j % 2 == 0 { g.rotate(by: .radians(twist + Double(j) * wa)) }
             else { g.rotate(by: .radians(twist + Double(j + 1) * wa)); g.scaleBy(x: 1, y: -1) }   // 홀수 쪽은 거울상
@@ -66,9 +69,9 @@ final class KaleidoPlay: ToyModel {
             drawPieces(g, L: u * 1.1, xmax: far, ymax: far * sin(wa) + 4, T: T)
         }
         // 가운데: 어둑한 자리 위에 또렷한 보석 꽃 한 송이
-        ctx.fill(ellipsePath(c.x, c.y, u * 0.15, u * 0.15), with: .radialGradient(Gradient(stops: [.init(color: Color(hex: 0x161a4a, opacity: 0.92), location: 0), .init(color: Color(hex: 0x161a4a, opacity: 0.8), location: 0.55), .init(color: Color(hex: 0x161a4a, opacity: 0), location: 1)]),
+        scope.fill(ellipsePath(c.x, c.y, u * 0.15, u * 0.15), with: .radialGradient(Gradient(stops: [.init(color: Color(hex: 0x161a4a, opacity: 0.92), location: 0), .init(color: Color(hex: 0x161a4a, opacity: 0.8), location: 0.55), .init(color: Color(hex: 0x161a4a, opacity: 0), location: 1)]),
                                                                               center: c, startRadius: 0, endRadius: u * 0.15))
-        var m = ctx
+        var m = scope
         m.translateBy(x: c.x, y: c.y); m.rotate(by: .radians(twist)); m.scaleBy(x: zoom * zoom, y: zoom * zoom)
         let breath = 1 + sin(T * 1.4) * 0.04
         for ring in 0..<2 {
@@ -85,8 +88,8 @@ final class KaleidoPlay: ToyModel {
                 p.fill(half, with: .color(.white.opacity(0.22)))
             }
         }
-        Qb.glow(ctx, c.x, c.y, u * 0.07, .white, 0.75)
-        Qb.ball(ctx, c.x, c.y, u * 0.022, 0xfff1d0)
+        Qb.glow(scope, c.x, c.y, u * 0.07, .white, 0.75)
+        Qb.ball(scope, c.x, c.y, u * 0.022, 0xfff1d0)
         // 가장자리는 어둑하게
         ctx.fill(Path(all), with: .radialGradient(Gradient(colors: [.clear, Color(hex: 0x0d1030, opacity: 0.66)]), center: c, startRadius: min(W, H) * 0.42, endRadius: R))
         sparks.draw(ctx)

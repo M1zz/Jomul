@@ -24,6 +24,7 @@ final class LacingPlay: ToyModel {
     private var grow = QbSpring(1), needleLift = 0.0
     private let demo = Int(ProcessInfo.processInfo.environment["JOMUL_DEMO"] ?? "") ?? 0
     private var demoT = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 새로 짠 깔개(구슬 · 끈 · 바늘까지) 전체가 굴러서 제자리를 찾는다
 
     // 자리
     private var fR: Double { min(u * 0.14, H * 0.14) }                  // 끈이 처음 놓이는 자리의 단위
@@ -61,6 +62,7 @@ final class LacingPlay: ToyModel {
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt)
         if fresh { beads = []; newRound() }
+        rolls.track(size, dt, [CGPoint(x: zone.midX, y: zone.midY)], r: Double(zone.height) / 2)
         let dancing = doneT >= 0
         grow.step(dancing ? 1.22 : 1, dt, k: 90, c: 10)
         needleLift += ((finger == nil ? 0 : 1) - needleLift) * min(1, dt * 12)
@@ -120,6 +122,12 @@ final class LacingPlay: ToyModel {
         guard W > 0, !rope.isEmpty else { return }
         let T = clock.T, dancing = doneT >= 0, z = zone
         Backdrops.plain(ctx, W, H, 0xd5ebe6)
+        drawMat(rolls.on(ctx, 0), T, dancing, z)
+        sparks.draw(ctx)
+    }
+
+    /// 깔개와 그 위의 모든 것(화면이 돌면 통째로 구른다)
+    private func drawMat(_ ctx: GraphicsContext, _ T: Double, _ dancing: Bool, _ z: CGRect) {
         // 깔개(펠트)와 박음질
         let mat = z.insetBy(dx: -br * 0.9, dy: -br * 0.8), rad = br * 1.5
         ctx.fill(Path(roundedRect: mat.offsetBy(dx: 0, dy: br * 0.14), cornerRadius: rad), with: .color(Qb.c(0x3a2640, 0.13)))
@@ -143,7 +151,6 @@ final class LacingPlay: ToyModel {
         }
         for (i, b) in beads.enumerated() where b.on >= 0 { drawBead(ctx, b, i) }
         if !dancing { drawNeedle(ctx, T) }
-        sparks.draw(ctx)
     }
 
     /// 나무 바늘: 통통한 몸, 실 구멍, 둥근 끝. 가만히 있으면 "나를 잡아" 하고 은은히 빛난다.

@@ -19,6 +19,7 @@ final class FrogsPlay: ToyModel {
     static let skins: [(UInt32, UInt32)] = [(0x9ed24f, 0xf3f7c4), (0x6cc46a, 0xe2f3bf), (0xf2b23e, 0xfdeebc), (0xb49ce8, 0xece4fb), (0xef8fa8, 0xfde0e6), (0xc7d94a, 0xf8f8c8), (0xf28a4a, 0xfde2c4)]
 
     private var clock = Clock(), sparks = Sparks()
+    private var rolls = Rolls()   // 화면이 돌면 새로 놓인 연잎 밭(개구리째)과 나무통이 굴러서 제자리를 찾는다
     private var W = 0.0, H = 0.0
     private var frogs: [Frog] = [], pads: [Pad] = [], rings: [Ring] = []
     private var party = -1.0, round = 0, caught = 0, bucketWob = 9.0
@@ -85,6 +86,8 @@ final class FrogsPlay: ToyModel {
         if frogs.count != cap { fresh() }
         if changed { layout() }
         let dt = clock.step(date); sparks.tick(dt)
+        let pond = wide ? CGPoint(x: (W - bankW) / 2, y: (horizon + H) / 2) : CGPoint(x: W / 2, y: (horizon + H - bankH) / 2)   // 연잎 수가 가로·세로에서 달라 연못 전체를 하나로
+        rolls.track(size, dt, [pond, CGPoint(x: base.x, y: base.y - bh / 2)], r: pr)
         bucketWob += dt
         for i in pads.indices { pads[i].bob += dt }
         for i in rings.indices { rings[i].t += dt }
@@ -393,18 +396,20 @@ final class FrogsPlay: ToyModel {
             }
         }
         // 연잎과 그 위의 개구리(먼 것부터)
+        let pond = rolls.on(ctx, 0)
         for i in pads.indices.sorted(by: { pads[$0].y < pads[$1].y }) {
-            for f in frogs where f.pad == i && f.st == 1 && f.t < 0.21 { drawFrog(ctx, f, T) }
-            padArt(ctx, pads[i], T)
-            for f in frogs where f.pad == i && !(f.st == 1 && f.t < 0.21) { drawFrog(ctx, f, T) }
+            for f in frogs where f.pad == i && f.st == 1 && f.t < 0.21 { drawFrog(pond, f, T) }
+            padArt(pond, pads[i], T)
+            for f in frogs where f.pad == i && !(f.st == 1 && f.t < 0.21) { drawFrog(pond, f, T) }
         }
         // 물가(통이 놓이는 자리)
         ctx.fill(bankPath(), with: .color(Qb.c(0xa9d88e)))
         let b = base, rx = bw / 2, ry = bw * 0.1
         // 나무통: 뒤 안쪽, 개구리, 앞
         let bwob = N2.wob(bucketWob, 0.5, 20)
-        Qb.shadow(ctx, b.x, b.y - ry * 0.3, rx * 1.05, o: 0.2, flat: 0.2)
-        var bg = ctx; bg.translateBy(x: b.x, y: b.y); bg.rotate(by: .radians(bwob * 0.035)); bg.scaleBy(x: 1 + bwob * 0.03, y: 1 - bwob * 0.04); bg.translateBy(x: -b.x, y: -b.y)
+        let tub = rolls.on(ctx, 1)
+        Qb.shadow(tub, b.x, b.y - ry * 0.3, rx * 1.05, o: 0.2, flat: 0.2)
+        var bg = tub; bg.translateBy(x: b.x, y: b.y); bg.rotate(by: .radians(bwob * 0.035)); bg.scaleBy(x: 1 + bwob * 0.03, y: 1 - bwob * 0.04); bg.translateBy(x: -b.x, y: -b.y)
         bg.fill(ellipsePath(b.x, rimY, rx, ry), with: .color(Qb.c(0x8a6444)))
         bg.fill(ellipsePath(b.x, rimY + ry * 0.35, rx * 0.93, ry * 0.75), with: .color(Qb.c(0x6f4f38)))
         for f in frogs.filter({ $0.st == 5 || ($0.st == 6 && $0.t < $0.wait) }).sorted(by: { $0.slot < $1.slot }) { drawFrog(bg, f, T) }

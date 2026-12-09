@@ -19,6 +19,7 @@ final class BodyPlay: ToyModel {
     private var ask = -1, askIn = 6.0, askAge = 0.0, lastAsk = -1, hop = 9.0, giggle = 9.0, glad = 9.0, pet = 0.0, petSound = 0.0, cheek = 9.0
     private var look = CGPoint.zero, lookTo = CGPoint.zero, lookHold = 0.0, gaze = 4.0, quake = 9.0
     private var fingers: [Int: CGPoint] = [:]
+    private var rolls = Rolls()   // 화면이 돌면 곰이 굴러서 제자리를 찾는다
 
     private var big: Bool { Qc.big(W, H) }
     private var wide: Bool { W > H * 1.15 && !big }
@@ -47,6 +48,7 @@ final class BodyPlay: ToyModel {
             askIn -= dt
             if askIn <= 0 { var a = Int.random(in: 0..<7); if a == lastAsk { a = (a + 1) % 7 }; ask = a; lastAsk = a; askAge = 0; call() }   // 곰이 묻는다
         } else { askAge += dt; if askAge > 9 { askAge = 0; call() } }      // 기다리다 한 번 더 불러 준다(재촉은 아님)
+        rolls.track(size, dt, [CGPoint(x: feet.x, y: feet.y - k * 1.4)], r: k * 1.4)
     }
     private func call() {
         let n = Self.names[ask]
@@ -91,9 +93,10 @@ final class BodyPlay: ToyModel {
         let crouch = hop < 0.12 ? sin(hop / 0.12 * .pi) * 0.06 : 0                                           // 뛰기 전 움츠림
         let jump = hop >= 0.1 && hop < 1.3 ? abs(sin((hop - 0.1) * 7)) * k * 0.16 * (1 - (hop - 0.1) / 1.2) : 0
         let gig = Qc.wobble(giggle, dur: 0.5, freq: 40) * 0.035
-        Qc.contact(ctx, f.x, f.y + k * 0.03, k * (1.25 - jump / k), 0.26)
+        let me = rolls.on(ctx, 0)                                        // 곰과 그림자·빛은 함께 구른다
+        Qc.contact(me, f.x, f.y + k * 0.03, k * (1.25 - jump / k), 0.26)
         if ask >= 0 {                                                    // 물은 자리가 은은히 빛난다
-            for s in Self.spots where s.part == ask { Qc.glow(ctx, f.x + s.x * k, f.y + s.y * k - jump, k * s.r * (2.0 + sin(T * 4) * 0.25), Color(hex: 0xfff0a0), 0.95) }
+            for s in Self.spots where s.part == ask { Qc.glow(me, f.x + s.x * k, f.y + s.y * k - jump, k * s.r * (2.0 + sin(T * 4) * 0.25), Color(hex: 0xfff0a0), 0.95) }
         }
         var bear = QcBear()
         bear.look = look; bear.happy = happy
@@ -110,7 +113,7 @@ final class BodyPlay: ToyModel {
         bear.armL = max(side[5] < 0 ? wave : 0, cheerUp) + sin(T * 1.8) * 0.02
         bear.armR = max(side[5] > 0 ? wave : 0, cheerUp) - sin(T * 1.8) * 0.02
         bear.footL = side[6] < 0 ? kick(6) * 0.3 : 0; bear.footR = side[6] > 0 ? kick(6) * 0.3 : 0
-        var g = ctx
+        var g = me
         g.translateBy(x: f.x, y: f.y - jump); g.rotate(by: .radians(gig + sin(T * 1.3) * 0.006)); g.scaleBy(x: 1 + crouch, y: 1 - crouch)
         g.volume(CGRect(x: -k * 1.5, y: -k * 2.9, width: k * 3, height: k * 2.9)) { l in bear.draw(Pen(g: l, k: k)) }
         taps.draw(ctx, r: 30)

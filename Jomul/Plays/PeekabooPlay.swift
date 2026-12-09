@@ -21,6 +21,7 @@ final class PeekabooPlay: ToyModel {
     private var lead: Int?
     private let demo = Int(ProcessInfo.processInfo.environment["JOMUL_DEMO"] ?? "") ?? 0
     private var demoDone = false
+    private var rolls = Rolls()   // 화면이 돌면 침대가 친구를 태운 채 굴러서 제자리를 찾는다
 
     func tick(_ date: Date, _ size: CGSize) {
         W = size.width; H = size.height
@@ -46,6 +47,7 @@ final class PeekabooPlay: ToyModel {
             wait += dt
             if wait > 4.2, wait < 5.0 { if target == 0 { S.tick(5) }; target = 0.34 } else if wait >= 5.0 { target = 0; wait = 0 }
         } else { wait = 0 }
+        rolls.track(size, dt, [CGPoint(x: cx, y: cy + R * 0.5)], r: R * 2)
     }
 
     private func reveal() {
@@ -86,9 +88,10 @@ final class PeekabooPlay: ToyModel {
         guard W > 0 else { return }
         let T = clock.T
         Backdrops.plain(ctx, W, H, 0xdde6f3)
-        drawBedBack(ctx, T)
-        drawFriend(ctx, T)
-        drawBedFront(ctx, T)
+        let bed = rolls.on(ctx, 0)
+        drawBedBack(bed, T)
+        drawFriend(bed, T)
+        drawBedFront(bed, T)
         sparks.draw(ctx)
     }
 

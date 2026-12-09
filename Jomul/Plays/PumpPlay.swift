@@ -21,6 +21,7 @@ final class PumpPlay: ToyModel {
     private var tieT = -1.0, spawnT = 0.0, winT = -1.0, flyT = -1.0
     private var floats: [Floaty] = [], kinds: [Int] = [], colors: [UInt32] = [], count = 6
     private var idle = 0.0, hintT = 0.0, autoT = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 펌프(호스 · 받침 · 풍선까지 한 덩이)와 떠 있는 모양 풍선들이 굴러서 제자리를 찾는다
 
     // MARK: 자리 (세로: 아래에 펌프, 위에 풍선 / 가로: 왼쪽에 펌프, 오른쪽에 풍선)
     private var wide: Bool { W > H * 1.15 }
@@ -55,6 +56,7 @@ final class PumpPlay: ToyModel {
 
     // MARK: 흐름
     func tick(_ date: Date, _ size: CGSize) {
+        let flip = W > 0 && (W > H) != (size.width > size.height)
         W = size.width; H = size.height
         if !ready {
             ready = true; newRound()
@@ -66,7 +68,7 @@ final class PumpPlay: ToyModel {
         }
         let dt = clock.step(date), T = clock.T
         sparks.tick(dt)
-        guard dt > 0 else { return }
+        guard dt > 0 else { roll(size, dt); return }
         idle += dt
         if N2.demo > 0, N2.demo < 90 { autoT += dt; grab = -1; tgt = 0.5 - 0.5 * cos(autoT * 4.4); idle = 0 }   // (확인용) 혼자 펌프질한다
 
@@ -135,12 +137,18 @@ final class PumpPlay: ToyModel {
                 floats[i].y += floats[i].vy * dt; floats[i].x += sin(T * 2 + sd) * 14 * dt
             } else {
                 let tx = s.x + sin(T * 0.9 + sd) * rf * 0.1, ty = s.y + sin(T * 1.3 + sd * 2) * rf * 0.09
+                if flip { floats[i].x = tx; floats[i].y = ty }           // 화면이 돌면 새 자리에 바로 두고 구르기만 보인다
                 floats[i].x += (tx - floats[i].x) * min(1, dt * 1.7); floats[i].y += (ty - floats[i].y) * min(1, dt * 1.7)
             }
             floats[i].ox.step(dt, k: 70, d: 4); floats[i].oy.step(dt, k: 90, d: 5)
         }
         // 가만히 두면 손잡이가 혼자 살짝 들썩인다
         if grab == nil, idle > 3.5 { hintT += dt; if hintT > 2.4 { hintT = 0; hv = 2.6 } } else { hintT = 1.6 }
+        roll(size, dt)
+    }
+    private func roll(_ size: CGSize, _ dt: Double) {
+        let set = CGPoint(x: (px + nx) / 2, y: gy - st * 0.7)
+        rolls.track(size, dt, [set] + floats.map { CGPoint(x: $0.x, y: $0.y) }, r: st * 0.8)
     }
 
     /// 공기 한 덩이가 풍선에 닿았다
@@ -253,32 +261,33 @@ final class PumpPlay: ToyModel {
         guard W > 0, ready else { return }
         let T = clock.T
         Backdrops.plain(ctx, W, H, 0xfdebd2, floor: 0xf2cc9c, floorY: (gy - st * 0.2) / H)
-        for i in floats.indices { floaty(ctx, i, T) }
+        for i in floats.indices { floaty(rolls.on(ctx, i + 1), i, T) }
+        let pc = rolls.on(ctx, 0)                                         // 펌프 · 호스 · 받침 · 풍선은 한 덩이로 구른다
         // 호스: 공기 덩이가 불룩 지나간다
         var hose = Path(); hose.move(to: hosePoint(0))
         for j in 1...20 { hose.addLine(to: hosePoint(Double(j) / 20)) }
         let hoseC = Color(hex: 0x6d7c96)
-        ctx.stroke(hose, with: .color(hoseC), style: StrokeStyle(lineWidth: st * 0.085, lineCap: .round, lineJoin: .round))
+        pc.stroke(hose, with: .color(hoseC), style: StrokeStyle(lineWidth: st * 0.085, lineCap: .round, lineJoin: .round))
         for b in bulges {
             let p = hosePoint(N2.ease(b.t)), r = st * (0.062 + min(0.055, b.amt * 1.0)) * (0.7 + 0.3 * sin(b.t * .pi))
-            ctx.fill(ellipsePath(p.x, p.y, r * 1.35, r), with: .color(hoseC)); ctx.fill(ellipsePath(p.x - r * 0.3, p.y - r * 0.4, r * 0.5, r * 0.22), with: .color(.white.opacity(0.35)))
+            pc.fill(ellipsePath(p.x, p.y, r * 1.35, r), with: .color(hoseC)); pc.fill(ellipsePath(p.x - r * 0.3, p.y - r * 0.4, r * 0.5, r * 0.22), with: .color(.white.opacity(0.35)))
         }
         // 풍선 받침
-        N2.shadow(ctx, nx, gy + 1, st * 0.36)
-        let q = ctx.pen(nx, gy, k: st)
+        N2.shadow(pc, nx, gy + 1, st * 0.36)
+        let q = pc.pen(nx, gy, k: st)
         q.r(-0.27, -0.2, 0.54, 0.2, 0.06, .beech); q.r(-0.27, -0.2, 0.54, 0.04, 0.02, .white.opacity(0.3))
         q.r(-0.045, -0.42, 0.09, 0.24, 0.03, Color(hex: 0xc3ccd6)); q.r(-0.08, -0.455, 0.16, 0.06, 0.03, Color(hex: 0x9aa5b0))
-        if onNozzle { balloon(ctx, T) }
+        if onNozzle { balloon(pc, T) }
         // 펌프
-        N2.shadow(ctx, px, gy + 1, st * 0.6)
-        let p = ctx.pen(px, gy, k: st), hy = -1.47 - (1 - h), press = grab != nil ? 0.03 * clamp(tgt - h, 0, 1) : 0
+        N2.shadow(pc, px, gy + 1, st * 0.6)
+        let p = pc.pen(px, gy, k: st), hy = -1.47 - (1 - h), press = grab != nil ? 0.03 * clamp(tgt - h, 0, 1) : 0
         p.r(-0.5, -0.11, 1.0, 0.13, 0.05, Color(hex: 0xb9483a)); p.r(-0.5, -0.11, 1.0, 0.03, 0.015, .white.opacity(0.25))
         p.r(0.15, -0.21, 0.18, 0.11, 0.03, Color(hex: 0x9aa5b0))
         p.r(-0.035, hy, 0.07, -1.2 - hy, 0.02, Color(hex: 0xc3ccd6)); p.r(-0.035, hy, 0.025, -1.2 - hy, 0.01, .white.opacity(0.5))
         p.r(-0.19 - press, -1.25, 0.38 + press * 2, 1.17, 0.07, .sky); p.r(0.04, -1.25, 0.15 + press, 1.17, 0.07, Color(hex: 0x3f8fc8))
         p.r(-0.13 - press, -1.14, 0.05, 0.92, 0.025, .white.opacity(0.4))
         p.r(-0.23, -1.31, 0.46, 0.12, 0.05, Color(hex: 0x2f6fa8)); p.r(-0.23, -0.24, 0.46, 0.13, 0.05, Color(hex: 0x2f6fa8))
-        if grab == nil, idle > 2.5 { N2.glow(ctx, px, handleY, st * 0.62, T) }
+        if grab == nil, idle > 2.5 { N2.glow(pc, px, handleY, st * 0.62, T) }
         p.r(-0.36, hy - 0.08, 0.72, 0.16, 0.08, .mustard); p.r(-0.36, hy - 0.08, 0.72, 0.045, 0.02, .white.opacity(0.35))
         for s in [-1.0, 1.0] { p.r(s * 0.37 - 0.13, hy - 0.105, 0.26, 0.21, 0.1, .coral); p.r(s * 0.37 - 0.1, hy - 0.08, 0.2, 0.045, 0.02, .white.opacity(0.3)) }
         sparks.draw(ctx)

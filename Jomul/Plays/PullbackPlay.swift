@@ -33,6 +33,7 @@ final class PullbackPlay: ToyModel {
     // 손
     private var grab: Int?, start = CGPoint.zero, finger = CGPoint.zero, anchor = CGPoint.zero, notch = 0, note = 0
     private var clear = false, gaze: CGPoint?, idle = 0.0, sndT = 9.0, whirT = 9.0, autoT = 0.0, aim = CGVector.zero, autoWind = 1.0
+    private var rolls = Rolls()   // 화면이 돌면 새로 짠 놀이판(차 · 탑 · 핀 · 점프대 · 종)이 통째로 굴러서 제자리를 찾는다
 
     private var wide: Bool { W > H * 1.15 }
     private var k: Double { clamp(N2.unit(W, H) * 0.07, 25, 34) }           // 차 반폭(모든 크기의 단위)
@@ -107,6 +108,7 @@ final class PullbackPlay: ToyModel {
             W = size.width; H = size.height; build()
         }
         let dt = clock.step(date); sparks.tick(dt)
+        rolls.track(size, dt, [CGPoint(x: W / 2, y: H / 2)], r: min(W, H) / 2)
         guard dt > 0 else { return }
         idle += dt; sndT += dt; whirT += dt; bellT += dt; stageT += dt
         if N2.demo > 0, N2.demo < 90 { auto(dt) }
@@ -496,10 +498,11 @@ final class PullbackPlay: ToyModel {
         ctx.fill(ellipsePath(b.x + wb, b.y - r * 1.4 + press, r * 0.24, r * 0.15), with: .color(Color(hex: 0xe8604a)))
     }
 
-    func draw(_ ctx: GraphicsContext) {
+    func draw(_ base: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, m = model
-        Backdrops.plain(ctx, W, H, [0xdcebf2, 0xe8e6f4, 0xe1efe0, 0xf6ead6][course % 4])
+        Backdrops.plain(base, W, H, [0xdcebf2, 0xe8e6f4, 0xe1efe0, 0xf6ead6][course % 4])
+        let ctx = rolls.on(base, 0)                                         // 놀이판 위의 것은 모두 한 붓으로
         let pop = stage == 2 ? 1 - N2.ease(stageT / 0.35) : stage == 3 ? N2.back(stageT / 0.6) : 1
         func popped(_ x: Double, _ y: Double) -> GraphicsContext { var g = ctx; if pop != 1 { g.translateBy(x: x, y: y); g.scaleBy(x: max(0.01, pop), y: max(0.01, pop)); g.translateBy(x: -x, y: -y) }; return g }
         let fx = cos(drawTh), fy = sin(drawTh)
@@ -525,7 +528,7 @@ final class PullbackPlay: ToyModel {
         for b in bodies { items.append((b.y + b.z * 1.2, { [self] in drawBody(popped(b.x, b.y - b.z), b, T) })) }
         items.append((cy + (air || onRamp || stage == 1 ? 10000 : 0), { [self] in drawCar(popped(cx, cy), T) }))
         for it in items.sorted(by: { $0.key < $1.key }) { it.f() }
-        sparks.draw(ctx)
+        sparks.draw(base)
     }
 
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {

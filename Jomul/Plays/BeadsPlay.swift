@@ -31,6 +31,7 @@ final class BeadsPlay: ToyModel {
     private var doneT = -1.0, sliding = false
     private let paints: [QaPaint] = QaPaint.five
     private let tints: [QaPaint] = [.sky, .coral, .sage]
+    private var rolls = Rolls()   // 화면이 돌면 나무 틀이 철사·구슬째 굴러서 제자리를 찾는다(가로·세로 틀 모양이 달라 통째로 하나)
 
     /// 철사 모양(0…1 칸 안): 0 물결, 1 고리, 2 무지개
     private func curve(_ i: Int, _ s: Double) -> (Double, Double) {
@@ -116,6 +117,7 @@ final class BeadsPlay: ToyModel {
                 holds[-1] = (0, 1); gaze = wires[0].at(wires[0].beads[1].pos); gazeT = -99
             } else if first, Qa.demo == 2 { for i in 0..<3 { settle(i, moved: 0, to: wires[i].L, quiet: true) }; doneT = 0; Cheer.win(&sparks, W / 2, H / 2) }
         }
+        rolls.track(size, dt, [CGPoint(x: frame.midX, y: frame.midY)], r: Double(frame.width) / 2)
         gazeT += dt
         if Qa.demo == 2 { doneT = min(doneT, 1.2) }
         for i in 0..<3 { wires[i].pluck += dt; for k in wires[i].beads.indices { wires[i].beads[k].pulse += dt } }
@@ -151,10 +153,11 @@ final class BeadsPlay: ToyModel {
         let T = clock.T, fx = Double(frame.minX), fw = Double(frame.width), bottom = Double(frame.maxY), top = Double(frame.minY)
         let tableY = bottom - baseH * (pad ? 1.6 : 0.9)
         Backdrops.plain(ctx, W, H, 0xebe3f1, floor: 0xe0bc8a, floorY: tableY / H)
+        let toy = rolls.on(ctx, 0)
         // 나무 틀: 받침, 기둥, 기둥 머리 공
-        Qa.contact(ctx, fx + fw / 2, bottom + 2, fw * 0.56, 0.24, flat: 0.05)
-        Qa.wood(ctx, Qa.rr(fx - postW * 0.5, bottom - baseH, fw + postW, baseH, baseH * 0.36), Qa.oak, seed: 4)
-        ctx.fill(Qa.rr(fx - postW * 0.2, bottom - baseH * 0.82, fw + postW * 0.4, baseH * 0.13, baseH * 0.07), with: .color(.white.opacity(0.35)))
+        Qa.contact(toy, fx + fw / 2, bottom + 2, fw * 0.56, 0.24, flat: 0.05)
+        Qa.wood(toy, Qa.rr(fx - postW * 0.5, bottom - baseH, fw + postW, baseH, baseH * 0.36), Qa.oak, seed: 4)
+        toy.fill(Qa.rr(fx - postW * 0.2, bottom - baseH * 0.82, fw + postW * 0.4, baseH * 0.13, baseH * 0.07), with: .color(.white.opacity(0.35)))
         // 철사(기둥 뒤로 들어간다)
         for (i, w) in wires.enumerated() {
             var path = Path()
@@ -164,29 +167,30 @@ final class BeadsPlay: ToyModel {
                 if j == 0 { path.move(to: q2) } else { path.addLine(to: q2) }
             }
             let lw = pad ? 10.0 : 9.0
-            ctx.stroke(path.offsetBy(dx: 0, dy: 4), with: .color(Qa.col(0x4a3050, 0.1)), style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round))
-            ctx.stroke(path, with: .color(tints[i].lo), style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round))
-            ctx.stroke(path.offsetBy(dx: 0, dy: -1.2), with: .color(tints[i].c), style: StrokeStyle(lineWidth: lw - 2.4, lineCap: .round, lineJoin: .round))
-            ctx.stroke(path.offsetBy(dx: 0, dy: -2.6), with: .color(.white.opacity(0.45)), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
+            toy.stroke(path.offsetBy(dx: 0, dy: 4), with: .color(Qa.col(0x4a3050, 0.1)), style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round))
+            toy.stroke(path, with: .color(tints[i].lo), style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round))
+            toy.stroke(path.offsetBy(dx: 0, dy: -1.2), with: .color(tints[i].c), style: StrokeStyle(lineWidth: lw - 2.4, lineCap: .round, lineJoin: .round))
+            toy.stroke(path.offsetBy(dx: 0, dy: -2.6), with: .color(.white.opacity(0.45)), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
         }
         for (j, x) in postX.enumerated() {
-            Qa.wood(ctx, Qa.rr(x - postW / 2, top + postW * 0.3, postW, bottom - baseH * 0.6 - top - postW * 0.3, postW * 0.3), Qa.beech, vertical: true, seed: j + 1)
-            Qa.ball(ctx, x, top + postW * 0.2, postW * 0.62, [QaPaint.coral, .mustard, .sage, .plum][j % 4])
+            Qa.wood(toy, Qa.rr(x - postW / 2, top + postW * 0.3, postW, bottom - baseH * 0.6 - top - postW * 0.3, postW * 0.3), Qa.beech, vertical: true, seed: j + 1)
+            Qa.ball(toy, x, top + postW * 0.2, postW * 0.62, [QaPaint.coral, .mustard, .sage, .plum][j % 4])
         }
         for (i, w) in wires.enumerated() {
             guard let z = w.pts.last else { continue }
             // 가야 할 끝: 기둥에 붙은 별이 은은히 빛난다
             let sx = z.x + postW / 2 + 2, got = w.beads.last?.atEnd ?? false
-            Qa.glow(ctx, sx, z.y, postW * 1.15, T + Double(i), Color(hex: 0xfff2b0), got ? 0.95 : 0.6)
-            ctx.pen(sx, z.y, k: postW * 0.5).star(0, 0.08, 1, QaPaint.mustard.deep, sin(T * 1.5 + Double(i)) * 0.25)
-            ctx.pen(sx, z.y, k: postW * 0.5).star(0, 0, 1, .mustard, sin(T * 1.5 + Double(i)) * 0.25)
+            Qa.glow(toy, sx, z.y, postW * 1.15, T + Double(i), Color(hex: 0xfff2b0), got ? 0.95 : 0.6)
+            toy.pen(sx, z.y, k: postW * 0.5).star(0, 0.08, 1, QaPaint.mustard.deep, sin(T * 1.5 + Double(i)) * 0.25)
+            toy.pen(sx, z.y, k: postW * 0.5).star(0, 0, 1, .mustard, sin(T * 1.5 + Double(i)) * 0.25)
         }
         for (i, w) in wires.enumerated() {
             for (k, b) in w.beads.enumerated() {
                 let p = w.at(b.pos), held = holds.values.contains { $0.w == i && $0.b == k }
+                let g = held ? ctx : toy                             // 손에 든 구슬은 손가락 아래에 둔다
                 let s = (1 + Qa.jelly(b.pulse, 0.45, 22) * 0.16 + sin(T * 2 + Double(k + i * 3)) * 0.015) * r * (held ? 1.1 : 1)
-                Qa.lifted(ctx, held ? 0.7 : 0.12) { l in Qa.ball(l, p.x, p.y, s, b.paint) }
-                Qa.face(ctx, p.x, p.y + s * 0.04, k: s * 0.74, t: T, seed: Double(k * 3 + i * 5), look: gazeT < 2.5 ? Qa.look(p.x, p.y, gaze) : .zero,
+                Qa.lifted(g, held ? 0.7 : 0.12) { l in Qa.ball(l, p.x, p.y, s, b.paint) }
+                Qa.face(g, p.x, p.y + s * 0.04, k: s * 0.74, t: T, seed: Double(k * 3 + i * 5), look: gazeT < 2.5 ? Qa.look(p.x, p.y, gaze) : .zero,
                         mood: doneT >= 0 ? 3 : held ? 2 : b.pulse < 0.35 ? 1 : b.atEnd ? 3 : 0)
             }
         }

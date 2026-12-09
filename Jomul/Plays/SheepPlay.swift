@@ -18,6 +18,7 @@ final class SheepPlay: ToyModel {
     private var dog = CGPoint.zero, dogFlip = false, bark = 9.0
     private var pen = CGRect.zero, gate = CGPoint.zero, inward = (0.0, 0.0), gw = 0.0
     private var round = 0, doneT = -1.0, gateA = 1.0, count = 0, puff = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 새로 짠 풀밭(우리 · 양 떼)이 통째로 굴러서 제자리를 찾는다
 
     /// 우리 자리: 세로 화면은 위/아래, 가로 화면은 오른쪽/왼쪽을 판마다 번갈아
     private func layout() {
@@ -114,6 +115,7 @@ final class SheepPlay: ToyModel {
             }
             flock[i] = s
         }
+        rolls.track(size, dt, [CGPoint(x: W / 2, y: H / 2)], r: min(W, H) / 2)
     }
 
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {
@@ -132,10 +134,11 @@ final class SheepPlay: ToyModel {
         }
     }
 
-    func draw(_ ctx: GraphicsContext) {
+    func draw(_ base: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, s = u
-        Backdrops.plain(ctx, W, H, 0xb5e4b2)
+        Backdrops.plain(base, W, H, 0xb5e4b2)
+        let ctx = rolls.on(base, 0)                                         // 우리와 양은 한 붓으로, 손가락 아래 개는 그대로
         // 우리: 짚 바닥, 울타리, 문, 등
         let straw = Path(roundedRect: pen.insetBy(dx: -k * 0.2, dy: -k * 0.2), cornerRadius: k * 0.6)
         ctx.fill(straw.offsetBy(dx: 0, dy: 3), with: .color(.black.opacity(0.06)))
@@ -212,8 +215,8 @@ final class SheepPlay: ToyModel {
             ctx.thing(.sheep, sh.x, sh.y - hop, k: k, t: T, a: sh.joy < 0.5 ? sh.joy / 0.5 : 0, flip: sh.flip, sx: 2 - breathe, sy: breathe)
             if asleep, sh.slot >= 0 { let f = (T * 0.5 + sh.ph).truncatingRemainder(dividingBy: 1); Qg.twinkle(ctx, sh.x + k * (0.6 + f * 0.4), sh.y - k * (1.5 + f), 3 + k * 0.12 * (1 - f), .white.opacity(1 - f)) }
         }
-        drawDog(ctx)
-        sparks.draw(ctx)
+        drawDog(base)
+        sparks.draw(base)
     }
 
     /// 양치기 개(손가락 바로 위에서 뛴다): 흰 몸에 검은 얼룩, 짖을 때 폴짝

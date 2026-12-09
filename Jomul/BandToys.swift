@@ -11,6 +11,7 @@ final class GuitarModel: ObservableObject, ToyModel {
     private var now = 0.0, demoT = 0.0, demoN = 0
     private var lastDate: Date?
     private var sparks = Sparks()
+    private var rolls = Rolls()   // 화면이 돌면 기타가 제자리에서 한 바퀴 빙글 돈다(세로에서는 그림째 돌려 그리니 눕지 않는다)
 
     // 세로로 들면 그림 전체를 90도 돌려서 줄이 길게 놓이게 한다(빛과 그림자는 돌리지 않으려고, 길을 화면 좌표로 옮겨서 그린다)
     private var w: Double { tall ? H : W }
@@ -34,6 +35,7 @@ final class GuitarModel: ObservableObject, ToyModel {
         now = CACurrentMediaTime()
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
+        rolls.track(size, dt, [CGPoint(x: W / 2, y: H / 2)], r: min(W, H) / 2, lean: false)
         sparks.tick(dt)
         if Ot.demo > 0 {                                         // (확인용) 줄을 차례로 튕긴다
             demoT += dt
@@ -53,9 +55,10 @@ final class GuitarModel: ObservableObject, ToyModel {
     private func ell(_ x: Double, _ y: Double, _ rx: Double, _ ry: Double, _ rot: Double = 0) -> Path { ellipsePath(x, y, rx, ry, rot).applying(xf) }
     private func box(_ x: Double, _ y: Double, _ bw: Double, _ bh: Double, _ r: Double) -> Path { Path(roundedRect: CGRect(x: x, y: y, width: bw, height: bh), cornerRadius: r).applying(xf) }
 
-    func draw(_ ctx: GraphicsContext) {
+    func draw(_ base: GraphicsContext) {
         guard W > 0 else { return }
-        Backdrops.plain(ctx, W, H, 0xe9d2a8)
+        Backdrops.plain(base, W, H, 0xe9d2a8)
+        let ctx = rolls.on(base, 0)   // 기타 통째로 한 붓
         let neckH = gap * 6.0
         // 몸통 길(위·아래 울림통과 허리)
         var body = Path()
@@ -126,7 +129,7 @@ final class GuitarModel: ObservableObject, ToyModel {
             ctx.stroke(line(wob), with: .color(c), style: StrokeStyle(lineWidth: thick, lineCap: .round))
             ctx.stroke(line(wob).offsetBy(dx: tall ? -1 : 0, dy: tall ? 0 : -1), with: .color(.white.opacity(0.45)), style: StrokeStyle(lineWidth: thick * 0.3, lineCap: .round))
         }
-        sparks.draw(ctx)
+        sparks.draw(base)
     }
 
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {

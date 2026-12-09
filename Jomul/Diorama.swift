@@ -231,6 +231,7 @@ final class DioramaModel: ObservableObject, ToyModel {
     private var taps: [Int: CGPoint] = [:]
     private var night = false, shade = 0.0      // 해를 눌러 밤으로 바꾼 정도
     private var soil = Soil.grass
+    private var rolls = Rolls()   // 화면이 돌면 놓인 것들과 해가 굴러서 제자리를 찾는다
 
     func load(_ i: Int) {
         index = clamp(i, 0, Stages.all.count - 1)
@@ -304,6 +305,8 @@ final class DioramaModel: ObservableObject, ToyModel {
             }
             props[i] = p
         }
+        let spots = props.map { base($0) }
+        rolls.track(size, dt, spots + [orb], r: u * 0.06)
         for i in bits.indices {
             bits[i].t += dt
             let kd = bits[i].kind
@@ -340,20 +343,20 @@ final class DioramaModel: ObservableObject, ToyModel {
             }
         }
         if sunny {   // 해(누르면 밤이 되고 달이 뜬다)
-            let o = orb, r = u * 0.062
+            let o = orb, r = u * 0.062, sun = rolls.on(ctx, props.count)
             if shade < 0.98 {
                 var rays = Path()
                 for j in 0..<10 { let a = Double(j) / 10 * TAU + T * 0.15; rays.move(to: CGPoint(x: o.x + cos(a) * r * 1.3, y: o.y + sin(a) * r * 1.3)); rays.addLine(to: CGPoint(x: o.x + cos(a) * r * 1.62, y: o.y + sin(a) * r * 1.62)) }
-                ctx.stroke(rays, with: .color(Color.mustard.opacity(1 - shade)), style: StrokeStyle(lineWidth: r * 0.2, lineCap: .round))
-                ctx.fill(ellipsePath(o.x, o.y, r, r), with: .color(Color.mustard.opacity(1 - shade)))
+                sun.stroke(rays, with: .color(Color.mustard.opacity(1 - shade)), style: StrokeStyle(lineWidth: r * 0.2, lineCap: .round))
+                sun.fill(ellipsePath(o.x, o.y, r, r), with: .color(Color.mustard.opacity(1 - shade)))
             }
             if shade > 0.02 {
-                ctx.fill(ellipsePath(o.x, o.y, r * 1.5, r * 1.5), with: .color(Color(hex: 0xf4ecc8, opacity: 0.16 * shade)))
-                ctx.fill(ellipsePath(o.x, o.y, r, r), with: .color(Color(hex: 0xf4ecc8, opacity: shade)))
-                ctx.fill(ellipsePath(o.x - r * 0.3, o.y - r * 0.2, r * 0.2, r * 0.2), with: .color(Color(hex: 0xd9cfa8, opacity: shade)))
-                ctx.fill(ellipsePath(o.x + r * 0.3, o.y + r * 0.35, r * 0.13, r * 0.13), with: .color(Color(hex: 0xd9cfa8, opacity: shade)))
+                sun.fill(ellipsePath(o.x, o.y, r * 1.5, r * 1.5), with: .color(Color(hex: 0xf4ecc8, opacity: 0.16 * shade)))
+                sun.fill(ellipsePath(o.x, o.y, r, r), with: .color(Color(hex: 0xf4ecc8, opacity: shade)))
+                sun.fill(ellipsePath(o.x - r * 0.3, o.y - r * 0.2, r * 0.2, r * 0.2), with: .color(Color(hex: 0xd9cfa8, opacity: shade)))
+                sun.fill(ellipsePath(o.x + r * 0.3, o.y + r * 0.35, r * 0.13, r * 0.13), with: .color(Color(hex: 0xd9cfa8, opacity: shade)))
             }
-            var fc = ctx; fc.translateBy(x: o.x, y: o.y)
+            var fc = sun; fc.translateBy(x: o.x, y: o.y)
             let face = Pen(g: fc, k: r)
             if shade < 0.5 { face.eyes(0, -0.1, 0.34, 0.09); face.smile(0, 0.18, 0.2) }
             else { for sg in [-1.0, 1.0] { face.l([(sg * 0.34 - 0.12, -0.08), (sg * 0.34, -0.02), (sg * 0.34 + 0.12, -0.08)], .ink.opacity(0.7), 0.06) }; face.smile(0, 0.2, 0.14) }
@@ -439,7 +442,7 @@ final class DioramaModel: ObservableObject, ToyModel {
             return base(props[a]).y < base(props[b]).y
         }
         for i in order {
-            let p = props[i], c = base(p), kk = k(p), held = grabs.values.contains { $0.i == i }
+            let p = props[i], c = base(p), kk = k(p), held = grabs.values.contains { $0.i == i }, ctx = held ? ctx : rolls.on(ctx, i)   // 손에 든 것은 손가락 아래에
             if !p.kind.floats {
                 let sh = max(0.3, 1 - p.lift / (kk * 4))
                 ctx.fill(ellipsePath(c.x, Double(c.y) + p.lift + kk * 0.04, kk * 0.8 * sh, kk * 0.16 * sh), with: .color(.black.opacity(0.14)))

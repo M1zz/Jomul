@@ -9,6 +9,7 @@ final class DollsPlay: ToyModel {
     private static let scale = [1.0, 0.85, 0.7, 0.56, 0.44]
 
     private var clock = Clock(), sparks = Sparks()
+    private var rolls = Rolls()   // 화면이 돌면 새로 선 인형 식구가 한 덩이로 굴러서 제자리를 찾는다
     private var W = 0.0, H = 0.0
     private var u: Double { Qb.unit(W, H) }
     private var big: Bool { Qb.big(W, H) }
@@ -52,6 +53,7 @@ final class DollsPlay: ToyModel {
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt); gaze.tick(dt)
         if fresh { newRound(); zoom = QbSpring(zoomTo) }
+        rolls.track(size, dt, [CGPoint(x: W / 2, y: floorY - base * 0.5)], r: base * 0.5)
         if demo > 0, !demoDone, clock.T > 0.3 {               // (확인용) 1: 다 나와 흩어짐, 2: 줄 맞춰 노래, 3: 둘째가 나오는 중
             demoDone = true
             if demo == 3 { openT = 0.2 }
@@ -101,9 +103,13 @@ final class DollsPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        var g = ctx
-        g.translateBy(x: W / 2, y: floorY); g.scaleBy(x: zoom.x, y: zoom.x); g.translateBy(x: -W / 2, y: -floorY)
-        Backdrops.plain(g, W, H, 0xf8e9c2, floor: 0xe2bf8f, floorY: (floorY - u * 0.1) / H)   // 벽 한 색, 인형이 서는 바닥 한 색
+        func near(_ c: GraphicsContext) -> GraphicsContext {
+            var z = c
+            z.translateBy(x: W / 2, y: floorY); z.scaleBy(x: zoom.x, y: zoom.x); z.translateBy(x: -W / 2, y: -floorY)
+            return z
+        }
+        let room = near(ctx), g = near(rolls.on(ctx, 0))                 // 벽은 그대로, 인형들만 구른다
+        Backdrops.plain(room, W, H, 0xf8e9c2, floor: 0xe2bf8f, floorY: (floorY - u * 0.1) / H)   // 벽 한 색, 인형이 서는 바닥 한 색
         if phase == 0 {
             for i in 0..<current { drawDoll(g, i) }
             if openT >= 0, current < 4 { drawDoll(g, current + 1, peek: clamp((openT - 0.1) / 0.3, 0, 1)) }
@@ -112,7 +118,7 @@ final class DollsPlay: ToyModel {
             for i in (0..<5).reversed() where !held.values.contains(i) { drawDoll(g, i) }
             for i in held.values.sorted() { drawDoll(g, i) }
         }
-        sparks.draw(g)
+        sparks.draw(room)
     }
 
     private func silhouette(_ h: Double) -> Path {

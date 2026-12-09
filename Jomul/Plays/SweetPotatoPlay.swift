@@ -13,6 +13,7 @@ final class SweetPotatoPlay: ToyModel {
     private var spuds: [Spud] = [], round = 0, winT = -1.0
     private var heat = 0.2, puffT = 0.0, crackle = 0.0, whoosh = 0.0, drumT = 9.0, idle = 0.0
     private var fan: (finger: Int?, x: QbSpring, y: QbSpring, a: QbSpring, flap: Double, last: CGPoint) = (nil, QbSpring(), QbSpring(), QbSpring(0.45), 0, .zero)
+    private var rolls = Rolls()   // 화면이 돌면 군고구마 통 · 상자 · 상(친구들째) · 놓인 부채가 굴러서 제자리를 찾는다
 
     private var u: Double { Qe.unit(W, H) }
     private var wide: Bool { Qg.wide(W, H) }
@@ -56,6 +57,7 @@ final class SweetPotatoPlay: ToyModel {
     private func send(_ i: Int, _ st: Int) { let p = at(i); spuds[i].fx = Double(p.x); spuds[i].fy = Double(p.y); spuds[i].x = Double(p.x); spuds[i].y = Double(p.y); spuds[i].st = st; spuds[i].t = 0; spuds[i].finger = -1 }
 
     func tick(_ date: Date, _ size: CGSize) {
+        let flip = W > 0 && (W > H) != (Double(size.width) > Double(size.height))
         W = Double(size.width); H = Double(size.height)
         if !started {
             started = true; fill(); for i in 0..<3 { spuds[i].st = 0 }
@@ -78,6 +80,7 @@ final class SweetPotatoPlay: ToyModel {
         if puffT <= 0 { puffT = 0.55 - heat * 0.3; sparks.add(6, dx + dwm * 0.3, dyb - dhm * 1.28, vx: 14, vy: -40 - heat * 30, life: 1.6, size: 1 + heat * 0.6) }
         // 부채
         let to = fan.finger != nil ? CGPoint(x: Double(fan.last.x), y: Double(fan.last.y) - fanR * 1.2) : fanRest
+        if flip, fan.finger == nil { fan.x.x = Double(to.x); fan.y.x = Double(to.y); fan.x.v = 0; fan.y.v = 0 }   // 화면이 돌면 놓인 부채는 새 자리에 바로 두고 구르기만 보인다
         fan.x.step(Double(to.x), dt, k: 300, c: 26); fan.y.step(Double(to.y), dt, k: 300, c: 26)
         fan.a.step(fan.finger != nil ? clamp(fan.x.v / 1400, -0.6, 0.6) - 0.5 : 0.45, dt, k: 120, c: 10)
         for i in spuds.indices {
@@ -120,6 +123,8 @@ final class SweetPotatoPlay: ToyModel {
         let hot = spuds.firstIndex { $0.st == 7 || $0.st == 6 || $0.st == 4 || $0.st == 1 }
         for j in 0..<2 { let a = palAt(j), p = hot.map { at($0) } ?? CGPoint(x: fan.x.x, y: fan.y.x); pals[j].watch(Double(p.x), Double(p.y), from: a.x, a.y, k: k) }
         _ = T
+        let cr = crate, tb = table
+        rolls.track(size, dt, [CGPoint(x: dx, y: dyb - dhm / 2), CGPoint(x: cr.midX, y: cr.midY), CGPoint(x: tb.midX, y: Double(tb.minY) - k), CGPoint(x: fan.x.x, y: fan.y.x)], r: pr * 2)
     }
 
     // MARK: 그리기
@@ -163,8 +168,9 @@ final class SweetPotatoPlay: ToyModel {
 
     private func drawDrum(_ ctx: GraphicsContext) {
         let T = clock.T, w = dwm, h = dhm, top = dyb - h, sq = Qe.squash(drumT, amp: 0.03), steel: UInt32 = 0x61768c, r = rack
-        Qe.shadow(ctx, dx, dyb + 4, w * 0.62, o: 0.14)
-        var g = ctx; g.translateBy(x: dx, y: dyb); g.scaleBy(x: 1 + sq, y: 1 - sq); g.translateBy(x: -dx, y: -dyb)
+        let drum = rolls.on(ctx, 0)
+        Qe.shadow(drum, dx, dyb + 4, w * 0.62, o: 0.14)
+        var g = drum; g.translateBy(x: dx, y: dyb); g.scaleBy(x: 1 + sq, y: 1 - sq); g.translateBy(x: -dx, y: -dyb)
         // 연통
         let px = dx + w * 0.3
         g.volume(CGRect(x: px - 20, y: top - h * 0.3, width: 40, height: h * 0.3)) { l in
@@ -207,51 +213,52 @@ final class SweetPotatoPlay: ToyModel {
             fl.p([(-0.44, 0), (-0.4, -0.5), (a * 2, -1.2 + a), (0.4, -0.5), (0.44, 0)], Color(hex: 0xf28a3a)); fl.p([(-0.26, 0), (-0.2, -0.3), (a, -0.75), (0.2, -0.3), (0.26, 0)], Color(hex: 0xfbd04a))
         }
         Qb.glow(g, Double(f.x), Double(f.y), fw * (1.6 + heat), Color(hex: 0xffb060), 0.12 + heat * 0.3)
-        if idle > 6, spuds.contains(where: { $0.st == 3 && $0.roast < 1 }), fan.finger == nil { Qe.glow(ctx, fan.x.x, fan.y.x, fanR * 1.7, .white, t: T, o: 0.6) }
+        if idle > 6, spuds.contains(where: { $0.st == 3 && $0.roast < 1 }), fan.finger == nil { Qe.glow(rolls.on(ctx, 3), fan.x.x, fan.y.x, fanR * 1.7, .white, t: T, o: 0.6) }
     }
 
     private func drawFront(_ ctx: GraphicsContext) {
         let T = clock.T, cr = crate, tb = table
+        let box = rolls.on(ctx, 1), desk = rolls.on(ctx, 2)                // 상자는 상자대로, 상은 친구들과 함께 구른다
         // 상자: 뒤판, 고구마, 앞판
-        Qe.shadow(ctx, Double(cr.midX), Double(cr.maxY) + 3, Double(cr.width) * 0.58, o: 0.1)
-        ctx.fill(Path(roundedRect: cr.insetBy(dx: 5, dy: 0).offsetBy(dx: 0, dy: -8), cornerRadius: 6), with: .color(Color(hex: 0x9a744a)))
+        Qe.shadow(box, Double(cr.midX), Double(cr.maxY) + 3, Double(cr.width) * 0.58, o: 0.1)
+        box.fill(Path(roundedRect: cr.insetBy(dx: 5, dy: 0).offsetBy(dx: 0, dy: -8), cornerRadius: 6), with: .color(Color(hex: 0x9a744a)))
         for i in spuds.indices where spuds[i].st == 0 || spuds[i].st == 10 {
             let p = spot(i, 0), s = spuds[i], up = s.st == 10 ? Qg.pop(max(0, s.t - Double(i) * 0.3), 1) : 1
-            if idle > 8, s.st == 0, i == spuds.firstIndex(where: { $0.st == 0 }) { Qe.glow(ctx, Double(p.x), Double(p.y) - pr * 0.4, pr * 1.5, .white, t: T, o: 0.6) }
-            spud(ctx, Double(p.x), Double(p.y) + (1 - up) * pr * 2 - abs(Qg.wob(s.wob, 6)), pr, s, rot: -1.25 + Double(i) * 0.5 + Qg.wob(s.wob, 0.15))
+            if idle > 8, s.st == 0, i == spuds.firstIndex(where: { $0.st == 0 }) { Qe.glow(box, Double(p.x), Double(p.y) - pr * 0.4, pr * 1.5, .white, t: T, o: 0.6) }
+            spud(box, Double(p.x), Double(p.y) + (1 - up) * pr * 2 - abs(Qg.wob(s.wob, 6)), pr, s, rot: -1.25 + Double(i) * 0.5 + Qg.wob(s.wob, 0.15))
         }
-        ctx.volume(cr) { l in
+        box.volume(cr) { l in
             for j in 0..<3 { Qe.wood(l, CGRect(x: cr.minX, y: cr.minY + cr.height * (0.12 + Double(j) * 0.3), width: cr.width, height: cr.height * 0.26), radius: 5, .beech, under: 3) }
             for sg in [0.0, 1.0] { Qe.wood(l, CGRect(x: Double(cr.minX) + sg * (Double(cr.width) - 14), y: Double(cr.minY) + 2, width: 14, height: Double(cr.height) - 2), radius: 5, Color(hex: 0xc99a62), grain: false, under: 0) }
         }
-        ctx.fill(Path(roundedRect: CGRect(x: cr.minX - 6, y: cr.maxY - 7, width: cr.width + 12, height: 16), cornerRadius: 8), with: .color(Color(hex: 0xf4f7fc)))
+        box.fill(Path(roundedRect: CGRect(x: cr.minX - 6, y: cr.maxY - 7, width: cr.width + 12, height: 16), cornerRadius: 8), with: .color(Color(hex: 0xf4f7fc)))
         // 친구들과 상
         for j in 0..<2 {
             let a = palAt(j), blow = spuds.firstIndex { $0.st == 7 }, eat = spuds.firstIndex { $0.st == 8 }
             let lean = blow != nil ? (j == 0 ? 0.14 : -0.14) : 0, up = eat != nil ? 2.3 : winT >= 0 ? 2.6 : 0.42
-            pals[j].draw(ctx, a.x, a.y, k: k, armL: j == 1 ? up : 0.42, armR: j == 0 ? up : 0.42, lean: lean, feet: false)
+            pals[j].draw(desk, a.x, a.y, k: k, armL: j == 1 ? up : 0.42, armR: j == 0 ? up : 0.42, lean: lean, feet: false)
             if let b = blow {                                      // 후후 부는 입김
                 let p = at(b), mx = a.x + (j == 0 ? 1 : -1) * k * 0.5, my = a.y - k * 1.72
                 for q in 0..<3 { let f = (spuds[b].t * 1.6 + Double(q) * 0.33).truncatingRemainder(dividingBy: 1)
-                    ctx.fill(ellipsePath(mx + (Double(p.x) - mx) * f, my + (Double(p.y) - pr * 0.6 - my) * f, 4 + f * 5, 3 + f * 3), with: .color(.white.opacity(0.7 * (1 - f)))) }
+                    desk.fill(ellipsePath(mx + (Double(p.x) - mx) * f, my + (Double(p.y) - pr * 0.6 - my) * f, 4 + f * 5, 3 + f * 3), with: .color(.white.opacity(0.7 * (1 - f)))) }
             }
         }
-        Qe.shadow(ctx, Double(tb.midX), Double(tb.maxY) + 3, Double(tb.width) * 0.56, o: 0.1)
-        ctx.volume(tb) { l in
+        Qe.shadow(desk, Double(tb.midX), Double(tb.maxY) + 3, Double(tb.width) * 0.56, o: 0.1)
+        desk.volume(tb) { l in
             for sg in [0.08, 0.92] { l.fill(Path(roundedRect: CGRect(x: Double(tb.minX) + Double(tb.width) * sg - 7, y: Double(tb.minY) + 8, width: 14, height: Double(tb.height) - 8), cornerRadius: 5), with: .color(Color(hex: 0x9a744a))) }
             Qe.wood(l, CGRect(x: tb.minX, y: tb.minY, width: tb.width, height: tb.height * 0.42), radius: 9, .maple, under: 5)
         }
-        ctx.fill(Path(roundedRect: CGRect(x: tb.minX + tb.width * 0.05, y: tb.minY - 5, width: tb.width * 0.9, height: 11), cornerRadius: 5.5), with: .color(Color(hex: 0xfbf3e2)))     // 종이 깔개
+        desk.fill(Path(roundedRect: CGRect(x: tb.minX + tb.width * 0.05, y: tb.minY - 5, width: tb.width * 0.9, height: 11), cornerRadius: 5.5), with: .color(Color(hex: 0xfbf3e2)))     // 종이 깔개
         for i in spuds.indices where (6...8).contains(spuds[i].st) {
             let p = spot(i, 2), s = spuds[i], x = Double(p.x), y = Double(p.y)
             if s.st == 6 {
-                if s.t > 3 { Qe.glow(ctx, x, y, pr * 1.6, .white, t: T, o: 0.6) }
-                spud(ctx, x, y - abs(Qg.wob(s.wob, 6)), pr, s, rot: Qg.wob(s.wob, 0.15)); steam(ctx, x, y - pr * 0.5, pr * 1.5)
+                if s.t > 3 { Qe.glow(desk, x, y, pr * 1.6, .white, t: T, o: 0.6) }
+                spud(desk, x, y - abs(Qg.wob(s.wob, 6)), pr, s, rot: Qg.wob(s.wob, 0.15)); steam(desk, x, y - pr * 0.5, pr * 1.5)
             } else {
                 let mouths = (0..<2).map { j in CGPoint(x: palAt(j).x, y: palAt(j).y - k * 1.75) }
-                if s.st == 7 { Qb.glow(ctx, x, y - pr * 0.3, pr * 1.6, Color(hex: 0xfde490), 0.5) }
-                spud(ctx, x, y, pr * 1.2, s, open: s.st == 7 ? Qe.back(s.t / 0.25) : 1, eat: s.st == 8 ? min(1, s.t / 1.3) : 0, to: mouths)
-                if s.st == 7 { steam(ctx, x, y - pr * 0.9, pr * 2.2, n: 3) }
+                if s.st == 7 { Qb.glow(desk, x, y - pr * 0.3, pr * 1.6, Color(hex: 0xfde490), 0.5) }
+                spud(desk, x, y, pr * 1.2, s, open: s.st == 7 ? Qe.back(s.t / 0.25) : 1, eat: s.st == 8 ? min(1, s.t / 1.3) : 0, to: mouths)
+                if s.st == 7 { steam(desk, x, y - pr * 0.9, pr * 2.2, n: 3) }
             }
         }
     }
@@ -274,8 +281,9 @@ final class SweetPotatoPlay: ToyModel {
         }
         // 부채
         let x = fan.x.x, y = fan.y.x, r = fanR
-        var g = ctx; g.translateBy(x: x, y: y); g.rotate(by: .radians(fan.a.x)); g.scaleBy(x: 1 - 0.3 * abs(sin(fan.flap)), y: 1)
-        if fan.finger == nil { Qe.shadow(ctx, x + r * 0.5, y + r * 1.5, r * 0.8, o: 0.08) }
+        let fc = fan.finger == nil ? rolls.on(ctx, 3) : ctx                 // 손에 든 부채는 그대로
+        var g = fc; g.translateBy(x: x, y: y); g.rotate(by: .radians(fan.a.x)); g.scaleBy(x: 1 - 0.3 * abs(sin(fan.flap)), y: 1)
+        if fan.finger == nil { Qe.shadow(fc, x + r * 0.5, y + r * 1.5, r * 0.8, o: 0.08) }
         g.volume(CGRect(x: -r, y: -r, width: r * 2, height: r * 3)) { l in
             Qe.wood(l, CGRect(x: -r * 0.11, y: r * 0.6, width: r * 0.22, height: r * 1.3), radius: r * 0.11, Color(hex: 0xc99a62), grain: false, under: 0)
             Qe.solid(l, ellipsePath(0, 0, r, r * 0.92), Color(hex: 0xfbf3e2), under: 5, shade: 0.1)

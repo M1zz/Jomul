@@ -5,6 +5,7 @@ import SwiftUI
 /// 다 들어가면 받침이 빙글 뒤집혀 말뚝이 다시 솟아 있다. 받침과 망치는 책상 널 위에 놓인다.
 final class HammerPlay: ToyModel {
     private var clock = Clock(), sparks = Sparks()
+    private var rolls = Rolls()   // 화면이 돌면 받침과 망치가 굴러서 제자리를 찾는다
     private var W = 0.0, H = 0.0
     private var pad: Bool { Qa.pad(W, H) }
     private var u: Double { pad ? 470 : min(W, H) }
@@ -38,7 +39,7 @@ final class HammerPlay: ToyModel {
     }
 
     func tick(_ date: Date, _ size: CGSize) {
-        let fresh = W == 0
+        let fresh = W == 0, flip = !fresh && (W > H) != (size.width > size.height)
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt)
         if fresh {
@@ -57,6 +58,8 @@ final class HammerPlay: ToyModel {
         let raised = swing < 0.07 ? 0.5 * (1 - strike) : 0.5 * Qa.back(clamp((swing - 0.07) / 0.32, 0, 1))
         let goal = active ? raised : -0.27
         mth = active ? goal : mth + (goal - mth) * min(1, dt * 8)
+        if flip, !active { mx = rest.x; my = rest.y }                    // 화면이 돌면 쉬던 망치는 새 자리로 바로 옮기고 구르기만 보인다
+        rolls.track(size, dt, [CGPoint(x: cx, y: cy), CGPoint(x: mx, y: my)], r: bw / 2)
         if doneT >= 0 {
             doneT += dt
             if Qa.demo == 2 { doneT = min(doneT, 1.3) } else if Qa.demo == 3 { doneT = min(doneT, 1.95) }
@@ -92,8 +95,9 @@ final class HammerPlay: ToyModel {
         Backdrops.plain(ctx, W, H, 0xdfe9ee, floor: 0xe2bd88, floorY: ty / H)
         // 받침
         let frameW = bw + 10
-        Qa.contact(ctx, cx, cy + sideH + 3, frameW * 0.54, 0.24, flat: 0.06)
-        var g = ctx
+        let board = rolls.on(ctx, 0)
+        Qa.contact(board, cx, cy + sideH + 3, frameW * 0.54, 0.24, flat: 0.06)
+        var g = board
         let dy = Qa.jelly(bump, 0.35, 26) * 5
         g.translateBy(x: cx, y: cy + dy); g.rotate(by: .radians(flipA)); g.translateBy(x: -cx, y: -cy)
         let lift = doneT > 1.5 ? sin(clamp((doneT - 1.5) / 0.9, 0, 1) * .pi) * sideH * 0.5 : 0
@@ -121,7 +125,7 @@ final class HammerPlay: ToyModel {
         }
         Qa.wood(g, Qa.rr(cx - bw / 2 + sw * 0.55, cy - pt / 2, bw - sw * 1.1, pt, pt * 0.3), Qa.maple, seed: 6)
         g.fill(Qa.rr(cx - bw / 2 + sw * 0.9, cy - pt * 0.36, bw - sw * 1.8, pt * 0.12, pt * 0.06), with: .color(.white.opacity(0.4)))
-        mallet(ctx)
+        mallet(rolls.on(ctx, 1))
         sparks.draw(ctx)
     }
 

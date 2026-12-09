@@ -212,6 +212,7 @@ class HouseModel: ObservableObject, ToyModel {
     private var rects: [CGRect] = [], lay = HLayout(grid: [[0]], shaft: 1)
     private var talePlace: [Int: HPlace] = [:]
     private var arrived: [Int] = [], finished: [Int] = []
+    private var rolls = Rolls()   // 화면이 돌면 식구들 · 방마다의 가구 · 해가 굴러서 제자리를 찾는다(건물과 방 칸은 그대로)
 
     init() {
         build()
@@ -390,6 +391,9 @@ class HouseModel: ObservableObject, ToyModel {
                 dolls[i].x = p.x; dolls[i].y = p.y; dolls[i].moving = false; dolls[i].falling = false; dolls[i].up = liftPx(dolls[i])
             }
         }
+        let folk = dolls.map { CGPoint(x: $0.x, y: $0.y - $0.up - height($0.kind) * 0.5) }, homes = rooms.indices.map { CGPoint(x: rect($0).midX, y: rect($0).midY) }
+        let sp = sun
+        rolls.track(size, dt, folk + homes + [CGPoint(x: sp.x, y: sp.y)], r: m * 0.3)
         T += dt
         while scriptStep < script.count, T >= script[scriptStep].0 { scriptStep += 1; script[scriptStep - 1].1() }
         clock += (Double(turns) - clock) * min(1, dt * 2.2)
@@ -737,9 +741,9 @@ class HouseModel: ObservableObject, ToyModel {
         for room in rooms.indices { drawRoom(ctx, room, front: false) }
         drawShaft(ctx)
         let behind: (HDoll) -> Bool = { d in d.settled && (d.goal.pose == .eat || d.goal.pose == .sleep || d.goal.pose == .soak) }
-        for d in dolls where behind(d) { drawDoll(ctx, d) }
+        for d in dolls where behind(d) { drawDoll(roll(ctx, d), d) }
         for room in rooms.indices { drawRoom(ctx, room, front: true) }
-        for d in dolls where !behind(d) && d.held == nil { drawDoll(ctx, d) }
+        for d in dolls where !behind(d) && d.held == nil { drawDoll(roll(ctx, d), d) }
 
         // 어둠과 불빛
         for room in rooms.indices {
@@ -793,7 +797,7 @@ class HouseModel: ObservableObject, ToyModel {
         }
         // 해와 달: 누르면 다음 때로 넘어간다
         let s = sun
-        var g = ctx
+        var g = rolls.on(ctx, dolls.count + rooms.count)
         g.opacity = s.show
         g.translateBy(x: s.x, y: s.y)
         if s.moon {
@@ -876,7 +880,17 @@ class HouseModel: ObservableObject, ToyModel {
             g.fill(ellipsePath(lx, ly + m * 0.075, m * 0.03, m * 0.03), with: .color(lit[room] ? Color(hex: 0xfff3c4) : Color(hex: 0xcdb48c)))
             g.fill(hpoly([(lx - m * 0.03, ly), (lx + m * 0.03, ly), (lx + m * 0.075, ly + m * 0.07), (lx - m * 0.075, ly + m * 0.07)]), with: .color(info.lampTint))
         }
-        paintRoom(g, room, w, h, front: front)
+        // 벽이 있는 방의 가구는 방마다 한 붓으로 굴러 온다(벽 없이 트인 곳은 건물의 일부라 그대로)
+        var fg = info.wall == nil ? ctx : rolls.on(ctx, dolls.count + room)
+        fg.translateBy(x: r.minX, y: r.minY)
+        paintRoom(fg, room, w, h, front: front)
+    }
+
+    /// 인형을 그릴 붓: 손에 든 인형은 손가락 아래에, 벽 있는 방에 자리 잡은 인형은 그 방 가구와 함께 구른다
+    private func roll(_ ctx: GraphicsContext, _ d: HDoll) -> GraphicsContext {
+        guard d.held == nil else { return ctx }
+        let room = d.settled && rooms.indices.contains(d.goal.room) && rooms[d.goal.room].wall != nil ? d.goal.room : nil
+        return rolls.on(ctx, room.map { dolls.count + $0 } ?? d.kind)
     }
     /// 방 창의 모양(방 안 좌표). 커튼을 그릴 때 clip으로 쓴다.
     func windowPath(_ w: Double, _ h: Double, _ fx: Double) -> Path {

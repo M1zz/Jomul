@@ -22,6 +22,7 @@ final class CoinboxPlay: ToyModel {
     private var open = 0.0, wob = 9.0, doneT = -1.0
     private var through: Set<Int> = []
     private let paints: [QaPaint] = [.coral, .sage, .plum, .mustard]
+    private var rolls = Rolls()   // 화면이 돌면 상자와 공·동전이 굴러서 제자리를 찾는다(손에 든 것은 빼고)
 
     private var wide: Bool { !pad && W > H * 1.15 }
     private var r: Double { pad ? 42 : max(31, u * 0.083) }
@@ -54,9 +55,12 @@ final class CoinboxPlay: ToyModel {
     }
 
     func tick(_ date: Date, _ size: CGSize) {
-        let fresh = W == 0
+        let fresh = W == 0, turned = !fresh && (W > H) != (size.width > size.height)
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt)
+        if turned {                                                      // 화면이 돌면 제자리 조각은 새 자리로 바로 옮기고, 구르는 것은 rolls 가 보인다
+            for i in pieces.indices where pieces[i].state == 0 { let h = homeAt(pieces[i]); pieces[i].x = h.x; pieces[i].y = h.y; pieces[i].vx = 0; pieces[i].vy = 0 }
+        }
         if fresh {
             let cs = paints.shuffled()
             pieces = (0..<6).map { Piece(ball: $0 < 3, paint: $0 < 3 ? cs[$0 % 3] : cs[($0 + 1) % 3], home: $0 % 3) }
@@ -113,6 +117,9 @@ final class CoinboxPlay: ToyModel {
                 S.pop()
             }
         }
+        var spots = [CGPoint(x: bx, y: bottom - bh / 2)]
+        spots += pieces.map { CGPoint(x: $0.x, y: $0.y) }
+        rolls.track(size, dt, spots, r: r)
     }
 
     private func piece(_ ctx: GraphicsContext, _ p: Piece, lift: Bool = false) {
@@ -143,8 +150,9 @@ final class CoinboxPlay: ToyModel {
         guard W > 0 else { return }
         let T = clock.T, fy = floorY
         Backdrops.plain(ctx, W, H, 0xf7ecca, floor: 0xe1c292, floorY: fy / H)
-        Qa.contact(ctx, bx, bottom + 3, bw * 0.62, 0.26, flat: 0.1)
-        var g = ctx
+        let box = rolls.on(ctx, 0)
+        Qa.contact(box, bx, bottom + 3, bw * 0.62, 0.26, flat: 0.1)
+        var g = box
         let tip = wob < 0.5 ? sin(wob * 32) * 0.035 * (1 - wob / 0.5) : 0
         g.translateBy(x: bx, y: bottom); g.rotate(by: .radians(tip)); g.translateBy(x: -bx, y: -bottom)
         let holding = holds.values.first.map { pieces[$0] }
@@ -192,8 +200,8 @@ final class CoinboxPlay: ToyModel {
         let fx = bx - bw * 0.1, fcy = top + bh * 0.38
         Qa.face(g, fx, fcy, k: bw * 0.2, t: T, look: gazeT < 2.5 ? Qa.look(fx, fcy, gaze) : .zero, mood: doneT >= 0 ? 3 : wob < 0.5 ? 1 : holding != nil ? 2 : 0)
         // 조각들
-        for p in pieces where p.state == 0 { Qa.contact(ctx, p.x, p.y + r * 1.0, r * 0.82, 0.22, flat: 0.22); piece(ctx, p) }
-        for p in pieces where p.state == 2 || p.state == 4 || p.state == 5 { if p.state != 5 || p.t >= 0 { piece(ctx, p) } }
+        for (i, p) in pieces.enumerated() where p.state == 0 { let ctx = rolls.on(ctx, i + 1); Qa.contact(ctx, p.x, p.y + r * 1.0, r * 0.82, 0.22, flat: 0.22); piece(ctx, p) }
+        for (i, p) in pieces.enumerated() where p.state == 2 || p.state == 4 || p.state == 5 { if p.state != 5 || p.t >= 0 { piece(rolls.on(ctx, i + 1), p) } }
         for p in pieces where p.state == 1 { piece(ctx, p, lift: true) }
         sparks.draw(ctx)
     }

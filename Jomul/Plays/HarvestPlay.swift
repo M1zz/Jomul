@@ -15,6 +15,7 @@ final class HarvestPlay: ToyModel {
     private var fruits: [Fruit] = [], basket: [Int] = [], round = 0
     private var palX = -1.0, palTo = -1.0, walk = 0.0, basketT = 9.0, shake = [9.0, 9.0, 9.0], creak = 0.0
     private var taste: (kind: Int, t: Double, last: Bool)?
+    private var rolls = Rolls()   // 화면이 돌면 레몬 나무 · 토마토 버팀대 · 딸기 이랑 · 곰이 굴러서 제자리를 찾는다(달린 열매도 함께)
 
     private var u: Double { Qe.unit(W, H) }
     private var wide: Bool { Qg.wide(W, H) }
@@ -74,6 +75,9 @@ final class HarvestPlay: ToyModel {
             if Qe.demo == 3 { round = 1; plant(grown: false); for i in fruits.indices { fruits[i].grow = 0.12 + Double(i % 5) * 0.14 } }                                    // (확인용) 꽃 피고 다시 자람
         }
         let dt = clock.step(date); sparks.tick(dt); pal.tick(dt)
+        let c = crown, tl = trellis, bd = bed
+        let spots = [CGPoint(x: c.x, y: (c.y + treeBase) / 2), CGPoint(x: tl.midX, y: tl.midY), CGPoint(x: bd.midX, y: bd.midY), CGPoint(x: palX, y: lane.y - k)]
+        rolls.track(size, dt, spots, r: c.r)
         basketT += dt; creak += dt; for i in 0..<3 { shake[i] += dt }
         let b = bask, thr = pull
         for i in fruits.indices {
@@ -171,11 +175,11 @@ final class HarvestPlay: ToyModel {
         let T = clock.T
         Backdrops.plain(ctx, W, H, 0xbfe3f2, floor: 0xb9e6b0, floorY: 0.62)
         // 레몬 나무
-        let c = crown, sw = sin(T * 1.1) * 0.012 + Qg.wob(shake[2], 0.03, speed: 18, fade: 4)
-        Qe.shadow(ctx, c.x, treeBase, c.r * 0.8, o: 0.1)
-        let tr = ctx.pen(c.x, treeBase, k: c.r)
+        let c = crown, sw = sin(T * 1.1) * 0.012 + Qg.wob(shake[2], 0.03, speed: 18, fade: 4), tree = rolls.on(ctx, 0)
+        Qe.shadow(tree, c.x, treeBase, c.r * 0.8, o: 0.1)
+        let tr = tree.pen(c.x, treeBase, k: c.r)
         tr.p([(-0.2, 0), (0.2, 0), (0.11, -(treeBase - c.y) / c.r), (-0.11, -(treeBase - c.y) / c.r)], Color(hex: 0x9a6a44)); tr.p([(0.03, 0), (0.2, 0), (0.11, -(treeBase - c.y) / c.r), (0.03, -(treeBase - c.y) / c.r)], .black.opacity(0.1))
-        let cr = ctx.pen(c.x, c.y, k: c.r)
+        let cr = tree.pen(c.x, c.y, k: c.r)
         for (dx, dy, r, dark) in [(0.0, 0.05, 0.98, true), (-0.62, 0.3, 0.5, true), (0.64, 0.28, 0.5, true), (-0.1, -0.12, 0.84, false), (-0.58, 0.16, 0.42, false), (0.56, 0.12, 0.42, false), (0.1, 0.42, 0.5, false)] {
             cr.e(dx + sw * (dark ? 1 : 1.6) * 3, dy, r, r * 0.92, Color(hex: dark ? 0x4aa888 : 0x62c184))
         }
@@ -183,31 +187,33 @@ final class HarvestPlay: ToyModel {
         for i in 0..<7 { let a = Qg.rnd(i, 0.618) * TAU, q = 0.25 + Qg.rnd(i, 0.37) * 0.5; cr.e(cos(a) * q + sw * 4, sin(a) * q * 0.8 - 0.05, 0.13, 0.07, Color(hex: 0x4aa888, opacity: 0.6), a) }
         // 토마토 버팀대와 덩굴
         let r = trellis, x0 = Double(r.minX), y0 = Double(r.minY), tw = Double(r.width), th = Double(r.height), sh = Qg.wob(shake[0], 4, speed: 20, fade: 4)
-        for f in [0.3, 0.62] { ctx.fill(Path(roundedRect: CGRect(x: x0 + tw * 0.08, y: y0 + th * f, width: tw * 0.84, height: 4), cornerRadius: 2), with: .color(Color(hex: 0xe6cfa6))) }
+        let tc = rolls.on(ctx, 1)
+        for f in [0.3, 0.62] { tc.fill(Path(roundedRect: CGRect(x: x0 + tw * 0.08, y: y0 + th * f, width: tw * 0.84, height: 4), cornerRadius: 2), with: .color(Color(hex: 0xe6cfa6))) }
         for f in [0.14, 0.5, 0.86] {
             let x = x0 + tw * f
-            Qe.shadow(ctx, x, y0 + th, 16, o: 0.08)
-            Qe.wood(ctx, CGRect(x: x - 6, y: y0 - 14, width: 12, height: th + 14), radius: 6, .beech, grain: false, under: 0)
+            Qe.shadow(tc, x, y0 + th, 16, o: 0.08)
+            Qe.wood(tc, CGRect(x: x - 6, y: y0 - 14, width: 12, height: th + 14), radius: 6, .beech, grain: false, under: 0)
             var vine = Path(); vine.move(to: CGPoint(x: x, y: y0 + th))
             var y = y0 + th, side = f < 0.5 ? 1.0 : -1.0
             while y > y0 + 10 { let ny = max(y0, y - max(56, th * 0.2)); vine.addQuadCurve(to: CGPoint(x: x + sh * 0.4, y: ny), control: CGPoint(x: x + side * 16 + sh, y: (y + ny) / 2)); y = ny; side = -side }
-            ctx.stroke(vine, with: .color(Color(hex: 0x4aa26a)), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+            tc.stroke(vine, with: .color(Color(hex: 0x4aa26a)), style: StrokeStyle(lineWidth: 6, lineCap: .round))
             let nl = max(5, Int(th / 52))
             for j in 0..<nl { let ly = y0 + th * (0.08 + Double(j) * 0.88 / Double(nl)), sd = (j % 2 == 0 ? 1.0 : -1.0) * (f < 0.5 ? 1 : -1)
-                ctx.fill(ellipsePath(x + sd * 17 + sh, ly, 15, 8.5, sd * 0.5 + sin(T * 1.3 + Double(j)) * 0.06), with: .color(Color(hex: j % 2 == 0 ? 0x5fbf7a : 0x74cb8c))) }
+                tc.fill(ellipsePath(x + sd * 17 + sh, ly, 15, 8.5, sd * 0.5 + sin(T * 1.3 + Double(j)) * 0.06), with: .color(Color(hex: j % 2 == 0 ? 0x5fbf7a : 0x74cb8c))) }
         }
         // 딸기 이랑
-        let b = bed, soil = CGRect(x: Double(b.minX) - 14, y: Double(b.minY) + fr * 1.0, width: Double(b.width) + 28, height: Double(b.height) - fr * 0.6)
-        ctx.volume(soil) { l in Qe.solid(l, Path(roundedRect: soil, cornerRadius: fr * 0.8), Color(hex: 0xc29a70), under: 7, shade: 0.14)
+        let b = bed, soil = CGRect(x: Double(b.minX) - 14, y: Double(b.minY) + fr * 1.0, width: Double(b.width) + 28, height: Double(b.height) - fr * 0.6), bc = rolls.on(ctx, 2)
+        bc.volume(soil) { l in Qe.solid(l, Path(roundedRect: soil, cornerRadius: fr * 0.8), Color(hex: 0xc29a70), under: 7, shade: 0.14)
             for i in 0..<5 { l.fill(ellipsePath(Double(soil.minX) + Double(soil.width) * (0.12 + 0.19 * Double(i)), Double(soil.minY) + 9, Double(soil.width) * 0.06, 3.5), with: .color(.white.opacity(0.22))) } }
         for i in 0..<6 {
-            let x = Double(b.minX) + Double(b.width) * (0.07 + 0.86 * Double(i) / 5), y = Double(b.minY) + fr * 1.15, d = ctx.pen(x + Qg.wob(shake[1], 3, speed: 22, fade: 4), y, k: fr), a = sin(T * 1.2 + Double(i)) * 0.04
+            let x = Double(b.minX) + Double(b.width) * (0.07 + 0.86 * Double(i) / 5), y = Double(b.minY) + fr * 1.15, d = bc.pen(x + Qg.wob(shake[1], 3, speed: 22, fade: 4), y, k: fr), a = sin(T * 1.2 + Double(i)) * 0.04
             for (q, c) in [(-0.9, 0x4aa888), (0.9, 0x4aa888), (-0.35, 0x62c184), (0.4, 0x5fbf7a)] { let lf = d.turned(0, 0, q + a); lf.e(0, -0.62, 0.4, 0.62, Color(hex: UInt32(c))); lf.l([(0, -0.1), (0, -0.95)], .white.opacity(0.18), 0.05) }
         }
     }
 
     private func drawFruits(_ ctx: GraphicsContext, held: Bool) {
         for f in fruits where f.st != 6 && ((f.st == 3 || f.st == 5) == held) {
+            let ctx = held || f.st == 2 ? ctx : rolls.on(ctx, f.kind == 2 ? 0 : f.kind == 0 ? 1 : 2)   // 달린 열매는 제 나무 · 버팀대 · 이랑과 함께 구른다(당기는 것은 손가락 아래)
             let a = anchor(f), p = at(f), x = Double(p.x), y = Double(p.y), g = clamp(f.grow, 0, 1)
             if f.st == 3 || f.st == 5 { fruit(ctx, f.kind, x, y - (f.st == 3 ? fr * 0.2 : 0), fr * (f.st == 3 ? 1.12 : 1 - 0.25 * max(0, f.t - 0.6)), rot: f.st == 5 ? f.t * 5 : sin(clock.T * 6) * 0.1); continue }
             let dx = Double(a.x) - x, dy = Double(a.y) - y, rot = atan2(dx, -dy), len = hypot(dx, dy), size = f.st == 0 ? 0.25 + 0.75 * Qe.ease((g - 0.3) / 0.7) : 1.0
@@ -224,7 +230,8 @@ final class HarvestPlay: ToyModel {
         }
     }
 
-    private func drawPal(_ ctx: GraphicsContext) {
+    private func drawPal(_ base: GraphicsContext) {
+        let ctx = rolls.on(base, 3)                                        // 곰과 바구니는 함께 구른다
         let T = clock.T, b = bask, y = lane.y, tt = taste?.t ?? -1, sour = taste?.kind == 2 && tt > 0.7 && tt < 1.8
         let lean = sour ? sin(T * 46) * 0.035 : walk > 0 ? sin(walk) * 0.05 : 0, bob = walk > 0 ? abs(sin(walk)) * k * 0.07 : 0
         let raise = tt >= 0 ? 0.9 + 1.5 * Qe.ease(min(tt / 0.45, (2.0 - tt) / 0.3)) : 0.9

@@ -14,6 +14,7 @@ final class OcarinaPlay: ToyModel {
     private var fingers: [Int: Int] = [:]
     private var cover = [QdSpring](repeating: QdSpring(), count: 5), coverT = [Double](repeating: 9, count: 5)
     private var blow = QdSpring(), noteT = 0.0, lastIdx = -1, idle = 0.0, tink = 9.0
+    private var rolls = Rolls()   // 화면이 돌면 오카리나가 구멍과 함께 굴러서 제자리를 찾는다
     deinit { QiHold.shared.rest() }
 
     // MARK: 자리
@@ -36,6 +37,7 @@ final class OcarinaPlay: ToyModel {
         W = size.width; H = size.height
         guard W > 0 else { return }
         let dt = clock.step(date); sparks.tick(dt); notes.tick(dt)
+        rolls.track(size, dt, [oc], r: ow / 2)
         idle += dt; tink += dt
         var on = covered
         if Qi.demo == 1 { on = [1, 3] }       // (확인용)
@@ -120,7 +122,7 @@ final class OcarinaPlay: ToyModel {
         if Qi.demo == 99 { Qi.iconSheet(ctx, W, H, clock.T); return }
         let T = clock.T
         Backdrops.plain(ctx, W, H, 0xcdebe2)
-        ocarina(ctx, T)
+        ocarina(rolls.on(ctx, 0), T)
         notes.draw(ctx); sparks.draw(ctx)
     }
 }

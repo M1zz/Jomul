@@ -15,6 +15,7 @@ final class CountPlay: ToyModel {
     private var u: Double { Qc.unit(W, H) }
     private var n = 1, apples: [Apple] = [], picked = 0, round = 0, look = 0
     private var numPop = QcSpring(1), sway = QcSpring(), catchS = QcSpring(1), signW = 9.0, endIn = -1.0, doneT = -1.0, leaving = -1.0
+    private var rolls = Rolls()   // 화면이 돌면 나무(달린 열매째)·바구니(담긴 열매째)·팻말이 굴러서 제자리를 찾는다
 
     private var big: Bool { Qc.big(W, H) }
     private var wide: Bool { W > H * 1.15 && !big }
@@ -96,6 +97,8 @@ final class CountPlay: ToyModel {
         }
         if doneT >= 0 { doneT += dt; if doneT > 2.9 { doneT = -1; leaving = 0; S.boing(PENTA[2], 0.4) } }
         if leaving >= 0 { leaving += dt / 0.6; if leaving > 1.5 { round += 1; newRound() } }                     // 바구니를 비우고 새 열매
+        let tree = CGPoint(x: crown.x, y: (crown.y + gy) / 2), bin = CGPoint(x: basket.x, y: basket.y - bw * 0.5)
+        rolls.track(size, dt, [tree, bin, CGPoint(x: board.x, y: (board.y + signFoot.y) / 2)], r: R * 0.6)
     }
 
     private func drawTree(_ ctx: GraphicsContext, _ T: Double) {
@@ -169,19 +172,20 @@ final class CountPlay: ToyModel {
         guard W > 0 else { return }
         let T = clock.T, b = basket, w = bw, fc = Self.fruit[look % 4]
         Backdrops.plain(ctx, W, H, 0xbfe3f2, floor: 0xa5dcab, floorY: (gy - (wide ? H * 0.16 : R * 0.42)) / H)   // 하늘 한 색, 나무와 바구니가 서는 땅 한 색
-        drawTree(ctx, T)
+        let tree = rolls.on(ctx, 0), bin = rolls.on(ctx, 1)
+        drawTree(tree, T)
         taps.draw(ctx)
-        drawSign(ctx, T, fc)
+        drawSign(rolls.on(ctx, 2), T, fc)
         let done = doneT >= 0 || doneT < -50
-        Qc.contact(ctx, b.x, b.y, w * 1.25, 0.26)
+        Qc.contact(bin, b.x, b.y, w * 1.25, 0.26)
         let cs = catchS.x                                                // 바구니 뒤판 → 열매 → 앞판
-        ctx.fill(ellipsePath(b.x, b.y - w * 0.72, w * 1.06 * cs, w * 0.22), with: .color(Color(hex: 0x8a6238)))
+        bin.fill(ellipsePath(b.x, b.y - w * 0.72, w * 1.06 * cs, w * 0.22), with: .color(Color(hex: 0x8a6238)))
         for a in apples.sorted(by: { ($0.state == 2 ? 0 : 1, -$0.seat / 10, $0.seat) < ($1.state == 2 ? 0 : 1, -$1.seat / 10, $1.seat) }) where a.state == 2 {
             let out = leaving >= 0 ? Qc.smooth(leaving - Double(a.seat) * 0.07) : 0
             let jig = done ? abs(sin(T * 6 + Double(a.seat) * 0.9)) * ar * 0.12 : 0, p = pos(a)
-            drawFruit(ctx, CGPoint(x: p.x, y: p.y - jig), ar * (1 - out * 0.9), fc, rot: Double(a.seat % 3 - 1) * 0.15 + out * 3)
+            drawFruit(bin, CGPoint(x: p.x, y: p.y - jig), ar * (1 - out * 0.9), fc, rot: Double(a.seat % 3 - 1) * 0.15 + out * 3)
         }
-        ctx.volume(CGRect(x: b.x - w * 1.2, y: b.y - w, width: w * 2.4, height: w * 1.1)) { l in    // 바구니 앞판(엮은 결)
+        bin.volume(CGRect(x: b.x - w * 1.2, y: b.y - w, width: w * 2.4, height: w * 1.1)) { l in    // 바구니 앞판(엮은 결)
             let d = Pen(g: { var g = l; g.translateBy(x: b.x, y: b.y); g.scaleBy(x: cs, y: 2 - cs); return g }(), k: w)
             let body = d.path([(-1.05, -0.68), (1.05, -0.68), (0.84, -0.06), (0.74, 0), (-0.74, 0), (-0.84, -0.06)])
             d.g.fill(body, with: .color(Color(hex: 0xd9ad74)))
@@ -200,7 +204,7 @@ final class CountPlay: ToyModel {
             if a.state == 0 {
                 if g < 0.02 { continue }
                 let hint = picked == 0 && doneT < 0 && clock.T > 4 ? max(0, sin(T * 2.4 - Double(a.slot))) * 0.06 : 0    // 처음엔 살짝 부풀며 손짓
-                drawFruit(ctx, p, ar * g * (1 + hint), fc, rot: sway.x * 2 + sin(T * 1.7 + Double(a.slot) * 2) * 0.06)
+                drawFruit(tree, p, ar * g * (1 + hint), fc, rot: sway.x * 2 + sin(T * 1.7 + Double(a.slot) * 2) * 0.06)
             } else {
                 let f = max(0, (a.t - 0.18) / 0.82), st = a.t < 0.18 ? 1 + a.t / 0.18 * 0.18 : 1 + f * 0.12
                 drawFruit(ctx, p, ar, fc, rot: f * 2.5 * (a.seat % 2 == 0 ? 1 : -1), stretch: st)

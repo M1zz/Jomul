@@ -18,6 +18,7 @@ final class CapsulePlay: ToyModel {
     private var credit = 0, coin: (id: Int, p: CGPoint)?, coinFly: (from: CGPoint, t: Double)?, coinBack: (p: CGPoint, t: Double)?, dishWig = 9.0, slotWig = 9.0
     private var turn = N2.Turn(), knobId: Int?, knobA = 0.0, knobTo = 0.0, turned = 0.0, dir = 0.0, clickAcc = 0.0, nudged = false
     private var jig = 9.0, flap = N2.Spring(), eye: CGPoint?, idle = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 기계·동전 접시·진열장(칸마다)이 굴러서 제자리를 찾는다(나온 캡슐·날아가는 친구·동전은 빼고)
 
     private var wide: Bool { W > H * 1.15 }
     private var pad: Bool { N2.pad(W, H) }
@@ -38,6 +39,11 @@ final class CapsulePlay: ToyModel {
         if wide { let s = clamp(min((W - cx - m * 1.3 - 20) / 5.2, H * 0.19), 52, 104), x0 = W - 14 - s * 5.1; return (CGPoint(x: x0 + (Double(i % 5) + 0.5) * s * 1.02, y: H * 0.13 + s * 0.95 + Double(i / 5) * s * 1.22), s) }
         let s = clamp((W - 24) / 5.1, 56, 104), top = pad ? H * 0.13 : H * 0.095
         return (CGPoint(x: W / 2 + (Double(i % 5) - 2) * s * 1.02, y: top + s * 0.95 + Double(i / 5) * s * 1.2), s)
+    }
+
+    private var shelfFrame: CGRect {
+        let s0 = shelf(0), s4 = shelf(4), s9 = shelf(9), sl = s0.s
+        return CGRect(x: s0.p.x - sl * 0.62, y: s0.p.y - sl * 0.98, width: s4.p.x - s0.p.x + sl * 1.24, height: s9.p.y - s0.p.y + sl * 1.2)
     }
 
     private func fill(_ n: Int) { for _ in 0..<n { balls.append(Ball(x: Double.random(in: -0.6...0.6), y: Double.random(in: -0.6...0.5), c: Int.random(in: 0..<6))) } }
@@ -132,6 +138,11 @@ final class CapsulePlay: ToyModel {
         if let f = coinFly { coinFly = (f.from, f.t + dt / 0.22); if f.t >= 1 { coinFly = nil; credit = min(3, credit + 1); slotWig = 0; S.knock(.iron, 0.7); S.bell(PENTA[8] * 2, 0.4); Haptic.buzz(9); DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { S.knock(.iron, 0.3) } } }
         if let b = coinBack { coinBack = (b.p, b.t + dt / 0.3); if b.t >= 1 { coinBack = nil; dishWig = 0; S.knock(.iron, 0.3) } }
         if idle > 7, credit == 0, drops.isEmpty, coin == nil { idle = 3; dishWig = 0; S.glass(PENTA[7], 0.2) }
+        let sf = shelfFrame
+        var spots: [CGPoint] = [CGPoint(x: cx, y: floorY - m * 2.2), dish]
+        spots += (0..<10).map { shelf($0).p }
+        spots.append(CGPoint(x: sf.midX, y: sf.midY))
+        rolls.track(size, dt, spots, r: m)
     }
 
     // MARK: 그림
@@ -172,31 +183,32 @@ final class CapsulePlay: ToyModel {
         let T = clock.T, m = m, fy = floorY, gc = globe
         Backdrops.plain(ctx, W, H, 0xfdf1dc, floor: 0xf2d9b0, floorY: (fy - m * 0.5) / H)
         // 진열장
-        let s0 = shelf(0), s4 = shelf(4), s9 = shelf(9), sl = s0.s
-        let frame = CGRect(x: s0.p.x - sl * 0.62, y: s0.p.y - sl * 0.98, width: s4.p.x - s0.p.x + sl * 1.24, height: s9.p.y - s0.p.y + sl * 1.2)
-        ctx.volume(frame) { l in
+        let sl = shelf(0).s, frame = shelfFrame
+        rolls.on(ctx, 12).volume(frame) { l in
             N2.plank(l, frame, rad: 14, 0xddb987, thick: 5, grain: 0.4)
             l.fill(Path(roundedRect: frame.insetBy(dx: 8, dy: 8), cornerRadius: 9), with: .color(Color(hex: 0xfdf3e0)))
             for row in 0..<2 { let y = shelf(row * 5).p.y + 3; N2.plank(l, CGRect(x: frame.minX + 4, y: y, width: frame.width - 8, height: 9), rad: 4, 0xc99a62, thick: 3, grain: 0) }
         }
         for i in 0..<10 {
-            let s = shelf(i)
+            let ctx = rolls.on(ctx, i + 2), s = shelf(i)
             if have[i] { friend(ctx, i, s.p, sl * 0.2, T, shelfT[i]) }
             else { ctx.fill(ellipsePath(s.p.x, s.p.y - sl * 0.4, sl * 0.2, sl * 0.2), with: .color(Color(hex: 0xe9d9bc))); ctx.fill(ellipsePath(s.p.x, s.p.y - sl * 0.13, sl * 0.14, sl * 0.13), with: .color(Color(hex: 0xe9d9bc))); ctx.fill(ellipsePath(s.p.x, s.p.y - sl * 0.4, sl * 0.05, sl * 0.05), with: .color(Color(hex: 0xfdf3e0))) }
         }
         // 동전 접시
+        let tray = rolls.on(ctx, 1)
         let dp = dish, dw = N2.wob(dishWig, 0.5, 22), cr0 = max(24, m * 0.27)
-        if credit == 0, coin == nil, coinFly == nil { N2.glow(ctx, dp.x, dp.y - cr0 * 0.4, cr0 * 2.3, T) }
-        N2.shadow(ctx, dp.x, dp.y + cr0 * 1.3, cr0 * 1.5, 0.12)
-        ctx.volume(CGRect(x: dp.x - cr0 * 2, y: dp.y - cr0 * 2, width: cr0 * 4, height: cr0 * 4)) { l in
+        if credit == 0, coin == nil, coinFly == nil { N2.glow(tray, dp.x, dp.y - cr0 * 0.4, cr0 * 2.3, T) }
+        N2.shadow(tray, dp.x, dp.y + cr0 * 1.3, cr0 * 1.5, 0.12)
+        tray.volume(CGRect(x: dp.x - cr0 * 2, y: dp.y - cr0 * 2, width: cr0 * 4, height: cr0 * 4)) { l in
             let d = Pen(g: l, k: cr0).turned(dp.x / cr0, dp.y / cr0, 0)
             d.p([(-1.5, 0.5), (1.5, 0.5), (1.1, 1.3), (-1.1, 1.3)], Color(hex: 0x4fb8a0)); d.e(0, 0.5, 1.5, 0.42, Color(hex: 0x7fd0bb)); d.e(0, 0.55, 1.25, 0.3, Color(hex: 0x3fa08c))
             for (j, q) in [(-0.6, 0.38, -0.25), (0.55, 0.36, 0.2), (0.0, 0.1, 0.0)].enumerated() { let cc = d.turned(q.0, q.1 - abs(dw) * 0.5 * Double(j), q.2 + dw * 0.3); cc.e(0, 0.08, 0.84, 0.5, Color(hex: 0xd9a82a)); cc.e(0, 0, 0.84, 0.5, .mustard); cc.e(0, 0, 0.56, 0.32, Color(hex: 0xf7d968)); cc.star(0, 0, 0.28, Color(hex: 0xd9a82a)) }
         }
         // 기계
+        let mc = rolls.on(ctx, 0)
         let jx = N2.wob(jig, 0.4, 44) * 3, near = coin.map { hypot($0.p.x - slotPt.x, $0.p.y - slotPt.y) < m * 1.1 } ?? false
-        N2.shadow(ctx, cx, fy + 4, m * 1.2, 0.15)
-        var g = ctx; g.translateBy(x: cx + jx, y: fy)
+        N2.shadow(mc, cx, fy + 4, m * 1.2, 0.15)
+        var g = mc; g.translateBy(x: cx + jx, y: fy)
         g.volume(CGRect(x: -m * 1.2, y: -m * 4.4, width: m * 2.4, height: m * 4.4)) { l in
             let d = Pen(g: l, k: m), red: UInt32 = 0xe8604a
             for s in [-1.0, 1.0] { d.r(s * 0.72 - 0.14, -0.14, 0.28, 0.14, 0.05, Color(hex: 0x3a4a5a)) }
@@ -206,7 +218,7 @@ final class CapsulePlay: ToyModel {
             d.e(0, -4.02, 0.5, 0.14, shade(red, -0.15)); d.r(-0.42, -4.16, 0.84, 0.16, 0.08, Color(hex: red)); d.e(0, -4.2, 0.12, 0.1, .mustard)
         }
         // 유리 공과 캡슐
-        var gg = ctx; gg.translateBy(x: gc.x + jx, y: gc.y)
+        var gg = mc; gg.translateBy(x: gc.x + jx, y: gc.y)
         gg.fill(ellipsePath(0, 0, m, m), with: .color(Color(hex: 0xdff1f7)))
         var bc = gg; bc.clip(to: ellipsePath(0, 0, m * 0.985, m * 0.985))
         for b in balls { capsule(bc, b.x * m, b.y * m, Self.br * m, b.a, b.c) }
@@ -216,13 +228,13 @@ final class CapsulePlay: ToyModel {
         let d = Pen(g: g, k: m)
         // 동전 구멍과 불빛
         let sw = N2.wob(slotWig, 0.4, 30) * 0.05
-        if near || (coin != nil) { N2.glow(ctx, slotPt.x, slotPt.y, m * 0.55, T, .mustard) }
+        if near || (coin != nil) { N2.glow(mc, slotPt.x, slotPt.y, m * 0.55, T, .mustard) }
         d.r(-0.72 - sw, -1.78, 0.4, 0.56, 0.1, Color(hex: 0xc9d1d8)); d.r(-0.56 - sw, -1.7, 0.08, 0.4, 0.04, Color(hex: 0x3a4a5a)); d.r(-0.7 - sw, -1.76, 0.1, 0.5, 0.05, .white.opacity(0.4))
         for j in 0..<3 { d.e(-0.66 + Double(j) * 0.14, -1.08, 0.05, 0.05, j < credit ? Color(hex: 0xfbe38a) : Color(hex: 0x9a3a2c)); if j < credit { d.e(-0.66 + Double(j) * 0.14, -1.08, 0.08, 0.08, Color(hex: 0xfbe38a, opacity: 0.35 + 0.2 * sin(T * 6))) } }
         // 손잡이
         let kn = knob
-        if credit > 0, knobId == nil { N2.glow(ctx, kn.c.x, kn.c.y, kn.r * 1.7, T) }
-        var kg = ctx; kg.translateBy(x: kn.c.x + jx, y: kn.c.y)
+        if credit > 0, knobId == nil { N2.glow(mc, kn.c.x, kn.c.y, kn.r * 1.7, T) }
+        var kg = mc; kg.translateBy(x: kn.c.x + jx, y: kn.c.y)
         kg.fill(ellipsePath(0, 3, kn.r * 1.08, kn.r * 1.08), with: .color(Color(hex: 0x2f3b55, opacity: 0.2))); kg.fill(ellipsePath(0, 0, kn.r * 1.08, kn.r * 1.08), with: .color(Color(hex: 0xc9d1d8)))
         for j in 0..<12 { let a = Double(j) * TAU / 12; kg.fill(ellipsePath(cos(a) * kn.r * 0.94, sin(a) * kn.r * 0.94, 2.2, 2.2), with: .color(Color(hex: 0x7a8590))) }
         kg.rotate(by: .radians(knobA))
@@ -232,10 +244,10 @@ final class CapsulePlay: ToyModel {
         kg.fill(ellipsePath(kn.r * 0.7, 0, kn.r * 0.12, kn.r * 0.12), with: .color(.coral))
         // 나오는 문
         let dr = door.offsetBy(dx: jx, dy: 0)
-        ctx.fill(Path(roundedRect: dr.insetBy(dx: -5, dy: -5), cornerRadius: 12), with: .color(Color(hex: 0xc9d1d8)))
-        ctx.fill(Path(roundedRect: dr, cornerRadius: 8), with: .color(Color(hex: 0x3a2a2a)))
-        for dp in drops where dp.phase == 1 && dp.t < 0.25 { var c = ctx; c.clip(to: Path(roundedRect: dr, cornerRadius: 8)); capsule(c, dp.x, dp.y, capR * 0.7, dp.a, dp.c) }
-        var fg = ctx; fg.translateBy(x: dr.midX, y: dr.minY); fg.scaleBy(x: 1, y: max(0.2, 1 - abs(flap.x) * 0.5))
+        mc.fill(Path(roundedRect: dr.insetBy(dx: -5, dy: -5), cornerRadius: 12), with: .color(Color(hex: 0xc9d1d8)))
+        mc.fill(Path(roundedRect: dr, cornerRadius: 8), with: .color(Color(hex: 0x3a2a2a)))
+        for dp in drops where dp.phase == 1 && dp.t < 0.25 { var c = mc; c.clip(to: Path(roundedRect: dr, cornerRadius: 8)); capsule(c, dp.x, dp.y, capR * 0.7, dp.a, dp.c) }
+        var fg = mc; fg.translateBy(x: dr.midX, y: dr.minY); fg.scaleBy(x: 1, y: max(0.2, 1 - abs(flap.x) * 0.5))
         fg.fill(Path(roundedRect: CGRect(x: -dr.width / 2, y: 0, width: dr.width, height: dr.height * 0.62), cornerRadius: 8), with: .color(Color(hex: 0xcfeaf7, opacity: 0.75)))
         fg.fill(Path(roundedRect: CGRect(x: -dr.width / 2 + 6, y: 5, width: dr.width - 12, height: 5), cornerRadius: 2.5), with: .color(.white.opacity(0.7)))
         // 굴러 나온 캡슐

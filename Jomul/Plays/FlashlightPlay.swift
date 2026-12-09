@@ -7,6 +7,7 @@ final class FlashlightPlay: ToyModel {
     private struct Friend { var kind: K; var x: Double, y: Double; var cover: Int; var found = false; var hold = 0.0, t = 9.0 }   // cover: 0 없음, 1 덤불, 2 바위, 3 통나무
 
     private var clock = Clock(), sparks = Sparks()
+    private var rolls = Rolls()   // 화면이 돌면 친구들이 숨을 곳째로 굴러서 제자리를 찾는다
     private var W = 0.0, H = 0.0
     private var u: Double { min(W, H, 560) }                              // 아이패드에서도 불빛과 친구는 손 크기 그대로
     private var big: Bool { Qd.big(W, H) }
@@ -46,6 +47,7 @@ final class FlashlightPlay: ToyModel {
         W = Double(size.width); H = Double(size.height)
         if friends.isEmpty { newRound() }
         let dt = clock.step(date); sparks.tick(dt)
+        rolls.track(size, dt, friends.map { at($0) }, r: fk)
         idle = lights.isEmpty ? idle + dt : 0
         guide += ((idle > 2.5 && dawn < 0 ? 1 : 0) - guide) * min(1, dt * 2)
         if dawn >= 0 { dawn += dt; if dawn > 4.6 { newRound() } }
@@ -70,7 +72,8 @@ final class FlashlightPlay: ToyModel {
         let T = clock.T, u = u, fk = fk
         Backdrops.plain(ctx, W, H, 0x3a4a8c, floor: 0x8fd3a0, floorY: 0.56)                 // 불빛이 닿아야 보이는 하늘 색과 땅 색
         // 친구들: 숨을 곳 뒤에 웅크렸다가, 비추면 고개를 내밀고, 깨어나면 폴짝 나온다
-        for f in friends.sorted(by: { $0.y < $1.y }) {
+        for i in friends.indices.sorted(by: { friends[$0].y < friends[$1].y }) {
+            let ctx = rolls.on(ctx, i), f = friends[i]
             let p = at(f), x = Double(p.x), y = Double(p.y)
             let jh = f.found ? Qd.hop(min(1, f.t / 0.55)) : (up: 0.0, sx: 1.0, sy: 1.0)
             let hop = f.found ? jh.up * fk * 0.8 + (dawn >= 0 ? abs(sin(T * 6 + f.x * 9)) * fk * 0.25 : 0) : 0
@@ -107,10 +110,11 @@ final class FlashlightPlay: ToyModel {
         for (i, f) in friends.enumerated() where !f.found {
             let blink = (T * 0.45 + Double(i) * 0.37).truncatingRemainder(dividingBy: 1)
             guard blink < 0.75 else { continue }
+            let eye = rolls.on(ctx, i)                                   // 눈도 제 친구와 같이 구른다
             let o = dark * 0.75 * sin(blink / 0.75 * .pi), ey = f.y * H - fk * (f.cover == 0 ? 1.0 : 0.62)
             for s in [-1.0, 1.0] {
-                ctx.fill(ellipsePath(f.x * W + s * fk * 0.24, ey, fk * 0.12, fk * 0.14), with: .color(.white.opacity(o)))
-                ctx.fill(ellipsePath(f.x * W + s * fk * 0.24 + sin(T * 0.8 + Double(i)) * fk * 0.03, ey + fk * 0.02, fk * 0.05, fk * 0.07), with: .color(Qd.C(0x0a0e26, o)))
+                eye.fill(ellipsePath(f.x * W + s * fk * 0.24, ey, fk * 0.12, fk * 0.14), with: .color(.white.opacity(o)))
+                eye.fill(ellipsePath(f.x * W + s * fk * 0.24 + sin(T * 0.8 + Double(i)) * fk * 0.03, ey + fk * 0.02, fk * 0.05, fk * 0.07), with: .color(Qd.C(0x0a0e26, o)))
             }
         }
         if guide > 0.02 {                                                // 길잡이 반딧불이: 손짓하듯 맴돈다

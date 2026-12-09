@@ -13,6 +13,7 @@ final class CarwashPlay: ToyModel {
     private var hold: Int?, wheel: (id: Int, a: Double)?, lever: (id: Int, y: Double, fired: Bool)?
     private var rub: [Int: (x: Double, y: Double, far: Double)] = [:]
     private var spin = 0.0, rollA = 0.0, dialA = 0.0, tickAcc = 0.0, hissT = 0.0, blast = 0.0, pull = 0.0, cam = 0.0, hornT = 9.0
+    private var rolls = Rolls()   // 화면이 돌면 세 칸의 문틀·차·조종대가 굴러서 제자리를 찾는다
 
     private var wide: Bool { W > H * 1.1 }
     private var L: Double { min(W * 0.6, H * (wide ? 0.46 : 0.3), Qe.pad(W, H) ? 380 : 300) }   // 차 길이
@@ -85,6 +86,9 @@ final class CarwashPlay: ToyModel {
                 foam = [Double](repeating: 0, count: 8); mud = 1; wet = 0
             }
         }
+        var spots = (0..<3).map { CGPoint(x: sx(wx($0)), y: (top + ty) / 2) }
+        spots += [CGPoint(x: sx(carX), y: ty - L * 0.38), CGPoint(x: ctl.x, y: ctl.y)]
+        rolls.track(size, dt, spots, r: L * 0.5)
     }
 
     // MARK: 그리기
@@ -258,10 +262,10 @@ final class CarwashPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         drawPlace(ctx)
-        for i in 0..<3 { drawBay(ctx, i, front: false) }
-        drawCar(ctx)
-        for i in 0..<3 { drawBay(ctx, i, front: true) }
-        drawControl(ctx)
+        for i in 0..<3 { drawBay(rolls.on(ctx, i), i, front: false) }
+        drawCar(rolls.on(ctx, 3))
+        for i in 0..<3 { drawBay(rolls.on(ctx, i), i, front: true) }
+        drawControl(rolls.on(ctx, 4))
         sparks.draw(ctx)
     }
 

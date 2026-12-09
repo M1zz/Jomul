@@ -15,6 +15,7 @@ final class CuttingPlay: ToyModel {
     private static let flesh: [UInt32] = [0xfdf3d6, 0xf8ae48, 0xf0566a, 0xcfe08a, 0x9ccc4a, 0xf5c93a, 0xfbeed2]
 
     private var clock = Clock(), sparks = Sparks()
+    private var rolls = Rolls()   // 화면이 돌면 친구 · 바구니 · 도마 · 칼 받침 · 칼 · 접시 · 조각들이 굴러서 제자리를 찾는다
     private var W = 0.0, H = 0.0, started = false
     private var pieces: [Piece] = [], nextId = 0, nextInst = 0, spawnIn = 0.0
     private var grabs: [Int: (piece: Int, dx: Double, dy: Double, start: CGPoint, moved: Bool)] = [:]
@@ -119,6 +120,8 @@ final class CuttingPlay: ToyModel {
         // 다 먹었으면 새 과일이 바구니에서 굴러 나온다
         spawnIn -= dt
         if spawnIn <= 0, serving < 0, Set(pieces.map { $0.inst }).count < want { spawn(); spawnIn = 0.7 }
+        let b = board, fixed = [CGPoint(x: seat.x, y: counterY - k), basket, CGPoint(x: b.midX, y: b.midY), knifeHome, knife, plate]
+        rolls.track(size, dt, fixed + pieces.map { $0.pos }, r: R)
     }
     private func serve(_ dt: Double) {
         let to = CGPoint(x: face.x, y: counterY + plateR * 0.5)
@@ -199,40 +202,42 @@ final class CuttingPlay: ToyModel {
         guard W > 0, started else { return }
         let T = clock.T, k = k, R = R, b = board, cy = counterY
         Backdrops.plain(ctx, W, H, 0xeaf4f1)
-        if plateDrag != nil || grabs.values.contains(where: { $0.moved }) { N1.glow(ctx, face.x, face.y, k * 1.3, t: T, col: .white) }
-        friend.draw(ctx, seat.x, cy, k: k, t: T)
+        let pal = rolls.on(ctx, 0), bc = rolls.on(ctx, 1), bd = rolls.on(ctx, 2), stand = rolls.on(ctx, 3)
+        let kc = knifeFinger == nil ? rolls.on(ctx, 4) : ctx, pc = plateDrag == nil ? rolls.on(ctx, 5) : ctx   // 손에 든 칼과 접시는 손가락 아래에 둔다
+        if plateDrag != nil || grabs.values.contains(where: { $0.moved }) { N1.glow(pal, face.x, face.y, k * 1.3, t: T, col: .white) }
+        friend.draw(pal, seat.x, cy, k: k, t: T)
         // 조리대
         N1.fill(ctx, CGRect(x: -BLEED, y: cy, width: W + BLEED * 2, height: H - cy + BLEED), N1.c(0xd9c2a0))
         N1.fill(ctx, CGRect(x: -BLEED, y: cy, width: W + BLEED * 2, height: 8), N1.c(0xeedcc0)); N1.fill(ctx, CGRect(x: -BLEED, y: cy + 8, width: W + BLEED * 2, height: 5), .black.opacity(0.06))
         // 바구니
         let bk = basket, bw = R * 1.5
-        for (i, dx) in [-0.5, 0.5, 0.0].enumerated() { var g = ctx; g.translateBy(x: bk.x + dx * bw * 0.7, y: bk.y - R * 1.15 - Double(i / 2) * R * 0.3); g.scaleBy(x: 0.55, y: 0.55); food(Pen(g: g, k: R), [2, 1, 0][i], open: false) }
-        N1.shadow(ctx, bk.x, bk.y + 4, bw * 0.9)
-        ctx.fill(Pen(g: ctx, k: bw).path([(bk.x / bw - 0.95, bk.y / bw - 0.8), (bk.x / bw + 0.95, bk.y / bw - 0.8), (bk.x / bw + 0.72, bk.y / bw), (bk.x / bw - 0.72, bk.y / bw)]), with: .color(N1.c(0xc9975a)))
-        for j in 0..<3 { N1.rr(ctx, bk.x - bw * 0.9 + Double(j) * 3, bk.y - R * 1.02 + Double(j) * R * 0.34, bw * 1.8 - Double(j) * 6, 5, 2.5, N1.c(0xa97a44, 0.7)) }
-        N1.rr(ctx, bk.x - bw, bk.y - R * 1.3, bw * 2, R * 0.2, R * 0.1, N1.c(0xddb07a))
+        for (i, dx) in [-0.5, 0.5, 0.0].enumerated() { var g = bc; g.translateBy(x: bk.x + dx * bw * 0.7, y: bk.y - R * 1.15 - Double(i / 2) * R * 0.3); g.scaleBy(x: 0.55, y: 0.55); food(Pen(g: g, k: R), [2, 1, 0][i], open: false) }
+        N1.shadow(bc, bk.x, bk.y + 4, bw * 0.9)
+        bc.fill(Pen(g: bc, k: bw).path([(bk.x / bw - 0.95, bk.y / bw - 0.8), (bk.x / bw + 0.95, bk.y / bw - 0.8), (bk.x / bw + 0.72, bk.y / bw), (bk.x / bw - 0.72, bk.y / bw)]), with: .color(N1.c(0xc9975a)))
+        for j in 0..<3 { N1.rr(bc, bk.x - bw * 0.9 + Double(j) * 3, bk.y - R * 1.02 + Double(j) * R * 0.34, bw * 1.8 - Double(j) * 6, 5, 2.5, N1.c(0xa97a44, 0.7)) }
+        N1.rr(bc, bk.x - bw, bk.y - R * 1.3, bw * 2, R * 0.2, R * 0.1, N1.c(0xddb07a))
         // 도마
-        N1.shadow(ctx, b.midX, b.maxY + 6, b.width * 0.5, 0.1)
-        N1.wood(ctx, b, radius: 26, col: N1.c(0xf2dfb8), edge: 9)
-        ctx.fill(ellipsePath(b.maxX - 28, b.minY + 28, 11, 11), with: .color(N1.c(0xd9c2a0)))
+        N1.shadow(bd, b.midX, b.maxY + 6, b.width * 0.5, 0.1)
+        N1.wood(bd, b, radius: 26, col: N1.c(0xf2dfb8), edge: 9)
+        bd.fill(ellipsePath(b.maxX - 28, b.minY + 28, 11, 11), with: .color(N1.c(0xd9c2a0)))
         // 칼 받침
         let kh = knifeHome
-        N1.rr(ctx, kh.x - R * 0.9, kh.y + 2, R * 1.8, R * 0.34, R * 0.14, N1.c(0xb58a58)); N1.rr(ctx, kh.x - R * 0.9, kh.y - 2, R * 1.8, R * 0.3, R * 0.14, N1.c(0xddb987))
-        if knifeFinger == nil, chop == nil, T.truncatingRemainder(dividingBy: 7) > 5.5, serving < 0 { N1.glow(ctx, kh.x, kh.y - R * 0.3, R * 1.3, t: T, col: .white) }
+        N1.rr(stand, kh.x - R * 0.9, kh.y + 2, R * 1.8, R * 0.34, R * 0.14, N1.c(0xb58a58)); N1.rr(stand, kh.x - R * 0.9, kh.y - 2, R * 1.8, R * 0.3, R * 0.14, N1.c(0xddb987))
+        if knifeFinger == nil, chop == nil, T.truncatingRemainder(dividingBy: 7) > 5.5, serving < 0 { N1.glow(stand, kh.x, kh.y - R * 0.3, R * 1.3, t: T, col: .white) }
         // 접시
-        if hintT > 6.5, pieces.contains(where: { $0.plate }), plateDrag == nil, serving < 0 { N1.glow(ctx, plate.x, plate.y, plateR * 1.3, t: T, col: .white) }
-        N1.shadow(ctx, plate.x, plate.y + plateR * 0.36, plateR * (plateDrag == nil ? 0.9 : 1.05), plateDrag == nil ? 0.12 : 0.08)
-        ctx.fill(ellipsePath(plate.x, plate.y + 5, plateR, plateR * 0.62), with: .color(N1.c(0x6fb3cf)))
-        ctx.fill(ellipsePath(plate.x, plate.y, plateR, plateR * 0.62), with: .color(N1.c(0x9fd3e8)))
-        ctx.fill(ellipsePath(plate.x, plate.y + 2, plateR * 0.72, plateR * 0.42), with: .color(N1.c(0xc6e6f2)))
-        ctx.fill(ellipsePath(plate.x - plateR * 0.5, plate.y - plateR * 0.3, plateR * 0.2, plateR * 0.06, -0.5), with: .color(.white.opacity(0.5)))
+        if hintT > 6.5, pieces.contains(where: { $0.plate }), plateDrag == nil, serving < 0 { N1.glow(pc, plate.x, plate.y, plateR * 1.3, t: T, col: .white) }
+        N1.shadow(pc, plate.x, plate.y + plateR * 0.36, plateR * (plateDrag == nil ? 0.9 : 1.05), plateDrag == nil ? 0.12 : 0.08)
+        pc.fill(ellipsePath(plate.x, plate.y + 5, plateR, plateR * 0.62), with: .color(N1.c(0x6fb3cf)))
+        pc.fill(ellipsePath(plate.x, plate.y, plateR, plateR * 0.62), with: .color(N1.c(0x9fd3e8)))
+        pc.fill(ellipsePath(plate.x, plate.y + 2, plateR * 0.72, plateR * 0.42), with: .color(N1.c(0xc6e6f2)))
+        pc.fill(ellipsePath(plate.x - plateR * 0.5, plate.y - plateR * 0.3, plateR * 0.2, plateR * 0.06, -0.5), with: .color(.white.opacity(0.5)))
         // 조각: 접시 위 → 도마 위 → 들린 것
         let held = Set(grabs.values.map { $0.piece })
-        for p in pieces where p.plate && !held.contains(p.id) { pieceDraw(ctx, p, lift: false) }
-        for p in pieces where !p.plate && !held.contains(p.id) { pieceDraw(ctx, p, lift: false) }
-        if serving < 0 { bubble(ctx) }
+        for p in pieces where p.plate && !held.contains(p.id) { pieceDraw(pc, p, lift: false) }          // 접시 위 조각은 접시와 함께 구른다
+        for (i, p) in pieces.enumerated() where !p.plate && !held.contains(p.id) { pieceDraw(rolls.on(ctx, 6 + i), p, lift: false) }
+        if serving < 0 { bubble(pal) }
         for p in pieces where held.contains(p.id) { pieceDraw(ctx, p, lift: true) }
-        knifeDraw(ctx)
+        knifeDraw(kc)
         sparks.draw(ctx)
     }
     private func bubble(_ ctx: GraphicsContext) {

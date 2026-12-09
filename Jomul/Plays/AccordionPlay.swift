@@ -14,6 +14,7 @@ final class AccordionPlay: ToyModel {
     private var grips: [Int: Grip] = [:]
     private var chord = 0, btnT = [9.0, 9.0, 9.0, 9.0], puff = 9.0, lastW = 0.0, speed = 0.0, amp = 0.0, noteT = 0.0
     private var idle = 0.0, bump = [9.0, 9.0]
+    private var rolls = Rolls()   // 화면이 돌면 아코디언이 통째로 굴러서 제자리를 찾는다
     deinit { QiHold.shared.rest() }
 
     // MARK: 자리
@@ -46,6 +47,7 @@ final class AccordionPlay: ToyModel {
         puff += dt; idle += dt
         for i in 0..<4 { btnT[i] += dt }
         for i in 0..<2 { bump[i] += dt }
+        rolls.track(size, dt, [CGPoint(x: (xL + xR) / 2, y: cy)], r: (xR - xL) / 2 + bxw)
         guard dt > 0 else { return }
         if Qi.demo == 1 { chord = 2; e[1] = emax * (0.5 + 0.45 * sin(clock.T * 2.8)); e[0] = emax * (0.5 + 0.3 * sin(clock.T * 2.8)) }    // (확인용) 혼자 움직이는 주름통
         let w = e[0] + e[1], v = abs(w - lastW) / dt
@@ -135,7 +137,8 @@ final class AccordionPlay: ToyModel {
         Backdrops.plain(ctx, W, H, 0xf0d2a6)
         // 아코디언: 주름통과 두 통
         let wobY = sin(puff * 30) * (puff < 0.45 ? 3 * (1 - puff / 0.45) : 0)
-        var g = ctx; g.translateBy(x: 0, y: wobY)
+        let whole = rolls.on(ctx, 0)
+        var g = whole; g.translateBy(x: 0, y: wobY)
         bellows(g, T)
         let lr = CGRect(x: xL - bxw, y: top, width: bxw, height: ah), rr = CGRect(x: xR, y: top, width: bxw, height: ah)
         box(g, lr, left: true, T); box(g, rr, left: false, T)
@@ -150,7 +153,7 @@ final class AccordionPlay: ToyModel {
         }
         if idle > 5, grips.isEmpty {                                         // 귀띔: 양쪽 통이 은은히 빛난다
             let o = 0.2 + 0.15 * sin(T * 3)
-            Qd.glow(ctx, lr.midX, cy, bxw * 0.9, .white, o); Qd.glow(ctx, rr.midX, cy, bxw * 0.9, .white, o * 0.6)
+            Qd.glow(whole, lr.midX, cy, bxw * 0.9, .white, o); Qd.glow(whole, rr.midX, cy, bxw * 0.9, .white, o * 0.6)
         }
         notes.draw(ctx); sparks.draw(ctx)
     }

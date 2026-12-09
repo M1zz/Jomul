@@ -14,6 +14,7 @@ final class PuppyPlay: ToyModel {
     // state: 0 가만히, 1 쫓기, 2 물고 오기, 3 발라당, 4 빙글, 5 킁킁, 6 낮잠
     private var bx = 0.0, by = 0.0, bvx = 0.0, bvy = 0.0, held: Int?, carried = false, fetch = false, homeX = 0.0, lastMove = 0.0
     private var fingers: [Int: Finger] = [:], sniff: Int?, beatT = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 강아지와 공이 굴러서 제자리를 찾는다
 
     private var wide: Bool { Qg.wide(W, H) }
     private var k: Double { clamp(u * 0.17, 56, 90) }
@@ -88,6 +89,7 @@ final class PuppyPlay: ToyModel {
             if beatT > 1.4 { beatT = 0; sparks.add(2, px + face * k, gy - k * 1.2, vx: face * 10, vy: -45, life: 1.6) }
         }
         px = clamp(px, k * 1.2, W - k * 1.2)
+        rolls.track(size, dt, [CGPoint(x: px, y: gy - k * 0.9), CGPoint(x: bx, y: by)], r: k)
     }
 
     // MARK: 그리기
@@ -133,13 +135,14 @@ final class PuppyPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         Backdrops.plain(ctx, W, H, 0xbfe3f2, floor: 0xa6dfae, floorY: hz / H)
-        Qe.shadow(ctx, px, gy + k * 0.04, k * 1.0, o: 0.12)
+        let pup = rolls.on(ctx, 0), ball = held != nil ? ctx : rolls.on(ctx, carried ? 0 : 1)   // 문 공은 강아지와 함께, 손에 든 공은 그대로
+        Qe.shadow(pup, px, gy + k * 0.04, k * 1.0, o: 0.12)
         let high = clamp((gy - by) / (H * 0.6), 0, 0.7)
-        if !carried { Qe.shadow(ctx, bx, gy + 3, r * (1 - high), o: 0.12) }
-        ctx.volume(CGRect(x: px - k * 1.8, y: gy - k * 2.2, width: k * 3.6, height: k * 2.3)) { l in drawPup(l) }
+        if !carried { Qe.shadow(ball, bx, gy + 3, r * (1 - high), o: 0.12) }
+        pup.volume(CGRect(x: px - k * 1.8, y: gy - k * 2.2, width: k * 3.6, height: k * 2.3)) { l in drawPup(l) }
         // 공(구르면 줄무늬가 돈다, 땅에 닿으면 납작)
         let sq = held == nil && !carried ? Qg.wob(land, 0.2, speed: 22, fade: 9) : 0
-        var bg = ctx; bg.translateBy(x: bx, y: by + r * sq); bg.scaleBy(x: (1 + sq) * (held != nil ? 1.12 : 1), y: (1 - sq) * (held != nil ? 1.12 : 1))
+        var bg = ball; bg.translateBy(x: bx, y: by + r * sq); bg.scaleBy(x: (1 + sq) * (held != nil ? 1.12 : 1), y: (1 - sq) * (held != nil ? 1.12 : 1))
         bg.volume(CGRect(x: -r, y: -r, width: r * 2, height: r * 2)) { l in
             Qb.ball(l, 0, 0, r, Qb.coral)
             var c = l; c.clip(to: ellipsePath(0, 0, r, r)); c.rotate(by: .radians(ballSpin))
@@ -147,7 +150,7 @@ final class PuppyPlay: ToyModel {
             c.fill(ellipsePath(0, 0, r * 0.3, r * 0.3), with: .color(.mustard))
             l.fill(ellipsePath(-r * 0.38, -r * 0.42, r * 0.2, r * 0.11, -0.6), with: .color(.white.opacity(0.6)))
         }
-        if state == 6 { for j in 0..<2 { let f = (clock.T * 0.4 + Double(j) * 0.5).truncatingRemainder(dividingBy: 1); Qg.twinkle(ctx, px + face * k * (1.2 + f * 0.5), gy - k * (1.3 + f * 1.2), k * 0.12 * (1 - f) + 3, .white.opacity(1 - f), t: 0) } }
+        if state == 6 { for j in 0..<2 { let f = (clock.T * 0.4 + Double(j) * 0.5).truncatingRemainder(dividingBy: 1); Qg.twinkle(pup, px + face * k * (1.2 + f * 0.5), gy - k * (1.3 + f * 1.2), k * 0.12 * (1 - f) + 3, .white.opacity(1 - f), t: 0) } }
         sparks.draw(ctx)
     }
 

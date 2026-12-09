@@ -16,6 +16,7 @@ final class TrackPlay: ToyModel {
     private var station = 0, stationOut = 0
     private var cell = 0, inDir = 0, outDir = 0, prog = 0.5, wait = 0.0, moving = false, hop = 9.0
     private var doneT = -1.0, round = 0
+    private var rolls = Rolls()   // 화면이 돌면 새로 짠 판(깔개 · 길 조각 · 역 · 기차)이 통째로 굴러서 제자리를 찾는다
 
     private var wide: Bool { W > H }
     private var pad: Bool { Qe.pad(W, H) }
@@ -126,6 +127,7 @@ final class TrackPlay: ToyModel {
             doneT += dt
             if doneT > 4.4 { round += 1; build() }
         }
+        rolls.track(size, dt, [CGPoint(x: mid.x, y: mid.y)], r: s * Double(min(cols, rows)) / 2)
     }
 
     // MARK: 그리기
@@ -140,9 +142,8 @@ final class TrackPlay: ToyModel {
         return p
     }
 
-    /// 빈 바탕과 길 조각이 놓이는 판
+    /// 길 조각이 놓이는 판
     private func drawBoard(_ ctx: GraphicsContext) {
-        Backdrops.plain(ctx, W, H, 0xe4eef3)
         let bw = Double(cols) * s, bh = Double(rows) * s, m = min(s * 0.16, 20), rug = Qe.box(mid.x, mid.y, bw + m * 2, bh + m * 2)
         ctx.fill(Path(roundedRect: rug.offsetBy(dx: 0, dy: 5), cornerRadius: s * 0.24), with: .color(.black.opacity(0.1)))
         ctx.fill(Path(roundedRect: rug, cornerRadius: s * 0.24), with: .color(Color(hex: 0x9fd8ac)))
@@ -174,9 +175,11 @@ final class TrackPlay: ToyModel {
         t.fill(Path(CGRect(x: -h, y: -h, width: h * 2, height: 4)), with: .color(.white.opacity(0.35)))
     }
 
-    func draw(_ ctx: GraphicsContext) {
+    func draw(_ base: GraphicsContext) {
         guard W > 0, !mask.isEmpty else { return }
         let T = clock.T
+        Backdrops.plain(base, W, H, 0xe4eef3)
+        let ctx = rolls.on(base, 0)                                         // 판 위의 것은 모두 한 붓으로
         drawBoard(ctx)
         let blocked = doneT < 0 && !moving ? neighbor(cell, outDir) : nil
         for i in mask.indices where mask[i] != 0 && turnT[i] >= 0.6 { drawTile(ctx, i, hint: i == blocked) }
@@ -212,7 +215,7 @@ final class TrackPlay: ToyModel {
             else { d.e(0.82, sg * 0.22, 0.1, 0.1, .ink); d.e(0.85, sg * 0.22 - 0.03, 0.035, 0.035, .white) }
         }
         d.e(-0.3, -0.36, 0.3, 0.06, .white.opacity(0.4))
-        sparks.draw(ctx)
+        sparks.draw(base)
     }
 
     // MARK: 손

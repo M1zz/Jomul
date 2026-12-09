@@ -7,6 +7,7 @@ final class DragonflyPlay: ToyModel {
     private struct Fly { var x: Double, y: Double, tx: Double, ty: Double, ph: Double, c: Int
         var a = 0.0, wait = 0.5, st = 0, t = 0.0, fx = 0.0, fy = 0.0 }          // st: 0 날아다님, 1 그물 속, 2 통으로 폴짝, 3 통 속, 4 풀려나 날아오름
     private var clock = Clock(), sparks = Sparks()
+    private var rolls = Rolls()   // 화면이 돌면 채집통 · 쉬는 잠자리채 · 잠자리들이 굴러서 제자리를 찾는다(잠자리는 날던 대로)
     private var W = 0.0, H = 0.0, started = false
     private var flies: [Fly] = [], winT = -1.0
     private var nx = QbSpring(), ny = QbSpring(), bx = QbSpring(), by = QbSpring(), swing = QbSpring(0.3), lid = QbSpring()
@@ -49,6 +50,7 @@ final class DragonflyPlay: ToyModel {
     }
 
     func tick(_ date: Date, _ size: CGSize) {
+        let flip = started && (W > H) != (size.width > size.height)
         W = Double(size.width); H = Double(size.height)
         if !started {
             started = true
@@ -61,7 +63,7 @@ final class DragonflyPlay: ToyModel {
         lidT += dt; boxT += dt; netT += dt; swoosh += dt; idle += dt
         if Qe.demo == 3 { for i in flies.indices where flies[i].st == 4 { flies[i].t = min(flies[i].t, 0.45) }; lidT = min(lidT, 0.4) }
         // 잠자리채: 손가락을 살짝 늦게 따라오고, 그물 자루는 더 늦게 따라와 출렁인다
-        if !used { to = rest; if nx.x == 0 { nx.x = Double(to.x); ny.x = Double(to.y) } }
+        if !used { to = rest; if nx.x == 0 || flip { nx.x = Double(to.x); ny.x = Double(to.y) } }   // 화면이 돌면 꽂힌 채는 새 자리로 바로 옮기고 구르기만 보인다
         to.x = clamp(to.x, 0, W); to.y = clamp(to.y, 0, H)
         nx.step(Double(to.x), dt, k: 420, c: 32); ny.step(Double(to.y), dt, k: 420, c: 32)
         let sp = hypot(nx.v, ny.v)
@@ -105,6 +107,8 @@ final class DragonflyPlay: ToyModel {
                 if flies[i].t >= 1 { flies[i].st = 0; flies[i].wait = Double.random(in: 0.8...2.5) }
             }
         }
+        let spots = [CGPoint(x: b.x, y: b.y - b.h / 2), CGPoint(x: nx.x, y: ny.x)]
+        rolls.track(size, dt, spots + flies.map { CGPoint(x: $0.x, y: $0.y) }, r: R)
         if winT >= 0 {
             winT += dt
             if winT > 2.6, Qe.demo != 3 { winT = -1; if flies.count < (pad ? 9 : 6) { spawn(flies.count, edge: true) } }
@@ -186,9 +190,9 @@ final class DragonflyPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         Backdrops.plain(ctx, W, H, 0xbde6ae)
-        drawBox(ctx)
-        for f in flies where f.st == 0 || f.st == 4 || f.st == 2 { drawFly(ctx, f) }
-        drawNet(ctx)
+        drawBox(rolls.on(ctx, 0))                                          // 통 속 잠자리는 통과 함께 구른다
+        for (i, f) in flies.enumerated() where f.st == 0 || f.st == 4 || f.st == 2 { drawFly(rolls.on(ctx, 2 + i), f) }
+        drawNet(finger == nil ? rolls.on(ctx, 1) : ctx)                    // 손에 쥔 채는 손가락 아래에 둔다
         sparks.draw(ctx)
     }
 

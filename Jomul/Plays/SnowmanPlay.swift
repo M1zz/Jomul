@@ -16,6 +16,7 @@ final class SnowmanPlay: ToyModel {
     private var tracks: [(x0: Double, x1: Double, w: Double)] = []
     private var grabs: [Int: Grab] = [:]
     private var phase = 0, doneT = -1.0, hat = Color.coral
+    private var rolls = Rolls()   // 화면이 돌면 새로 짠 눈밭(눈덩이 · 썰매 · 꾸밀 것)이 통째로 굴러서 제자리를 찾는다
 
     private var gy: Double { H * (wide ? 0.79 : 0.8) }
     private var rmax: Double { min(u * 0.2, H * (wide ? 0.125 : 0.118)) }
@@ -58,6 +59,7 @@ final class SnowmanPlay: ToyModel {
             items[i].x += (h.x - items[i].x) * min(1, dt * 10); items[i].y += (h.y - items[i].y) * min(1, dt * 10)
         }
         if doneT >= 0 { doneT += dt; if doneT > 3 { fresh() } }
+        rolls.track(size, dt, [CGPoint(x: W / 2, y: H / 2)], r: min(W, H) / 2)
     }
 
     /// 눈사람에 달리는 자리와 크기
@@ -112,10 +114,11 @@ final class SnowmanPlay: ToyModel {
         }
     }
 
-    func draw(_ ctx: GraphicsContext) {
+    func draw(_ base: GraphicsContext) {
         guard W > 0, !balls.isEmpty else { return }
         let T = clock.T
-        Backdrops.plain(ctx, W, H, 0xa9cfea, floor: 0xf3f8fc, floorY: 0.62)
+        Backdrops.plain(base, W, H, 0xa9cfea, floor: 0xf3f8fc, floorY: 0.62)
+        let ctx = rolls.on(base, 0)                                         // 눈밭 위의 것은 한 붓으로, 손에 든 것만 그대로
         for t in tracks {   // 굴린 자국
             let h = min(t.w * 0.45, 22)
             ctx.fill(Path(roundedRect: CGRect(x: t.x0 - t.w * 0.5, y: gy - h * 0.55, width: t.x1 - t.x0 + t.w, height: h), cornerRadius: h / 2), with: .color(Color(hex: 0xd3e2ee)))
@@ -126,7 +129,7 @@ final class SnowmanPlay: ToyModel {
             for j in balls.indices where j != g.ball && !covered(j) && balls[j].r >= r0 * 1.25 { Qe.glow(ctx, balls[j].x, balls[j].y - balls[j].r * 1.1, balls[j].r * 0.9, .mustard, t: T, o: 0.6) }
         }
         let order = balls.indices.sorted { (held($0) ? 1 : 0, -balls[$0].y) < (held($1) ? 1 : 0, -balls[$1].y) }
-        for i in order { ball(ctx, i) }
+        for i in order { ball(held(i) ? base : ctx, i) }
         // 꾸밀 것: 썰매에서 기다리거나 눈사람에 달려 있다
         if phase > 0 {
             let a = home(0), b = home(4), sl = CGRect(x: a.x - ps * 1.5, y: a.y - ps * 0.5, width: b.x - a.x + ps * 3, height: ps * 1.15)
@@ -142,14 +145,14 @@ final class SnowmanPlay: ToyModel {
             let q = it.done ? spot(it.kind) : (x: it.x, y: it.y - ps * 0.5 + (lifted ? 0 : sin(T * 3 + Double(i)) * 2.5), k: ps * (lifted ? 1.25 : 1))
             if !it.done, !lifted, phase == 1, grabs.isEmpty, i == items.firstIndex(where: { !$0.done }) { Qe.glow(ctx, q.x, q.y, ps * 1.3, .mustard, t: T, o: 0.5) }
             let pop = it.done ? Qe.squash(it.t, amp: 0.25) : 0
-            var g = ctx
+            var g = lifted ? base : ctx
             g.translateBy(x: q.x, y: q.y); g.scaleBy(x: 1 + pop, y: 1 - pop)
             if lifted { g.rotate(by: .radians(sin(T * 9) * 0.06)) }
             if it.done, it.kind == 4, phase == 2 { g.rotate(by: .radians(sin(doneT * 8) * 0.35 - 0.2)) }   // 손 흔들기
             if it.done, it.kind == 1, phase == 2 { g.rotate(by: .radians(sin(doneT * 4) * 0.08)); g.translateBy(x: 0, y: -abs(sin(doneT * 4)) * q.k * 0.12) }   // 모자가 들썩
             g.volume(CGRect(x: -q.k * 1.1, y: -q.k * 1.1, width: q.k * 2.2, height: q.k * 2.2)) { l in piece(Pen(g: l, k: q.k), it.kind) }
         }
-        sparks.draw(ctx)
+        sparks.draw(base)
     }
 
     // MARK: 손

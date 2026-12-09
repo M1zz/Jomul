@@ -10,6 +10,7 @@ final class FishingPlay: ToyModel {
     private static let kinds: [K] = [.fish, .turtle, .jellyfish, .octopus, .whale, .rock, .chest]   // 5는 장화(따로 그린다)
     private static let scale = [0.85, 1.0, 1.1, 1.3, 1.8, 1.0, 1.0]
     private static let mid = [0.5, 0.4, 0.45, 0.65, 0.62, 0.5, 0.6]                                // 발밑에서 몸 가운데까지
+    private var rolls = Rolls()   // 화면이 돌면 물고기들과 배가 굴러서 제자리를 찾는다(물고기는 헤엄치던 대로)
     private var clock = Clock(), sparks = Sparks(), bear = QeFriend(.bear, hat: 1, tint: .coral)
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
@@ -89,6 +90,8 @@ final class FishingPlay: ToyModel {
             }
         }
         flies.removeAll { $0.t >= 0.6 }
+        let swim = fish.map { CGPoint(x: $0.x, y: laneY($0.lane)) }
+        rolls.track(size, dt, swim + [CGPoint(x: bx, y: deck - bk)], r: bk * 2)
         if doneT >= 0 {
             doneT += dt
             if doneT > 1, !bucket.isEmpty {   // 다 같이 바다로 풍덩
@@ -167,11 +170,12 @@ final class FishingPlay: ToyModel {
         let T = clock.T
         drawSea(ctx)
         // 물고기(바늘이 가까우면 그쪽을 본다)
-        for f in fish where f.wait <= 0 {
+        for (i, f) in fish.enumerated() where f.wait <= 0 {
+            let ctx = rolls.on(ctx, i)
             let y = laneY(f.lane) + sin(T * 1.2 + f.seed) * 6, near = hooked == nil && hypot(f.x - hookX, y - hookY) < size(f.kind) * 3
             creature(ctx, f.kind, f.x, y, k: size(f.kind) * (near ? 1.08 : 1), rot: f.kind >= 5 ? sin(T + f.seed) * 0.2 : sin(T * 3 + f.seed) * 0.04, flip: f.dir > 0, open: near)
         }
-        drawBoat(ctx)
+        drawBoat(rolls.on(ctx, fish.count))
         // 물결 두 겹(배 밑을 살짝 덮는다)
         for (i, o) in [(0, 0.5), (1, 0.8)] {
             var wave = Path(); let ph = Double(i) * 1.7, yy = sy + Double(i) * 4

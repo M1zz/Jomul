@@ -15,6 +15,7 @@ final class GaragePlay: ToyModel {
     private static let engine = [52.0, 62, 78, 92], horn = [3, 5, 6, 8]
 
     private var clock = Clock(), sparks = Sparks()
+    private var rolls = Rolls()   // 화면이 돌면 타워(승강기·비탈길째) · 감개 · 색깔 자리 넷 · 달리던 차가 굴러서 제자리를 찾는다
     private var W = 0.0, H = 0.0
     private var cars: [Car] = []
     private var liftH = 0.0, liftV = 0.0, liftCar: Int?, turn = N2.Turn(), crankId: Int?, crankA = 0.0, clickAcc = 0.0, liftSnap = true, liftCall = false
@@ -129,6 +130,18 @@ final class GaragePlay: ToyModel {
             if abs(dx) > 0.3, c.st != 4 { c.putt += abs(dx); if c.putt > cl * 0.42 { c.putt = 0; S.drum(Self.engine[i], 0.09) } }
             cars[i] = c
         }
+        let tower = CGPoint(x: (x0 + rcx + rrx) / 2, y: (floorY(3) - sp + groundY) / 2)
+        let spots = [tower, winch.c] + (0..<4).map { bay($0) }
+        rolls.track(size, dt, spots + cars.map { CGPoint(x: $0.x, y: $0.y) }, r: cl)
+    }
+
+    /// 차를 그릴 붓: 자리에 선 차는 제 자리와, 타워 안의 차는 타워와 함께 구른다
+    private func carBrush(_ ctx: GraphicsContext, _ i: Int, tower: GraphicsContext) -> GraphicsContext {
+        switch cars[i].st {
+        case 0: return rolls.on(ctx, 2 + cars[i].bay)
+        case 1, 7: return rolls.on(ctx, 6 + i)
+        default: return tower
+        }
     }
 
     // MARK: 그림
@@ -181,29 +194,31 @@ final class GaragePlay: ToyModel {
         for j in 0..<Int(W / 46) + 1 { ctx.fill(Path(roundedRect: CGRect(x: Double(j) * 46, y: gy + cl * 0.2, width: 22, height: 4), cornerRadius: 2), with: .color(.white.opacity(0.7))) }
         if !wide { ctx.fill(Path(CGRect(x: -BLEED, y: yardY - 6, width: W + BLEED * 2, height: cl * 0.46)), with: .color(Color(hex: 0x9aa3b0))) }
         for i in 0..<4 {                                                // 색깔 자리(점의 수가 번호)
+            let ctx = rolls.on(ctx, 2 + i)
             let b = bay(i), r = CGRect(x: b.x - k * 1.12, y: b.y - 3, width: k * 2.24, height: cl * 0.38)
             ctx.fill(Path(roundedRect: r, cornerRadius: 8), with: .color(shade(Self.paint[i], 0.25)))
             ctx.stroke(Path(roundedRect: r.insetBy(dx: 2.5, dy: 2.5), cornerRadius: 6), with: .color(.white.opacity(0.8)), style: StrokeStyle(lineWidth: 2.5, dash: [6, 5]))
             for q in 0...i { ctx.fill(ellipsePath(b.x + (Double(q) - Double(i) / 2) * 11, r.maxY - 8, 3.6, 3.6), with: .color(.white)) }
         }
-        // 타워 뼈대
+        // 타워 뼈대(승강기 · 비탈길 · 주유기까지 한 붓)
+        let tower = rolls.on(ctx, 0)
         let top = floorY(3) - sp, tw = CGRect(x: x0, y: top, width: fx1 - x0, height: gy - top)
-        ctx.fill(Path(roundedRect: tw.insetBy(dx: -5, dy: 0).offsetBy(dx: 0, dy: -8), cornerRadius: 10), with: .color(Color(hex: 0xe9eef0)))
-        ctx.fill(Path(CGRect(x: x0, y: top - 8, width: shaftW, height: gy - top + 8)), with: .color(Color(hex: 0x5d6b82)))
-        for j in 0..<Int((gy - top) / 26) { ctx.fill(Path(CGRect(x: x0 + 6, y: top + Double(j) * 26 + 8, width: shaftW - 12, height: 3)), with: .color(Color(hex: 0x6f7d94))) }
+        tower.fill(Path(roundedRect: tw.insetBy(dx: -5, dy: 0).offsetBy(dx: 0, dy: -8), cornerRadius: 10), with: .color(Color(hex: 0xe9eef0)))
+        tower.fill(Path(CGRect(x: x0, y: top - 8, width: shaftW, height: gy - top + 8)), with: .color(Color(hex: 0x5d6b82)))
+        for j in 0..<Int((gy - top) / 26) { tower.fill(Path(CGRect(x: x0 + 6, y: top + Double(j) * 26 + 8, width: shaftW - 12, height: 3)), with: .color(Color(hex: 0x6f7d94))) }
         for l in 0...3 {                                                // 층마다 벽 색과 점
             let y = floorY(l), wall = CGRect(x: fx0, y: y - sp + 8, width: floorLen, height: sp - 8)
-            ctx.fill(Path(wall), with: .color(Color(hex: [0xf4ead8, 0xfde3d6, 0xfdf0c8, 0xdcefe6][l])))
-            for q in 0..<max(1, l) where l > 0 { ctx.fill(ellipsePath(fx0 + floorLen * 0.5 + (Double(q) - Double(l - 1) / 2) * 18, y - sp * 0.62, 6, 6), with: .color(Color(hex: 0x2f3b55, opacity: 0.16))) }
-            for px in [fx0 + floorLen * 0.02, fx1 - floorLen * 0.02 - 8] { ctx.fill(Path(CGRect(x: px, y: y - sp + 8, width: 8, height: sp - 8)), with: .color(Color(hex: 0xcfd6da))) }
+            tower.fill(Path(wall), with: .color(Color(hex: [0xf4ead8, 0xfde3d6, 0xfdf0c8, 0xdcefe6][l])))
+            for q in 0..<max(1, l) where l > 0 { tower.fill(ellipsePath(fx0 + floorLen * 0.5 + (Double(q) - Double(l - 1) / 2) * 18, y - sp * 0.62, 6, 6), with: .color(Color(hex: 0x2f3b55, opacity: 0.16))) }
+            for px in [fx0 + floorLen * 0.02, fx1 - floorLen * 0.02 - 8] { tower.fill(Path(CGRect(x: px, y: y - sp + 8, width: 8, height: sp - 8)), with: .color(Color(hex: 0xcfd6da))) }
         }
         // 세차 발과 주유기(1층)
         let fa = flap.x * 0.5
-        N2.plank(ctx, CGRect(x: washX - cl * 0.34, y: gy - sp + 8, width: cl * 0.68, height: 12), rad: 4, 0x4fa3dc, thick: 3, grain: 0)
-        for q in 0..<5 { var g = ctx; g.translateBy(x: washX - cl * 0.26 + Double(q) * cl * 0.13, y: gy - sp + 20); g.rotate(by: .radians(fa * (1 + Double(q % 2) * 0.4) + sin(T * 2 + Double(q)) * 0.03)); g.fill(Path(roundedRect: CGRect(x: -cl * 0.05, y: 0, width: cl * 0.1, height: sp * 0.56), cornerRadius: 4), with: .color(Color(hex: q % 2 == 0 ? 0x8ecdea : 0xfbf6ec))) }
+        N2.plank(tower, CGRect(x: washX - cl * 0.34, y: gy - sp + 8, width: cl * 0.68, height: 12), rad: 4, 0x4fa3dc, thick: 3, grain: 0)
+        for q in 0..<5 { var g = tower; g.translateBy(x: washX - cl * 0.26 + Double(q) * cl * 0.13, y: gy - sp + 20); g.rotate(by: .radians(fa * (1 + Double(q % 2) * 0.4) + sin(T * 2 + Double(q)) * 0.03)); g.fill(Path(roundedRect: CGRect(x: -cl * 0.05, y: 0, width: cl * 0.1, height: sp * 0.56), cornerRadius: 4), with: .color(Color(hex: q % 2 == 0 ? 0x8ecdea : 0xfbf6ec))) }
         let pw = N2.wob(pumpWig, 0.5, 22) * 0.06, fuelCar = cars.firstIndex { $0.st == 6 }
-        var pg = ctx; pg.translateBy(x: pumpX + cl * 0.5, y: gy - 2); pg.rotate(by: .radians(pw))
-        if fuelCar != nil, pumpId == nil { N2.glow(ctx, pumpX + cl * 0.5, gy - sp * 0.42, cl * 0.6, T) }
+        var pg = tower; pg.translateBy(x: pumpX + cl * 0.5, y: gy - 2); pg.rotate(by: .radians(pw))
+        if fuelCar != nil, pumpId == nil { N2.glow(tower, pumpX + cl * 0.5, gy - sp * 0.42, cl * 0.6, T) }
         pg.volume(CGRect(x: -k, y: -sp, width: cl, height: sp)) { l in
             let d = Pen(g: l, k: sp * 0.8)
             d.r(-0.24, -0.92, 0.48, 0.92, 0.07, .coral); d.r(-0.24, -0.92, 0.48, 0.12, 0.06, Color(hex: 0xb9483a)); d.r(-0.18, -0.74, 0.36, 0.3, 0.04, Color(hex: 0xfbf3e2))
@@ -213,51 +228,52 @@ final class GaragePlay: ToyModel {
         }
         var hose = Path(); let ha = CGPoint(x: pumpX + cl * 0.34, y: gy - sp * 0.4), hb = pumpId != nil ? CGPoint(x: pumpX - cl * 0.2, y: gy - cl * 0.36) : CGPoint(x: pumpX + cl * 0.26, y: gy - sp * 0.2)
         hose.move(to: ha); hose.addQuadCurve(to: hb, control: CGPoint(x: (ha.x + hb.x) / 2, y: gy - 2))
-        ctx.stroke(hose, with: .color(Color(hex: 0x3a4a5a)), style: StrokeStyle(lineWidth: 4, lineCap: .round)); ctx.fill(Path(roundedRect: CGRect(x: hb.x - 9, y: hb.y - 5, width: 18, height: 10), cornerRadius: 4), with: .color(.mustard))
+        tower.stroke(hose, with: .color(Color(hex: 0x3a4a5a)), style: StrokeStyle(lineWidth: 4, lineCap: .round)); tower.fill(Path(roundedRect: CGRect(x: hb.x - 9, y: hb.y - 5, width: 18, height: 10), cornerRadius: 4), with: .color(.mustard))
         // 비탈길 뒤쪽, 기둥, 뒤로 도는 차
-        rampBand(ctx, front: false)
-        for i in cars.indices where cars[i].st == 4 && sin(cars[i].th) > 0 { car(ctx, i, T, dim: true) }
-        ctx.fill(Path(roundedRect: CGRect(x: rcx - cl * 0.16, y: top + sp * 0.3, width: cl * 0.32, height: gy - top - sp * 0.3), cornerRadius: 8), with: .color(Color(hex: 0xdfe5e8)))
-        ctx.fill(Path(roundedRect: CGRect(x: rcx - cl * 0.16, y: top + sp * 0.3, width: cl * 0.1, height: gy - top - sp * 0.3), cornerRadius: 5), with: .color(.white.opacity(0.5)))
-        ctx.fill(ellipsePath(rcx, top + sp * 0.3, cl * 0.3, cl * 0.12), with: .color(.coral))
-        var fl = ctx; fl.translateBy(x: rcx, y: top + sp * 0.3); Pen(g: fl, k: sp * 0.36).l([(0, 0), (0, -1)], Color(hex: 0x8a6238), 0.06); Pen(g: fl, k: sp * 0.36).p([(0, -1), (0.7, -0.8 + sin(T * 4) * 0.06), (0, -0.56)], .mustard)
+        rampBand(tower, front: false)
+        for i in cars.indices where cars[i].st == 4 && sin(cars[i].th) > 0 { car(tower, i, T, dim: true) }
+        tower.fill(Path(roundedRect: CGRect(x: rcx - cl * 0.16, y: top + sp * 0.3, width: cl * 0.32, height: gy - top - sp * 0.3), cornerRadius: 8), with: .color(Color(hex: 0xdfe5e8)))
+        tower.fill(Path(roundedRect: CGRect(x: rcx - cl * 0.16, y: top + sp * 0.3, width: cl * 0.1, height: gy - top - sp * 0.3), cornerRadius: 5), with: .color(.white.opacity(0.5)))
+        tower.fill(ellipsePath(rcx, top + sp * 0.3, cl * 0.3, cl * 0.12), with: .color(.coral))
+        var fl = tower; fl.translateBy(x: rcx, y: top + sp * 0.3); Pen(g: fl, k: sp * 0.36).l([(0, 0), (0, -1)], Color(hex: 0x8a6238), 0.06); Pen(g: fl, k: sp * 0.36).p([(0, -1), (0.7, -0.8 + sin(T * 4) * 0.06), (0, -0.56)], .mustard)
         // 바닥 판
         for l in 0...3 {
             let y = floorY(l)
-            if l > 0 { N2.plank(ctx, CGRect(x: fx0 - 2, y: y, width: floorLen + 4, height: 9), rad: 4, 0xf2e6d0, thick: 4, grain: 0); ctx.fill(Path(CGRect(x: fx0, y: y + 9, width: floorLen, height: 3)), with: .color(Color(hex: Self.paint[l], opacity: 0.8))) }
+            if l > 0 { N2.plank(tower, CGRect(x: fx0 - 2, y: y, width: floorLen + 4, height: 9), rad: 4, 0xf2e6d0, thick: 4, grain: 0); tower.fill(Path(CGRect(x: fx0, y: y + 9, width: floorLen, height: 3)), with: .color(Color(hex: Self.paint[l], opacity: 0.8))) }
         }
-        N2.plank(ctx, CGRect(x: x0 - 8, y: top - 16, width: fx1 - x0 + 16, height: 12), rad: 6, 0xe8604a, thick: 4, grain: 0)   // 지붕
+        N2.plank(tower, CGRect(x: x0 - 8, y: top - 16, width: fx1 - x0 + 16, height: 12), rad: 6, 0xe8604a, thick: 4, grain: 0)   // 지붕
         // 승강기
         let py = gy - liftH, wn = winch
-        for s in [-1.0, 1.0] { ctx.fill(Path(CGRect(x: liftX + s * shaftW * 0.3 - 1.5, y: top - 10, width: 3, height: max(0, py - top + 10 - cl * 0.86))), with: .color(Color(hex: 0xcfd6da))) }
-        ctx.fill(Path(roundedRect: CGRect(x: liftX - shaftW * 0.44, y: py - cl * 0.9, width: shaftW * 0.88, height: 7), cornerRadius: 3), with: .color(.mustard))
-        for s in [-1.0, 1.0] { ctx.fill(Path(CGRect(x: liftX + s * shaftW * 0.4 - 2.5, y: py - cl * 0.9, width: 5, height: cl * 0.9)), with: .color(Color(hex: 0xd9a82a))) }
-        N2.plank(ctx, CGRect(x: liftX - shaftW * 0.46, y: py, width: shaftW * 0.92, height: 9), rad: 4, 0xf5c93a, thick: 4, grain: 0)
-        for q in 0..<Int(shaftW * 0.92 / 16) where q % 2 == 0 { ctx.fill(Path(CGRect(x: liftX - shaftW * 0.46 + Double(q) * 16 + 4, y: py + 2, width: 9, height: 5)), with: .color(Color(hex: 0x3a4a5a, opacity: 0.7))) }
+        for s in [-1.0, 1.0] { tower.fill(Path(CGRect(x: liftX + s * shaftW * 0.3 - 1.5, y: top - 10, width: 3, height: max(0, py - top + 10 - cl * 0.86))), with: .color(Color(hex: 0xcfd6da))) }
+        tower.fill(Path(roundedRect: CGRect(x: liftX - shaftW * 0.44, y: py - cl * 0.9, width: shaftW * 0.88, height: 7), cornerRadius: 3), with: .color(.mustard))
+        for s in [-1.0, 1.0] { tower.fill(Path(CGRect(x: liftX + s * shaftW * 0.4 - 2.5, y: py - cl * 0.9, width: 5, height: cl * 0.9)), with: .color(Color(hex: 0xd9a82a))) }
+        N2.plank(tower, CGRect(x: liftX - shaftW * 0.46, y: py, width: shaftW * 0.92, height: 9), rad: 4, 0xf5c93a, thick: 4, grain: 0)
+        for q in 0..<Int(shaftW * 0.92 / 16) where q % 2 == 0 { tower.fill(Path(CGRect(x: liftX - shaftW * 0.46 + Double(q) * 16 + 4, y: py + 2, width: 9, height: 5)), with: .color(Color(hex: 0x3a4a5a, opacity: 0.7))) }
         // 차(비탈길 뒤쪽 것 말고)
-        for i in cars.indices where cars[i].st != 4 { car(ctx, i, T) }
+        for i in cars.indices where cars[i].st != 4 { car(carBrush(ctx, i, tower: tower), i, T) }
         // 차단기
         for l in 1...3 {
             let y = floorY(l), a = gate[l - 1].x * 1.35 + N2.wob(gateWig[l - 1], 0.5, 26) * 0.12, ready = liftLevel == l && liftCar.map { cars[$0].st == 2 } == true && !gateOpen[l - 1]
-            if ready { N2.glow(ctx, fx0 + cl * 0.2, y - cl * 0.5, cl * 0.62, T) }
-            ctx.fill(Path(roundedRect: CGRect(x: fx0 + 3, y: y - cl * 0.66, width: 10, height: cl * 0.66), cornerRadius: 4), with: .color(Color(hex: 0x3a4a5a)))
-            var g = ctx; g.translateBy(x: fx0 + 8, y: y - cl * 0.6); g.rotate(by: .radians(-a))
+            if ready { N2.glow(tower, fx0 + cl * 0.2, y - cl * 0.5, cl * 0.62, T) }
+            tower.fill(Path(roundedRect: CGRect(x: fx0 + 3, y: y - cl * 0.66, width: 10, height: cl * 0.66), cornerRadius: 4), with: .color(Color(hex: 0x3a4a5a)))
+            var g = tower; g.translateBy(x: fx0 + 8, y: y - cl * 0.6); g.rotate(by: .radians(-a))
             let arm = CGRect(x: -4, y: -5, width: cl * 0.86, height: 10)
             g.fill(Path(roundedRect: arm, cornerRadius: 5), with: .color(Color(hex: 0xfbf6ec)))
             var cg = g; cg.clip(to: Path(roundedRect: arm, cornerRadius: 5)); for q in 0..<6 where q % 2 == 0 { cg.fill(Path(CGRect(x: -4 + Double(q) * cl * 0.15, y: -5, width: cl * 0.15, height: 10)), with: .color(.coral)) }
             g.fill(ellipsePath(0, 0, 7, 7), with: .color(.mustard))
         }
-        rampBand(ctx, front: true)
-        for i in cars.indices where cars[i].st == 4 && sin(cars[i].th) <= 0 { car(ctx, i, T) }
+        rampBand(tower, front: true)
+        for i in cars.indices where cars[i].st == 4 && sin(cars[i].th) <= 0 { car(tower, i, T) }
         // 감개와 손잡이
+        let crank = crankId == nil ? rolls.on(ctx, 1) : ctx              // 돌리고 있는 감개는 손가락 아래에 둔다
         let cr = wn.r, live = liftCar.map { cars[$0].st == 2 } == true
         if wide {                                                       // 옆에 달린 감개: 받침대와 꼭대기로 가는 줄
-            ctx.fill(Path(roundedRect: CGRect(x: wn.c.x, y: wn.c.y - 6, width: x0 - wn.c.x + 6, height: 12), cornerRadius: 5), with: .color(Color(hex: 0x5d6b82)))   // 타워 벽에서 뻗은 팔(차 자리를 가리지 않게)
-            var rope = Path(); rope.move(to: CGPoint(x: wn.c.x, y: wn.c.y - cr * 0.8)); rope.addLine(to: CGPoint(x: liftX, y: top - 12)); ctx.stroke(rope, with: .color(Color(hex: 0xcfd6da)), lineWidth: 3)
+            crank.fill(Path(roundedRect: CGRect(x: wn.c.x, y: wn.c.y - 6, width: x0 - wn.c.x + 6, height: 12), cornerRadius: 5), with: .color(Color(hex: 0x5d6b82)))   // 타워 벽에서 뻗은 팔(차 자리를 가리지 않게)
+            var rope = Path(); rope.move(to: CGPoint(x: wn.c.x, y: wn.c.y - cr * 0.8)); rope.addLine(to: CGPoint(x: liftX, y: top - 12)); crank.stroke(rope, with: .color(Color(hex: 0xcfd6da)), lineWidth: 3)
         }
-        if live, crankId == nil { N2.glow(ctx, wn.c.x, wn.c.y, cr * 1.7, T) }
-        if !wide { N2.shadow(ctx, wn.c.x, wn.c.y + cr + 4, cr * 0.8, 0.1) }
-        var wg = ctx; wg.translateBy(x: wn.c.x, y: wn.c.y); wg.rotate(by: .radians(crankA))
+        if live, crankId == nil { N2.glow(crank, wn.c.x, wn.c.y, cr * 1.7, T) }
+        if !wide { N2.shadow(crank, wn.c.x, wn.c.y + cr + 4, cr * 0.8, 0.1) }
+        var wg = crank; wg.translateBy(x: wn.c.x, y: wn.c.y); wg.rotate(by: .radians(crankA))
         wg.volume(CGRect(x: -cr, y: -cr, width: cr * 2, height: cr * 2)) { l in
             for q in 0..<12 { var t = l; t.rotate(by: .radians(Double(q) * TAU / 12)); t.fill(Path(roundedRect: CGRect(x: -cr * 0.12, y: -cr * 1.02, width: cr * 0.24, height: cr * 0.3), cornerRadius: 3), with: .color(Color(hex: 0xd9a82a))) }
             l.fill(ellipsePath(0, 0, cr * 0.86, cr * 0.86), with: .color(.mustard)); l.fill(ellipsePath(0, 0, cr * 0.62, cr * 0.62), with: .color(Color(hex: 0xf7d968)))

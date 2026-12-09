@@ -15,6 +15,7 @@ final class CameraPlay: ToyModel {
     private var acts = [Double](repeating: -1, count: 5), next = [1.2, 2.6, 4.0, 5.2, 6.4], pose = [Double](repeating: 9, count: 5)
     private var finder = CGPoint.zero, target = CGPoint.zero, finderId: Int?, flash = 9.0, press = 9.0
     private var photos: [Photo] = [], viewing: Int?, viewT = 0.0, starred = 0
+    private var rolls = Rolls()   // 화면이 돌면 연못·새·방석·덤불·나무(동물과 함께)와 셔터 단추가 굴러서 제자리를 찾는다(찾기 창·사진은 빼고)
 
     private var wide: Bool { W > H * 1.15 }
     private var strip: Double { wide ? clamp(W * 0.12, 84, 130) : clamp(H * 0.125, 80, 130) }
@@ -86,12 +87,17 @@ final class CameraPlay: ToyModel {
         let q = min(1, dt * (finderId != nil ? 22 : 10))
         finder.x += (clamp(target.x, fw / 2 + 4, sw - fw / 2 - 4) - finder.x) * q; finder.y += (clamp(target.y, H * 0.085 + fh / 2, sh - fh / 2 - 4) - finder.y) * q
         for i in photos.indices where photos[i].t < 1 { photos[i].t = min(1, photos[i].t + dt / 0.95) }
+        let r = Self.rad(sw, sh), tree = Self.at(4, sw, sh)
+        var spots = (0..<4).map { Self.at($0, sw, sh) }
+        spots += [CGPoint(x: tree.x, y: tree.y - r * 3), shutter.c]
+        rolls.track(size, dt, spots, r: r * 2)
     }
 
     // MARK: 그림
 
     /// 뜰의 동물들과 저마다의 자리(연못·울타리·방석·덤불·나무). 시간 T와 동물들의 재주 진행(acts)만으로 그려지므로, 사진은 찍힌 순간의 값으로 다시 그린다.
-    private static func scene(_ ctx: GraphicsContext, _ w: Double, _ h: Double, _ s: Snap) {
+    /// roll: i 번째 자리(0 연못, 1 새, 2 방석, 3 덤불, 4 나무)를 그릴 붓(화면이 돌 때 굴린다. 사진은 그대로)
+    private static func scene(_ ctx: GraphicsContext, _ w: Double, _ h: Double, _ s: Snap, roll: (GraphicsContext, Int) -> GraphicsContext = { g, _ in g }) {
         let T = s.T, r = rad(w, h)
         Backdrops.plain(ctx, w, h, 0xbfe3f2, floor: 0xb7e2a4, floorY: 0.42)
         // 울타리와 새
@@ -100,13 +106,14 @@ final class CameraPlay: ToyModel {
         for q in [0.5, 1.4] { ctx.fill(Path(roundedRect: CGRect(x: fx0 - r * 0.5, y: fy + r * q, width: w, height: r * 0.3), cornerRadius: r * 0.1), with: .color(Color(hex: 0xf0e6d2))) }
         // 나무와 그 뒤의 곰
         let tp = at(4, w, h), bp = s.acts[4], out = bp >= 0 ? sin(min(1, bp * 1.15) * .pi) : 0
+        let tree = roll(ctx, 4)
         do {
-            var g = ctx; g.translateBy(x: tp.x + r * (0.1 + out * 1.3), y: tp.y - r * 0.1); g.rotate(by: .radians(out * 0.28))
+            var g = tree; g.translateBy(x: tp.x + r * (0.1 + out * 1.3), y: tp.y - r * 0.1); g.rotate(by: .radians(out * 0.28))
             N2.buddy(g, 0, 0, 0, r: r, T: T, mouth: out > 0.5 ? 0.7 : 0, joy: out > 0.5 ? 1 : 0, wave: out > 0.4 ? 1 : 0, seed: 4, shadow: false)
         }
-        ctx.fill(Path(roundedRect: CGRect(x: tp.x - r * 0.62, y: tp.y - r * 4.4, width: r * 1.24, height: r * 4.5), cornerRadius: r * 0.3), with: .color(Color(hex: 0x9a6a44)))
-        ctx.fill(Path(roundedRect: CGRect(x: tp.x - r * 0.62, y: tp.y - r * 4.4, width: r * 0.36, height: r * 4.5), cornerRadius: r * 0.18), with: .color(Color(hex: 0xb58a58)))
-        for (x, y, q) in [(0.0, -5.6, 2.3), (-1.6, -4.6, 1.6), (1.7, -4.7, 1.7), (0.3, -4.0, 1.5)] { ctx.fill(ellipsePath(tp.x + x * r + sin(T * 1.1 + x) * 1.5, tp.y + y * r, q * r, q * r * 0.86), with: .color(Color(hex: x == 0 ? 0x6cc27c : 0x5ab56e))) }
+        tree.fill(Path(roundedRect: CGRect(x: tp.x - r * 0.62, y: tp.y - r * 4.4, width: r * 1.24, height: r * 4.5), cornerRadius: r * 0.3), with: .color(Color(hex: 0x9a6a44)))
+        tree.fill(Path(roundedRect: CGRect(x: tp.x - r * 0.62, y: tp.y - r * 4.4, width: r * 0.36, height: r * 4.5), cornerRadius: r * 0.18), with: .color(Color(hex: 0xb58a58)))
+        for (x, y, q) in [(0.0, -5.6, 2.3), (-1.6, -4.6, 1.6), (1.7, -4.7, 1.7), (0.3, -4.0, 1.5)] { tree.fill(ellipsePath(tp.x + x * r + sin(T * 1.1 + x) * 1.5, tp.y + y * r, q * r, q * r * 0.86), with: .color(Color(hex: x == 0 ? 0x6cc27c : 0x5ab56e))) }
         // 새: 날아와 앉았다가 날아간다
         if s.acts[1] >= 0 {
             let p = s.acts[1], a = at(1, w, h), perch = CGPoint(x: a.x, y: a.y - r * 0.55)
@@ -114,7 +121,7 @@ final class CameraPlay: ToyModel {
             if p < 0.3 { let e = N2.ease(p / 0.3); x = perch.x + (1 - e) * r * 7; y = perch.y - (1 - e) * r * 5 - sin(e * .pi) * r; flap = 1 }
             else if p > 0.75 { let e = N2.ease((p - 0.75) / 0.25); x = perch.x - e * r * 8; y = perch.y - e * r * 6; flap = 1 }
             else { y -= abs(sin(p * 40)) * r * 0.16 }
-            var g = ctx; g.translateBy(x: x, y: y - r * 0.6); let d = Pen(g: g, k: r * 0.8)
+            var g = roll(ctx, 1); g.translateBy(x: x, y: y - r * 0.6); let d = Pen(g: g, k: r * 0.8)
             d.p([(0.5, 0.1), (1.3, -0.2), (1.2, 0.34)], Color(hex: 0xd9584a)); d.e(0, 0, 0.82, 0.76, .coral); d.e(-0.12, 0.26, 0.5, 0.4, Color(hex: 0xfbf3e2))
             d.turned(0.25, -0.1, flap > 0 ? sin(T * 30) * 1.1 - 0.6 : 0).e(0.24, 0.08, 0.5, 0.28, Color(hex: 0xc94f3c))
             let sing = flap == 0 ? abs(sin(p * 40)) : 0
@@ -124,13 +131,15 @@ final class CameraPlay: ToyModel {
         }
         // 덤불과 토끼
         let up = at(3, w, h), bu = s.acts[3] >= 0 ? sin(s.acts[3] * .pi) : 0
-        var bc = ctx; bc.clip(to: Path(CGRect(x: up.x - r * 3, y: up.y - r * 8, width: r * 6, height: r * 8 - r * 0.2)))
+        let bush = roll(ctx, 3)
+        var bc = bush; bc.clip(to: Path(CGRect(x: up.x - r * 3, y: up.y - r * 8, width: r * 6, height: r * 8 - r * 0.2)))
         N2.buddy(bc, 1, up.x, up.y + r * 2.6 - bu * r * 2.9, r: r, T: T, mouth: bu > 0.7 ? 0.6 : 0, joy: s.pose[3] < 0.8 ? 1 : 0, wave: bu > 0.6 ? 1 : 0, seed: 3, shadow: false)
-        for (x, y, q) in [(-1.5, -0.5, 1.1), (0.0, -0.8, 1.4), (1.5, -0.5, 1.15), (-0.6, -0.2, 1.0), (0.8, -0.2, 1.0)] { ctx.fill(ellipsePath(up.x + x * r, up.y + y * r + (x == 0 ? -bu * 2 : 0), q * r, q * r * 0.8), with: .color(Color(hex: y < -0.6 ? 0x5ab56e : 0x4fa873))) }
+        for (x, y, q) in [(-1.5, -0.5, 1.1), (0.0, -0.8, 1.4), (1.5, -0.5, 1.15), (-0.6, -0.2, 1.0), (0.8, -0.2, 1.0)] { bush.fill(ellipsePath(up.x + x * r, up.y + y * r + (x == 0 ? -bu * 2 : 0), q * r, q * r * 0.8), with: .color(Color(hex: y < -0.6 ? 0x5ab56e : 0x4fa873))) }
         // 방석 위의 고양이: 자다가 하품하며 기지개
         let cp = at(2, w, h), ya = s.acts[2] >= 0 ? sin(s.acts[2] * .pi) : 0
-        ctx.fill(ellipsePath(cp.x, cp.y + r * 0.1, r * 2.1, r * 0.6), with: .color(Color(hex: 0xc94f3c))); ctx.fill(ellipsePath(cp.x, cp.y - r * 0.05, r * 2.1, r * 0.6), with: .color(.coral))
-        var cg = ctx; cg.translateBy(x: cp.x, y: cp.y - r * 0.15)
+        let cushion = roll(ctx, 2)
+        cushion.fill(ellipsePath(cp.x, cp.y + r * 0.1, r * 2.1, r * 0.6), with: .color(Color(hex: 0xc94f3c))); cushion.fill(ellipsePath(cp.x, cp.y - r * 0.05, r * 2.1, r * 0.6), with: .color(.coral))
+        var cg = cushion; cg.translateBy(x: cp.x, y: cp.y - r * 0.15)
         let cd = Pen(g: cg, k: r), fur = Color(hex: N2.furs[2])
         cd.l([(0.9, -0.3), (1.7, -0.5 - ya * 0.9), (1.5, -1.0 - ya * 1.2)], shade(N2.furs[2], -0.16), 0.3)
         cd.e(0.3, -0.5 - ya * 0.1, 1.15 + ya * 0.2, 0.62 - ya * 0.08, fur); for q in [0.2, 0.6, 1.0] { cd.l([(q, -1.06), (q + 0.05, -0.7)], shade(N2.furs[2], -0.16), 0.1) }
@@ -138,17 +147,17 @@ final class CameraPlay: ToyModel {
         N2.head(cg, 2, -r * (0.75 + ya * 0.15), -r * (1.0 + ya * 0.5), r: r * 0.86, T: T, mouth: ya * 1.3, joy: 0, tilt: -ya * 0.3, seed: 2, shut: s.pose[2] < 0.8 && ya < 0.25 ? 0 : 1)
         if ya < 0.1, s.pose[2] > 0.8 { for j in 0..<2 { let e = (T * 0.4 + Double(j) * 0.5).truncatingRemainder(dividingBy: 1); cd.l([(-0.1 + e * 0.8, -1.9 - e * 1.2), (0.2 + e * 0.8, -1.9 - e * 1.2), (-0.1 + e * 0.8, -1.6 - e * 1.2), (0.2 + e * 0.8, -1.6 - e * 1.2)], Color(hex: 0x2f3b55, opacity: 0.5 * (1 - e)), 0.06) } }
         // 연못과 개구리
-        let pp = at(0, w, h), fp = s.acts[0]
-        ctx.fill(ellipsePath(pp.x, pp.y + 3, r * 3.3, r * 1.15), with: .color(Color(hex: 0x86bf88))); ctx.fill(ellipsePath(pp.x, pp.y, r * 3.1, r * 1.05), with: .color(Color(hex: 0x8ecdea)))
-        ctx.fill(ellipsePath(pp.x - r * 0.9, pp.y - r * 0.3 + sin(T * 1.2) * 1.5, r * 1.1, r * 0.16), with: .color(.white.opacity(0.5)))
-        ctx.fill(ellipsePath(pp.x - 0.2 * r, pp.y + 0.1 * r, 1.15 * r, 1.15 * r * 0.36), with: .color(Color(hex: 0x4fa873)))   // 개구리가 앉는 연잎
+        let pp = at(0, w, h), fp = s.acts[0], pond = roll(ctx, 0)
+        pond.fill(ellipsePath(pp.x, pp.y + 3, r * 3.3, r * 1.15), with: .color(Color(hex: 0x86bf88))); pond.fill(ellipsePath(pp.x, pp.y, r * 3.1, r * 1.05), with: .color(Color(hex: 0x8ecdea)))
+        pond.fill(ellipsePath(pp.x - r * 0.9, pp.y - r * 0.3 + sin(T * 1.2) * 1.5, r * 1.1, r * 0.16), with: .color(.white.opacity(0.5)))
+        pond.fill(ellipsePath(pp.x - 0.2 * r, pp.y + 0.1 * r, 1.15 * r, 1.15 * r * 0.36), with: .color(Color(hex: 0x4fa873)))   // 개구리가 앉는 연잎
         if fp >= 0 {
             let b = body(0, fp, w, h)
-            if fp > 0.85 || fp < 0.12 { for sg in [-1.0, 1.0] { ctx.stroke(ellipsePath(pp.x - r * 0.2, pp.y + r * 0.1, r * (1.3 + sg * 0.3), r * 0.4), with: .color(.white.opacity(0.7)), lineWidth: 2.5) } }
-            var g = ctx; g.translateBy(x: b.x, y: b.y + r * 1.2); let d = Pen(g: g, k: r)
+            if fp > 0.85 || fp < 0.12 { for sg in [-1.0, 1.0] { pond.stroke(ellipsePath(pp.x - r * 0.2, pp.y + r * 0.1, r * (1.3 + sg * 0.3), r * 0.4), with: .color(.white.opacity(0.7)), lineWidth: 2.5) } }
+            var g = pond; g.translateBy(x: b.x, y: b.y + r * 1.2); let d = Pen(g: g, k: r)
             for sg in [-1.0, 1.0] { d.l([(sg * 0.4, -0.5), (sg * 0.9, 0.2 + sin(fp * .pi) * 0.5), (sg * 0.7, 0.7 + sin(fp * .pi) * 0.7)], Color(hex: 0x5aa86a), 0.24) }
             N2.buddy(g, 3, 0, 0, r: r, T: T, mouth: 0.8, joy: 1, wave: 1, squash: -sin(fp * .pi) * 0.5, seed: 0, shadow: false)
-        } else { N2.buddy(ctx, 3, pp.x - r * 0.2, pp.y + r * 0.1, r: r, T: T, joy: s.pose[0] < 0.8 ? 1 : 0, squash: sin(T * 2) * 0.08, seed: 0, shadow: false) }
+        } else { N2.buddy(pond, 3, pp.x - r * 0.2, pp.y + r * 0.1, r: r, T: T, joy: s.pose[0] < 0.8 ? 1 : 0, squash: sin(T * 2) * 0.08, seed: 0, shadow: false) }
     }
 
     private func photoArt(_ ctx: GraphicsContext, _ ph: Photo, _ rc: CGRect, tilt: Double = 0) {
@@ -166,7 +175,7 @@ final class CameraPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, f = frame, sb = shutter
-        Self.scene(ctx, sw, sh, Snap(T: T, acts: acts, pose: pose))
+        Self.scene(ctx, sw, sh, Snap(T: T, acts: acts, pose: pose)) { self.rolls.on($0, $1) }
         // 찾기 창: 밖은 살짝 어둡고, 모서리 꺾쇠가 손가락을 따라온다
         var dim = Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)); dim.addPath(Path(roundedRect: f, cornerRadius: 14))
         ctx.fill(dim, with: .color(Color(hex: 0x2f3b55, opacity: 0.1)), style: FillStyle(eoFill: true))
@@ -196,10 +205,11 @@ final class CameraPlay: ToyModel {
         }
         // 셔터 단추
         let dn = press < 0.18 ? 1 - press / 0.18 : 0
-        N2.shadow(ctx, sb.c.x, sb.c.y + sb.r + 3, sb.r * 0.9, 0.16)
-        ctx.fill(ellipsePath(sb.c.x, sb.c.y + 5, sb.r, sb.r), with: .color(Color(hex: 0xb9483a)))
-        ctx.fill(ellipsePath(sb.c.x, sb.c.y + dn * 4, sb.r, sb.r), with: .color(.coral)); ctx.stroke(ellipsePath(sb.c.x, sb.c.y + dn * 4, sb.r * 0.74, sb.r * 0.74), with: .color(.white), lineWidth: sb.r * 0.1)
-        ctx.fill(ellipsePath(sb.c.x, sb.c.y + dn * 4, sb.r * 0.5, sb.r * 0.5), with: .color(.white.opacity(hot ? 0.9 : 0.55))); ctx.fill(ellipsePath(sb.c.x - sb.r * 0.36, sb.c.y - sb.r * 0.42 + dn * 4, sb.r * 0.2, sb.r * 0.12, -0.6), with: .color(.white.opacity(0.6)))
+        let btn = rolls.on(ctx, 5)
+        N2.shadow(btn, sb.c.x, sb.c.y + sb.r + 3, sb.r * 0.9, 0.16)
+        btn.fill(ellipsePath(sb.c.x, sb.c.y + 5, sb.r, sb.r), with: .color(Color(hex: 0xb9483a)))
+        btn.fill(ellipsePath(sb.c.x, sb.c.y + dn * 4, sb.r, sb.r), with: .color(.coral)); btn.stroke(ellipsePath(sb.c.x, sb.c.y + dn * 4, sb.r * 0.74, sb.r * 0.74), with: .color(.white), lineWidth: sb.r * 0.1)
+        btn.fill(ellipsePath(sb.c.x, sb.c.y + dn * 4, sb.r * 0.5, sb.r * 0.5), with: .color(.white.opacity(hot ? 0.9 : 0.55))); btn.fill(ellipsePath(sb.c.x - sb.r * 0.36, sb.c.y - sb.r * 0.42 + dn * 4, sb.r * 0.2, sb.r * 0.12, -0.6), with: .color(.white.opacity(0.6)))
         if flash < 0.3 { ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .color(.white.opacity(0.85 * (1 - flash / 0.3)))) }
         if let v = viewing, v < photos.count {                            // 크게 보기
             let e = N2.back(min(1, viewT / 0.3)), from = slot(v), w = min(sw * 0.86, sh * 0.9, 560), big = CGRect(x: sw / 2 - w / 2, y: sh / 2 - w * 0.43, width: w, height: w * 0.86)

@@ -20,6 +20,7 @@ final class RingsPlay: ToyModel {
     private var rock = 0.0, rockV = 0.0, ballBump = 9.0, doneT = -1.0
     private var gaze: CGPoint?, gazeT = 9.0
     private let paints: [QaPaint] = QaPaint.five
+    private var rolls = Rolls()   // 화면이 돌면 받침(꽂힌 고리째)과 바닥의 고리들이 굴러서 제자리를 찾는다
 
     private var wide: Bool { W > H * 1.15 }
     private var cx: Double { W / 2 }
@@ -53,7 +54,7 @@ final class RingsPlay: ToyModel {
     }
 
     func tick(_ date: Date, _ size: CGSize) {
-        let fresh = W == 0
+        let fresh = W == 0, flip = !fresh && (W > H) != (size.width > size.height)
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt)
         if fresh {
@@ -73,6 +74,7 @@ final class RingsPlay: ToyModel {
             switch r.state {
             case 0:
                 let s = slotAt(r.slot)
+                if flip { r.x = s.x; r.y = s.y; r.vx = 0; r.vy = 0 }        // 화면이 돌면 새 자리에 바로 두고 구르기만 보인다
                 r.vx += ((s.x - r.x) * 120 - r.vx * 13) * dt; r.vy += ((s.y - r.y) * 120 - r.vy * 13) * dt
                 r.x += r.vx * dt; r.y += r.vy * dt
                 r.rot += (0 - r.rot) * min(1, dt * 8); r.lie += (1 - r.lie) * min(1, dt * 8)
@@ -102,6 +104,7 @@ final class RingsPlay: ToyModel {
             rings[i] = r
         }
         if doneT >= 0 { doneT += dt; if doneT > 2.5, Qa.demo != 2 { doneT = -1; S.boing(PENTA[3], 0.5); rockV += 1.2; scatter(recolor: true) } }
+        rolls.track(size, dt, [CGPoint(x: cx, y: baseY - pegH / 2)] + rings.map { CGPoint(x: $0.x, y: $0.y) }, r: u * 0.2)
     }
 
     private func landed(_ i: Int, _ n: Int) {
@@ -137,7 +140,8 @@ final class RingsPlay: ToyModel {
         Backdrops.plain(ctx, W, H, 0xdcebe0, floor: 0xe4c595, floorY: fy / H)
 
         func loose(_ back: Bool) {
-            for r in rings where r.state == 0 && (slotAt(r.slot).y < baseY) == back {
+            for (i, r) in rings.enumerated() where r.state == 0 && (slotAt(r.slot).y < baseY) == back {
+                let ctx = rolls.on(ctx, i + 1)
                 Qa.contact(ctx, r.x, r.y + th * 0.62, rw(r.size) * 1.02, 0.2, flat: 0.16)
                 ring(ctx, r, r.x, r.y + sin(T * 1.8 + Double(r.size)) * 1.5, r.rot)
             }
@@ -145,8 +149,9 @@ final class RingsPlay: ToyModel {
         loose(true)
         // 흔들 받침과 막대(받침 바닥을 축으로 기운다)
         let bw = u * 0.27, pw = max(18, u * 0.062)
-        Qa.contact(ctx, cx, baseY + th * 0.5, bw * 1.05, 0.24, flat: 0.13)
-        var g = ctx
+        let stand = rolls.on(ctx, 0)
+        Qa.contact(stand, cx, baseY + th * 0.5, bw * 1.05, 0.24, flat: 0.13)
+        var g = stand
         g.translateBy(x: cx, y: baseY + th * 0.45); g.rotate(by: .radians(rock)); g.translateBy(x: -cx, y: -(baseY + th * 0.45))
         Qa.wood(g, Qa.rr(cx - pw / 2, baseY - pegH, pw, pegH, pw / 2), Qa.beech, vertical: true, seed: 5)
         if !holds.isEmpty, stack.count < 5 { Qa.glow(g, cx, baseY - pegH - ballR * 0.6, ballR * 2.3, T, Color(hex: 0xfff2b0), 0.9) }     // 여기에 끼워요

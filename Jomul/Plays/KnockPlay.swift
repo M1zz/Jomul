@@ -17,6 +17,7 @@ final class KnockPlay: ToyModel {
     private var phase = 0, pt = 0.0, knockT = -0.4, knockN = 0, won = false, poke = 9.0          // phase: 0 오는 중, 1 문밖에서 기다림, 2 인사, 3 돌아감
     private var open = QbSpring(), openTo = 0.0, drag: (id: Int, x0: Double, o0: Double, moved: Bool, knob: Bool)?
     private var kick = 9.0, bellT = 9.0, knobT = 9.0, mine = 9.0, mineAt = CGPoint.zero, creak = 0.0, idle = 0.0, taps = 0
+    private var rolls = Rolls()   // 화면이 돌면 문(문틀 · 문밖 손님 · 종까지)이 통째로 굴러서 제자리를 찾는다
 
     private var kind: Int { order[at % order.count] }
     private var wide: Bool { Qg.wide(W, H) }
@@ -56,6 +57,7 @@ final class KnockPlay: ToyModel {
             if Qe.demo == 4 { at = 2; round = 2; phase = 1; open.x = 0.45; openTo = 0.45 }                     // (확인용) 돼지, 문을 미는 중
         }
         let dt = clock.step(date); sparks.tick(dt)
+        rolls.track(size, dt, [CGPoint(x: W / 2, y: floorY - dh / 2)], r: dw / 2)
         kick += dt; bellT += dt; knobT += dt; mine += dt; creak += dt; idle += dt; poke += dt
         if Qe.demo == 1 { kick = min(kick, 0.07); knockT = min(knockT, 0.3) }
         if Qe.demo == 2 { pt = min(pt, 0.4) } else if Qe.demo == 3 { pt = clamp(pt, 1.2, 1.5) } else if Qe.demo == 4 { knockT = -1 }
@@ -238,7 +240,7 @@ final class KnockPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         Backdrops.plain(ctx, W, H, 0xf7e3c6, floor: 0xd8b07e, floorY: 0.8)
-        drawDoor(ctx)
+        drawDoor(rolls.on(ctx, 0))
         sparks.draw(ctx)
     }
 

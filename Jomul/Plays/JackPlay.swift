@@ -22,6 +22,7 @@ final class JackPlay: ToyModel {
     private var bag: [K] = [], friend = K.chick
     private let tints: [QaPaint] = [.sky, .sage, .plum, .coral]
     private var tint = 0
+    private var rolls = Rolls()   // 화면이 돌면 상자가 손잡이 · 친구와 함께 굴러서 제자리를 찾는다
 
     private var bs: Double { pad ? 300 : wide ? H * 0.42 : min(u * 0.5, H * 0.3) }
     private var bx: Double { pad ? W / 2 - 16 : W * (wide ? 0.47 : 0.44) }
@@ -43,6 +44,7 @@ final class JackPlay: ToyModel {
         let fresh = W == 0
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt)
+        rolls.track(size, dt, [CGPoint(x: bx, y: by - bs / 2)], r: bs / 2)
         if fresh { nextFriend() }
         if fresh, Qa.demo == 1 { pos = tunes[tune].count - 3 }               // (확인용) 가락이 거의 끝나 덜덜 떠는 상자
         if fresh, Qa.demo == 2 { open = true; target = 1; out = 0; outV = 7; popT = 0; Cheer.win(&sparks, bx, top - sl) }
@@ -80,8 +82,9 @@ final class JackPlay: ToyModel {
         Backdrops.plain(ctx, W, H, 0xfbeed6, floor: 0xddbb8c, floorY: fy / H)
         let prog = open ? 0 : Double(pos) / Double(tunes[tune].count)
         let jit = sin(T * 38) * prog * 2.2 + Qa.jelly(shakeT, 0.3, 30) * 3
-        Qa.contact(ctx, bx, by + 3, bs * 0.66, 0.26, flat: 0.12)
-        var g = ctx
+        let box = rolls.on(ctx, 0)
+        Qa.contact(box, bx, by + 3, bs * 0.66, 0.26, flat: 0.12)
+        var g = box
         g.translateBy(x: jit, y: -abs(jit) * 0.4)
         let sq = Qa.jelly(popT, 0.5, 20) * 0.06                              // 벌컥 열릴 때 상자가 움찔
         g.translateBy(x: bx, y: by); g.scaleBy(x: 1 - sq, y: 1 + sq); g.translateBy(x: -bx, y: -by)

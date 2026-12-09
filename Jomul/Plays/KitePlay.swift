@@ -23,6 +23,7 @@ final class KitePlay: ToyModel {
     private var prize = 0, prizeX = 0.0, prizeT = -1.0
     private var fingers: [Int: (x: Double, y: Double)] = [:]
     private var gust = 0.0, whoosh = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 곰(언덕 · 얼레 · 연줄) · 연 · 꼭대기 친구가 굴러서 제자리를 찾는다
 
     private var rest: Double { H * 0.24 }
     private var top: Double { H * 1.95 }
@@ -66,6 +67,8 @@ final class KitePlay: ToyModel {
             prizeT += dt
             if prizeT > 2.6 { prizeT = -1; prize = (prize + 1) % Self.prizes.count; prizeX = W * (kx < W / 2 ? 0.76 : 0.24) }
         }
+        let q = kite
+        rolls.track(size, dt, [CGPoint(x: bearAt.x, y: bearAt.y - fk), CGPoint(x: q.x, y: q.y), CGPoint(x: prizeX, y: sy(top))], r: fk)
     }
 
     // MARK: 그리기
@@ -80,25 +83,26 @@ final class KitePlay: ToyModel {
         // 하늘 한 색, 땅은 색 띠 하나(연이 올라가면 아래로 물러난다)
         Backdrops.plain(ctx, W, H, 0xbfe3f5, floor: 0x92d8a3, floorY: 0.74 + cam / H)
         let pk = u * 0.09 * (prizeT >= 0 ? 1 + 0.25 * abs(sin(prizeT * 6)) : 1)
-        if prizeT < 0 { Qe.glow(ctx, prizeX, sy(top) + sin(T * 1.5) * 5, pk * 2.0, .white, t: T, o: 0.5) }
-        ctx.thing(Self.prizes[prize], prizeX, sy(top) + pk + sin(T * 1.5) * 5, k: pk, t: T, on: prizeT >= 0, shadow: false)
+        let pz = rolls.on(ctx, 2), bc = rolls.on(ctx, 0), kc = rolls.on(ctx, 1)
+        if prizeT < 0 { Qe.glow(pz, prizeX, sy(top) + sin(T * 1.5) * 5, pk * 2.0, .white, t: T, o: 0.5) }
+        pz.thing(Self.prizes[prize], prizeX, sy(top) + pk + sin(T * 1.5) * 5, k: pk, t: T, on: prizeT >= 0, shadow: false)
         // 곰: 연을 올려다보며 줄을 잡고, 세게 당기면 뒤로 버틴다
         let b = bearAt, taut = clamp(hypot(vx, vh) / 300, 0, 1), cheer = bear.joy < 1.1
         let lift = cam - (b.y - H * 0.8)                                       // 땅이 곰보다 더 멀어진 만큼: 곰이 딛고 선 언덕 꼭대기가 드러난다
         if lift > 1 {
-            var m = ctx; m.opacity = min(1, lift / (H * 0.06))
+            var m = bc; m.opacity = min(1, lift / (H * 0.06))
             let mw = max(W * (wide ? 0.34 : 0.62), fk * 5.2), mh = H * 0.5
             m.fill(ellipsePath(b.x + mw * 0.1, b.y + mh - fk * 0.16, mw, mh), with: .linearGradient(Gradient(colors: [Color(hex: 0x9ddcaa), Color(hex: 0x78c98f)]), startPoint: CGPoint(x: 0, y: b.y - fk * 0.2), endPoint: CGPoint(x: 0, y: H)))
             m.fill(ellipsePath(b.x + mw * 0.1, b.y + mh - fk * 0.16, mw, mh), with: .linearGradient(Gradient(colors: [.white.opacity(0.22), .white.opacity(0)]), startPoint: CGPoint(x: 0, y: b.y - fk * 0.2), endPoint: CGPoint(x: 0, y: b.y + fk * 0.5)))
         }
-        bear.draw(ctx, b.x, b.y, k: fk, armL: cheer ? 2.6 : 0.42 + taut * 0.5, armR: raise, lean: -taut * 0.07)
+        bear.draw(bc, b.x, b.y, k: fk, armL: cheer ? 2.6 : 0.42 + taut * 0.5, armR: raise, lean: -taut * 0.07)
         // 연줄
         let q2 = kite, h = hand
         var line = Path()
         line.move(to: CGPoint(x: h.x, y: h.y))
         line.addQuadCurve(to: CGPoint(x: q2.x, y: q2.y), control: CGPoint(x: (h.x + q2.x) / 2, y: (h.y + q2.y) / 2 + 60 * (1 - taut) + 12))
-        ctx.stroke(line, with: .color(.white.opacity(0.95)), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
-        ctx.fill(ellipsePath(h.x, h.y, fk * 0.14, fk * 0.14), with: .color(.coral))                       // 얼레
+        bc.stroke(line, with: .color(.white.opacity(0.95)), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))   // 연줄은 곰 손에 매여 곰과 함께
+        bc.fill(ellipsePath(h.x, h.y, fk * 0.14, fk * 0.14), with: .color(.coral))                       // 얼레
         // 꼬리: 날아가는 반대쪽으로 나부끼는 리본
         let n = hypot(vx * 0.004, vh * 0.004 + 1), tx = -vx * 0.004 / n, ty = (vh * 0.004 + 1) / n
         let bx = q2.x - sin(q2.rot) * k * 1.1, by = q2.y + cos(q2.rot) * k * 1.1
@@ -109,14 +113,14 @@ final class KitePlay: ToyModel {
             tail.addLine(to: pt)
             if j % 2 == 0 { bows.append((pt, atan2(ty, tx) + sin(T * 6 - f) * 0.5)) }
         }
-        ctx.stroke(tail, with: .color(.coral), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+        kc.stroke(tail, with: .color(.coral), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
         for (i, bw) in bows.enumerated() {
-            let d = ctx.pen(bw.0.x, bw.0.y, k: k * 0.2).turned(0, 0, bw.1 + .pi / 2), c: Color = [.mustard, .sky, .sage][i % 3]
+            let d = kc.pen(bw.0.x, bw.0.y, k: k * 0.2).turned(0, 0, bw.1 + .pi / 2), c: Color = [.mustard, .sky, .sage][i % 3]
             d.p([(0, 0), (-1, -0.6), (-1, 0.6)], c); d.p([(0, 0), (1, -0.6), (1, 0.6)], c); d.e(0, 0, 0.26, 0.26, .white)
         }
         // 연: 네 조각 색종이와 살, 얼굴. 빠르면 길쭉해진다
         let fast = clamp(hypot(vx, vh) / 900, 0, 0.12)
-        var g = ctx
+        var g = kc
         g.translateBy(x: q2.x, y: q2.y); g.rotate(by: .radians(q2.rot)); g.scaleBy(x: 1 - fast, y: 1 + fast)
         g.fill(Pen(g: g, k: k).path([(0, -0.94), (0.78, -0.04), (0, 1.18), (-0.78, -0.04)]).applying(CGAffineTransform(translationX: 3, y: 6)), with: .color(.black.opacity(0.1)))
         let d = Pen(g: g, k: k)

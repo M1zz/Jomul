@@ -26,6 +26,7 @@ final class TiltModel: ObservableObject, ToyModel {
     private var form = OtForm.tall
     private var inner = CGRect.zero          // 구슬이 굴러다니는 판 안쪽
     private var sparks = Sparks()
+    private var rolls = Rolls()   // 화면이 돌면 구슬들이 굴러서 제자리를 찾는다(쟁반은 그대로)
     private var wallY: Double { form == .pad ? H * 0.2 : (form == .tall ? H * 0.2 : H * 0.22) }
 
     func start() {
@@ -81,6 +82,7 @@ final class TiltModel: ObservableObject, ToyModel {
         layout(size)
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
+        rolls.track(size, dt, balls.map { CGPoint(x: $0.x, y: $0.y) }, r: u)
         guard dt > 0, W > 0 else { return }
         readGravity()
         sparks.tick(dt)
@@ -162,10 +164,10 @@ final class TiltModel: ObservableObject, ToyModel {
         bd.pen(inner.maxX - inner.width * 0.2, inner.maxY - s * 0.16, k: s * 0.07).star(0, 0, 1, Qb.c(Qb.sage, 0.35), -0.3)
         bd.stroke(Path(roundedRect: inner.insetBy(dx: -3, dy: -3), cornerRadius: 20), with: .color(Qb.c(0x3a2640, 0.2)), lineWidth: 14)   // 틀이 판에 드리운 그늘
         for (i, b) in balls.enumerated() {
-            let r = r(i)
+            let r = r(i), ctx = b.grab == nil ? rolls.on(ctx, i) : ctx   // 손에 든 구슬은 손가락 아래에
             ctx.fill(ellipsePath(b.x + gx * 8 + 2, b.y + gy * 8 + 5, r, r), with: .color(Qb.c(0x3a2640, 0.2)))
         }
-        for (i, b) in balls.enumerated() { Ot.thing(ctx, b.mat, round: true, x: b.x, y: b.y, half: r(i) * (b.grab != nil ? 1.08 : 1), angle: b.rot) }
+        for (i, b) in balls.enumerated() { Ot.thing(b.grab == nil ? rolls.on(ctx, i) : ctx, b.mat, round: true, x: b.x, y: b.y, half: r(i) * (b.grab != nil ? 1.08 : 1), angle: b.rot) }
         sparks.draw(ctx)
     }
 

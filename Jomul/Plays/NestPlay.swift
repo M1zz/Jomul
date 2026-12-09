@@ -20,6 +20,7 @@ final class NestPlay: ToyModel {
     private var nextID = 0, doneT = -1.0
     private var gaze: CGPoint?, gazeT = 9.0
     private let paints: [QaPaint] = QaPaint.five
+    private var rolls = Rolls()   // 화면이 돌면 컵 더미마다 굴러서 제자리를 찾는다(끌고 있는 더미는 손가락 아래)
 
     private var wide: Bool { W > H * 1.15 }
     private var pad: Bool { Qa.pad(W, H) }
@@ -53,7 +54,7 @@ final class NestPlay: ToyModel {
     }
 
     func tick(_ date: Date, _ size: CGSize) {
-        let fresh = W == 0
+        let fresh = W == 0, flip = !fresh && (W > H) != (size.width > size.height)
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt)
         if fresh {
@@ -69,7 +70,7 @@ final class NestPlay: ToyModel {
         }
         gazeT += dt
         for p in piles {
-            let b = base(p), k = min(1, dt * (p.drag == nil ? 11 : 30))
+            let b = base(p), k = flip ? 1 : min(1, dt * (p.drag == nil ? 11 : 30))      // 화면이 돈 순간엔 새 자리로 바로 옮기고 구르기만 보인다
             var up = 0.0
             for (r, c) in p.cups.enumerated() {
                 var ty = b.y, tf = 0.0
@@ -79,6 +80,8 @@ final class NestPlay: ToyModel {
                 cups[c].f += (tf - cups[c].f) * min(1, dt * 12); cups[c].spin *= max(0, 1 - dt * 7); cups[c].hop += dt
             }
         }
+        let spots = piles.map { p in CGPoint(x: cups[p.cups[0]].x, y: cups[p.cups[0]].y - hk / 2) }
+        rolls.track(size, dt, spots, r: cw / 2)
         if doneT >= 0 {
             doneT += dt
             if doneT > 2.5, Qa.demo < 2, let i = piles.firstIndex(where: { $0.cups.count == 5 }) {
@@ -122,6 +125,7 @@ final class NestPlay: ToyModel {
         }
         let hovered = Set(piles.compactMap { $0.hover })
         for p in order {
+            let ctx = p.drag == nil ? rolls.on(ctx, piles.firstIndex { $0.id == p.id } ?? 0) : ctx
             let b = base(p), big = w(p.cups[0])
             if hovered.contains(p.id) { Qa.glow(ctx, b.x, b.y - height(p) * 0.6, big * 1.25, T, Color(hex: 0xfff2b0), 0.9) }       // 여기에 놓으면 포개진다
             if p.drag == nil { Qa.contact(ctx, b.x, b.y + 2, big * 0.5, 0.24, flat: 0.16) } else { Qa.contact(ctx, b.x, b.y + hk * 0.5, big * 0.42, 0.12, flat: 0.2) }

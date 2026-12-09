@@ -22,6 +22,7 @@ final class YoyoPlay: ToyModel {
     private var wantUp = 0.0, lastA = 0.0, phi = 0.0, looping = 0.0, loopT = 0.0
     private var idle = 0.0, nudge = 0.0, hum = 0.0, winT = 9.0, kicked = false
     private var amp = 0.0, trim = 0.0, ox = 0.0, oy = 0.0, over = 0.0      // 흔들린 폭, 화면에 맞추려 잠깐 감은 줄, 한 바퀴 돌 때 고리가 비켜 주는 만큼, 범위 끝에서 더 끌려간 만큼
+    private var rolls = Rolls()   // 화면이 돌면 고리에 매달린 요요가 줄째 굴러서 제자리를 찾는다
 
     private var wide: Bool { W > H * 1.15 }
     private var u: Double { N2.unit(W, H) }
@@ -48,6 +49,7 @@ final class YoyoPlay: ToyModel {
     func tick(_ date: Date, _ size: CGSize) {
         if W != size.width || H != size.height { W = size.width; H = size.height; reset() }
         let dt = clock.step(date); sparks.tick(dt)
+        rolls.track(size, dt, [CGPoint(x: hx, y: (hy + py) / 2)], r: R)
         guard dt > 0 else { return }
         if N2.demo > 0, N2.demo < 90 { auto(dt) }
         fx = fx * 0.55 + ax / dt * 0.45; fy = fy * 0.55 + ay / dt * 0.45; ax = 0; ay = 0
@@ -220,10 +222,11 @@ final class YoyoPlay: ToyModel {
         }
     }
 
-    func draw(_ ctx: GraphicsContext) {
+    func draw(_ base: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, skin = Self.skins[look]
-        Backdrops.plain(ctx, W, H, 0xfdebd0)
+        Backdrops.plain(base, W, H, 0xfdebd0)
+        let ctx = ctl == nil ? rolls.on(base, 0) : base                    // 고리 · 줄 · 요요는 한 붓으로(손가락이 쥔 동안은 그대로)
         // 줄: 팽팽하면 곧게(막 당겨졌을 땐 파르르), 느슨하면 아래로 늘어진다
         let mx = (hx + px) / 2, my = (hy + py) / 2, dist = max(1, hypot(px - hx, py - hy))
         var line = Path()
@@ -254,7 +257,7 @@ final class YoyoPlay: ToyModel {
         g.translateBy(x: px, y: py); g.scaleBy(x: 1 + sq - sp, y: 1 - sq + sp)
         let mood = winT < 1.5 ? 3 : mode == .sleep && spin <= 7 ? 4 : mode == .held ? 0 : 2
         Self.toy(g, R: R, ang: ang + nudge / (R * 0.5), look: look, lit: winT < 1.2 ? 8 : trips, fast: fast, T: T, mood: mood)
-        sparks.draw(ctx)
+        sparks.draw(base)
     }
 
     // MARK: 손

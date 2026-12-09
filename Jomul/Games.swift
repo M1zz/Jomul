@@ -95,9 +95,11 @@ final class GameModel: ObservableObject, ToyModel {
         last = now; T += dt
         switch mode {
         case 1: rolls.track(size, dt, (0..<3).map { cupAt($0) }, r: u * 0.14)
-        case 2: rolls.track(size, dt, tray.indices.map { trayAt($0) }, r: u * 0.055)
+        case 2: rolls.track(size, dt, tray.indices.map { trayAt($0) } + [CGPoint(x: W / 2, y: H * 0.7)], r: u * 0.055)   // 밥 접시들 + 먹는 친구
         case 3: rolls.track(size, dt, (0..<5).map { noteAt($0) }, r: u * 0.08)
-        default: rolls.track(size, dt, (0..<5).map { spotAt($0) }, r: u * 0.12)
+        default:   // 숨는 곳 다섯 + 찾은 친구들
+            let found = hiders.map { CGPoint(x: $0.x, y: $0.y) }
+            rolls.track(size, dt, (0..<5).map { spotAt($0) } + found, r: u * 0.12)
         }
         for i in bits.indices { bits[i].t += dt; bits[i].vy += (bits[i].kind == 1 ? 0 : 500) * dt; bits[i].x += bits[i].vx * dt; bits[i].y += bits[i].vy * dt }
         bits.removeAll { $0.t > $0.life }
@@ -227,13 +229,14 @@ final class GameModel: ObservableObject, ToyModel {
     private func feed(_ ctx: GraphicsContext) {
         let k = u * 0.2 * (1 + 0.025 * Double(fed % 4)), ax = W / 2 + (shake < 0.4 ? sin(shake * 34) * 9 : 0), ay = H * 0.7
         let bite = chomp < 0.55 ? sin(chomp * 22) * 0.07 : 0, joy = doneT >= 0 ? abs(sin(doneT * 8)) * u * 0.05 : 0
-        thing(ctx, actor, ax, ay - joy, k, sx: 1 + bite, sy: 1 - bite)
+        let pal = rolls.on(ctx, tray.count)   // 먹는 친구와 생각 풍선은 한 붓
+        thing(pal, actor, ax, ay - joy, k, sx: 1 + bite, sy: 1 - bite)
         // 먹고 싶은 것(생각 풍선)
         if fly == nil, doneT < 0, chomp > 0.6 {
             let bx = W / 2 + k * 1.25, by = ay - k * 2.0, r = u * 0.085 * (1 + 0.04 * sin(T * 3))
-            for (dx, dy, s) in [(-0.9, 1.25, 0.14), (-0.62, 0.95, 0.22)] { ctx.fill(ellipsePath(bx + dx * r, by + dy * r, r * s, r * s), with: .color(.white)) }
-            ctx.fill(ellipsePath(bx, by, r, r * 0.92), with: .color(.white))
-            var g = ctx; g.translateBy(x: bx, y: by + r * 0.5)
+            for (dx, dy, s) in [(-0.9, 1.25, 0.14), (-0.62, 0.95, 0.22)] { pal.fill(ellipsePath(bx + dx * r, by + dy * r, r * s, r * s), with: .color(.white)) }
+            pal.fill(ellipsePath(bx, by, r, r * 0.92), with: .color(.white))
+            var g = pal; g.translateBy(x: bx, y: by + r * 0.5)
             Things.draw(g, tray[want], k: r * 0.5, a: 0, on: false, t: T)
         }
         // 밥상
@@ -280,8 +283,8 @@ final class GameModel: ObservableObject, ToyModel {
             let r = rustle[i] < 0.4 ? sin(rustle[i] * 40) * 0.06 * (1 - rustle[i] / 0.4) : 0
             thing(ctx, spots[i], p.x, p.y, k, sx: 1 + r, sy: 1 - r)
         }
-        for h in hiders where h.found {
-            thing(ctx, actor, h.x, h.y - abs(sin(h.foundT * 6)) * u * 0.03 * max(0.3, 1 - h.foundT / 3), u * 0.075)
+        for (n, h) in hiders.enumerated() where h.found {
+            thing(rolls.on(ctx, 5 + n), actor, h.x, h.y - abs(sin(h.foundT * 6)) * u * 0.03 * max(0.3, 1 - h.foundT / 3), u * 0.075)
         }
         // 아직 숨어 있는 친구 수
         let left = hiders.filter { !$0.found }.count

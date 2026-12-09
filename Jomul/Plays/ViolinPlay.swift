@@ -14,6 +14,7 @@ final class ViolinPlay: ToyModel {
     private var amp = [Double](repeating: 0, count: 4), pluck = [Double](repeating: 9, count: 4)
     private var bowX = QdSpring(), bowY = QdSpring(), bowA = QdSpring()
     private var idle = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 바이올린이 활과 함께 굴러서 제자리를 찾는다(손 기준으로는 늘 같은 쪽으로 누워 있다)
     deinit { QiHold.shared.rest() }
 
     // MARK: 자리(바이올린 좌표: 가운데가 원점, 목이 위쪽)
@@ -79,6 +80,7 @@ final class ViolinPlay: ToyModel {
         // 활: 손가락을 따라가고, 놓으면 줄 위에 비스듬히 눕는다
         if let id = bowId, let s = strokes[id] { bowX.step(Double(s.p.x), dt, k: 900, c: 44); bowY.step(Double(s.p.y), dt, k: 900, c: 44); bowA.step(0, dt, k: 200, c: 18) }
         else { bowX.step(bw * 0.05 + (idle > 5 ? sin(clock.T * 1.6) * bw * 0.14 : 0), dt, k: 60, c: 11); bowY.step(Lh * 0.1, dt, k: 60, c: 11); bowA.step(-0.14, dt, k: 60, c: 9) }
+        rolls.track(size, dt, [c], r: bw * 0.5, lean: false)
     }
 
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {
@@ -177,11 +179,13 @@ final class ViolinPlay: ToyModel {
         if Qi.demo == 99 { Qi.iconSheet(ctx, W, H, clock.T); return }
         let T = clock.T
         Backdrops.plain(ctx, W, H, 0xf6eadf)
-        if !wide { Qe.shadow(ctx, c.x, c.y + Lh * 0.5, bw * 0.42, o: 0.12) }
-        // 바이올린(가로 화면에서는 왼쪽으로 눕힌다)과 활
-        var g = ctx; g.translateBy(x: c.x, y: c.y); if wide { g.rotate(by: .radians(-.pi / 2)) }
+        let vc = rolls.on(ctx, 0)
+        if !wide { Qe.shadow(vc, c.x, c.y + Lh * 0.5, bw * 0.42, o: 0.12) }
+        // 바이올린(가로 화면에서는 왼쪽으로 눕힌다)과 활(켜는 동안의 활은 손가락 아래 그대로)
+        var g = vc; g.translateBy(x: c.x, y: c.y); if wide { g.rotate(by: .radians(-.pi / 2)) }
+        var bg = bowId == nil ? vc : ctx; bg.translateBy(x: c.x, y: c.y); if wide { bg.rotate(by: .radians(-.pi / 2)) }
         violin(g, T)
-        bow(g)
+        bow(bg)
         notes.draw(ctx); sparks.draw(ctx)
     }
 }

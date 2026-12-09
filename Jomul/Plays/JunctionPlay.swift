@@ -15,6 +15,7 @@ final class JunctionPlay: ToyModel {
     private var riders: [K?] = [.chick, nil], slots: [K?] = [.frog, .bear, .penguin], hops: [Hop] = [], stops = 0
     private var seen = Set<Int>(), winT = -1.0, round = 0, idle = 0.0
     private var farmT = 9.0, fishT = 9.0, clatter = 9.0, hillT = 9.0, pondT = 9.0, hid = false, started = false
+    private var rolls = Rolls()   // 화면이 돌면 새로 짠 기찻길 판(연못 · 역 · 언덕 · 손잡이 · 기차까지) 전체가 굴러서 제자리를 찾는다
 
     private var wide: Bool { W > H }
     private var pad: Bool { Qe.pad(W, H) }
@@ -114,6 +115,7 @@ final class JunctionPlay: ToyModel {
             if Qe.demo == 3 { hist = [1, 2, 0]; dist = marks[2] - 2; speed = 60; seen = [0, 2, 3] }                      // (확인용) 굴에서 나와 잔치
         }
         let dt = clock.step(date); sparks.tick(dt)
+        rolls.track(size, dt, [CGPoint(x: cx, y: cy)], r: hl)
         for i in 0..<2 { lever[i].step(sw[i] ? 1 : -1, dt, k: 260, c: 14); leverAge[i] += dt }
         farmT += dt; fishT += dt; clatter += dt; hillT += dt; pondT += dt; toot += dt; idle += dt; boost = max(0, boost - dt); halt = max(0, halt - dt)
         if Qe.demo == 1, stops > 0 { halt = 1; for i in hops.indices { hops[i].t = min(hops[i].t, 0.3) } }
@@ -162,7 +164,7 @@ final class JunctionPlay: ToyModel {
     // MARK: 그리기
 
     private func drawGround(_ ctx: GraphicsContext) {
-        let T = clock.T, g = ctx
+        let T = clock.T, g = rolls.on(ctx, 0)
         Backdrops.plain(ctx, W, H, 0xbfe8b8)
         // 강과 연못
         let pond = P(-0.25, 0.69), out = P(-0.25, 1.9), blue = Color(hex: 0x8ecbe8)
@@ -177,8 +179,8 @@ final class JunctionPlay: ToyModel {
         // 역 승강장
         let a = slotAt(0), b = slotAt(2), pw = tw * 1.7
         let plat = CGRect(x: Double(min(a.x, b.x)) - pw / 2, y: Double(min(a.y, b.y)) - pw * (wide ? 0.5 : 0.42), width: abs(Double(b.x - a.x)) + pw, height: abs(Double(b.y - a.y)) + pw * (wide ? 0.72 : 0.84))
-        Qe.wood(ctx, plat, radius: 12, Color(hex: 0xf3dfbd), under: 6)
-        ctx.fill(Path(roundedRect: plat.insetBy(dx: 5, dy: 5), cornerRadius: 8), with: .color(.white.opacity(0.25)))
+        Qe.wood(g, plat, radius: 12, Color(hex: 0xf3dfbd), under: 6)
+        g.fill(Path(roundedRect: plat.insetBy(dx: 5, dy: 5), cornerRadius: 8), with: .color(.white.opacity(0.25)))
     }
 
     private func drawTrack(_ ctx: GraphicsContext) {
@@ -331,7 +333,8 @@ final class JunctionPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0, !routes.isEmpty else { return }
-        drawGround(ctx); drawTrack(ctx); drawScenery(ctx); drawTrain(ctx); drawHill(ctx); drawLevers(ctx)
+        let board = rolls.on(ctx, 0)
+        drawGround(ctx); drawTrack(board); drawScenery(board); drawTrain(board); drawHill(board); drawLevers(board)
         sparks.draw(ctx)
     }
 

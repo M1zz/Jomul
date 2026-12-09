@@ -12,6 +12,7 @@ final class PullDuckPlay: ToyModel {
     private var ring = CGPoint.zero, ringId: Int?, eye: CGPoint?
     private var vel = CGVector.zero, speed = 0.0, still = 9.0, quacked = true, clackT = 0.0, moved = 0.0
     private var autoT = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 오리 넷과 놓인 고리가 굴러서 제자리를 찾는다
 
     private var wide: Bool { W > H * 1.15 }
     private var u: Double { N2.unit(W, H) }
@@ -49,7 +50,7 @@ final class PullDuckPlay: ToyModel {
             trail = trail.map { CGPoint(x: $0.x * W / old.0, y: $0.y * H / old.1) }; ring = CGPoint(x: ring.x * W / old.0, y: ring.y * H / old.1)
         }
         let dt = clock.step(date); sparks.tick(dt)
-        guard dt > 0 else { place(0); return }
+        guard dt > 0 else { place(0); roll(size, dt); return }
         if N2.demo > 0, N2.demo < 90 {                                  // (확인용) 혼자 끌려 다닌다. 2는 2초 뒤에 놓는다
             autoT += dt
             let go = N2.demo == 1 || autoT < 2.0, c = at(0.5, wide ? 0.5 : 0.47)
@@ -79,6 +80,11 @@ final class PullDuckPlay: ToyModel {
             quacked = true; moved = 0
             for i in 0..<4 { DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.17) { [weak self] in self?.quack(i) } }
         }
+        roll(size, dt)
+    }
+    private func roll(_ size: CGSize, _ dt: Double) {
+        let spots = ducks.indices.map { CGPoint(x: ducks[$0].x, y: ducks[$0].y - half($0)) }
+        rolls.track(size, dt, spots + [ring], r: sz * 0.5)
     }
     /// 오리들을 길 위에 놓는다
     private func place(_ dt: Double) {
@@ -141,7 +147,7 @@ final class PullDuckPlay: ToyModel {
         Backdrops.plain(ctx, W, H, 0xbfe3f2, floor: 0xb7e2a4, floorY: hz / H)
         // 깊이 차례로(아래쪽 오리가 앞)
         var items: [(y: Double, f: () -> Void)] = []
-        for i in ducks.indices { items.append((ducks[i].y, { [self] in duck(ctx, i, T) })) }
+        for i in ducks.indices { items.append((ducks[i].y, { [self] in duck(rolls.on(ctx, i), i, T) })) }
         // 줄(오리들 사이와 고리까지)
         for i in 1..<4 { cord(ctx, hook(i - 1, front: false), hook(i, front: true), sz * 0.42) }
         let hk = hook(0, front: true)
@@ -150,10 +156,11 @@ final class PullDuckPlay: ToyModel {
         for it in items.sorted(by: { $0.y < $1.y }) { it.f() }
         // 고리
         let rr = clamp(u * 0.058, 22, 30), pulse = ringId == nil ? 1 + sin(T * 3) * 0.05 : 1.12
-        if ringId == nil { N2.glow(ctx, ring.x, ring.y, rr * 2.2, T) }
-        ctx.stroke(ellipsePath(ring.x, ring.y + 3, rr * pulse, rr * pulse), with: .color(Color(hex: 0x2f3b55, opacity: 0.18)), lineWidth: rr * 0.42)
-        ctx.stroke(ellipsePath(ring.x, ring.y, rr * pulse, rr * pulse), with: .color(.coral), lineWidth: rr * 0.42)
-        ctx.stroke(Path { p in p.addArc(center: ring, radius: rr * pulse, startAngle: .radians(3.4), endAngle: .radians(4.6), clockwise: false) }, with: .color(.white.opacity(0.5)), style: StrokeStyle(lineWidth: rr * 0.14, lineCap: .round))
+        let rg = ringId == nil ? rolls.on(ctx, ducks.count) : ctx           // 손에 든 고리는 손가락 아래 그대로
+        if ringId == nil { N2.glow(rg, ring.x, ring.y, rr * 2.2, T) }
+        rg.stroke(ellipsePath(ring.x, ring.y + 3, rr * pulse, rr * pulse), with: .color(Color(hex: 0x2f3b55, opacity: 0.18)), lineWidth: rr * 0.42)
+        rg.stroke(ellipsePath(ring.x, ring.y, rr * pulse, rr * pulse), with: .color(.coral), lineWidth: rr * 0.42)
+        rg.stroke(Path { p in p.addArc(center: ring, radius: rr * pulse, startAngle: .radians(3.4), endAngle: .radians(4.6), clockwise: false) }, with: .color(.white.opacity(0.5)), style: StrokeStyle(lineWidth: rr * 0.14, lineCap: .round))
         sparks.draw(ctx)
     }
 

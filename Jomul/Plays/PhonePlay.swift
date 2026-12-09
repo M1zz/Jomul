@@ -13,6 +13,7 @@ final class PhonePlay: ToyModel {
     private var onHook = true, recv = CGPoint.zero, recvV = CGVector.zero, recvA = 0.0, recvId: Int?, recvTap = 9.0, recvGrab = CGPoint.zero, recvMoved = 0.0
     private var said = 0, saidT = 9.0, reply = 0, replyT = 0.0, mouth = 9.0, bye = -1.0, bubble = N2.Spring()
     private var roll = 0.0, rollV = 0.0, rollId: Int?, rollLast = 0.0, rollAcc = 0.0, shake = 9.0, eye: CGPoint?, jump = N2.Spring()
+    private var rolls = Rolls()   // 화면이 돌면 전화기 · 떨어져 있는 수화기 · 말풍선이 굴러서 제자리를 찾는다
 
     private var wide: Bool { W > H * 1.15 }
     private var pad: Bool { N2.pad(W, H) }
@@ -46,7 +47,7 @@ final class PhonePlay: ToyModel {
     }
 
     func tick(_ date: Date, _ size: CGSize) {
-        let first = W == 0
+        let first = W == 0, flip = !first && (W > H) != (size.width > size.height)
         W = size.width; H = size.height
         if first {
             recv = cradle
@@ -83,11 +84,13 @@ final class PhonePlay: ToyModel {
         // 수화기: 걸이 위 / 귀 옆에 떠 있음 / 손가락
         if recvId == nil {
             let t = onHook ? cradle : ear
+            if flip { recv = t; recvV = .zero }                          // 화면이 돌면 수화기는 새 자리에 바로 두고 구르기만 보인다
             recvV.dx += ((t.x - recv.x) * 190 - recvV.dx * 17) * dt; recvV.dy += ((t.y - recv.y) * 190 - recvV.dy * 17) * dt
             recv.x += recvV.dx * dt; recv.y += recvV.dy * dt
         }
         let ta = onHook && recvId == nil ? 0 : (recvId != nil ? clamp(Double(recvV.dx) * 0.0006, -0.4, 0.4) - 0.2 : -0.42 + sin(clock.T * 1.7) * 0.04)
         recvA += (ta - recvA) * min(1, dt * 9)
+        rolls.track(size, dt, [CGPoint(x: cx, y: floorY - s * 0.7), recv, bub.c], r: s * 0.6)
     }
 
     // MARK: 그림
@@ -123,9 +126,10 @@ final class PhonePlay: ToyModel {
         // 말풍선 화면
         let b = bub, bs = max(0, bubble.x), ring = state == 1 || state == 3
         if bs > 0.02 {
+            let bc = rolls.on(ctx, 2)
             let from = CGPoint(x: cx + s * 0.36, y: fy - s * 1.3)
-            for j in 1...3 { let t = Double(j) / 4.2, r = (5 + Double(j) * 4) * min(1, bs * 1.6); ctx.fill(ellipsePath(from.x + (b.c.x - from.x) * t, from.y + (b.c.y + b.r * 0.7 - from.y) * t - sin(t * .pi) * 10, r, r), with: .color(.white)) }
-            var g = ctx; g.translateBy(x: b.c.x, y: b.c.y); g.scaleBy(x: bs, y: bs); g.rotate(by: .radians(ring ? N2.wob(shake, 0.4, 40) * 0.08 : 0))
+            for j in 1...3 { let t = Double(j) / 4.2, r = (5 + Double(j) * 4) * min(1, bs * 1.6); bc.fill(ellipsePath(from.x + (b.c.x - from.x) * t, from.y + (b.c.y + b.r * 0.7 - from.y) * t - sin(t * .pi) * 10, r, r), with: .color(.white)) }
+            var g = bc; g.translateBy(x: b.c.x, y: b.c.y); g.scaleBy(x: bs, y: bs); g.rotate(by: .radians(ring ? N2.wob(shake, 0.4, 40) * 0.08 : 0))
             let r = b.r
             g.volume(CGRect(x: -r, y: -r, width: r * 2, height: r * 2)) { l in
                 l.fill(ellipsePath(0, 0, r, r), with: .color(.white)); l.fill(ellipsePath(0, 0, r * 0.9, r * 0.9), with: .color(shade(Self.pads[callee], 0.35)))
@@ -137,8 +141,9 @@ final class PhonePlay: ToyModel {
         }
         // 전화기
         let jx = N2.wob(shake, 0.45, 46) * s * 0.012 * (ring ? 1 : 0.4), br = sin(T * 1.8) * 0.006
-        N2.shadow(ctx, cx, fy + 3, s * 0.56, 0.14)
-        var g = ctx; g.translateBy(x: cx + jx, y: fy + min(0, jump.x) * 4); g.scaleBy(x: 1 + br, y: 1 - br)
+        let body = rolls.on(ctx, 0)
+        N2.shadow(body, cx, fy + 3, s * 0.56, 0.14)
+        var g = body; g.translateBy(x: cx + jx, y: fy + min(0, jump.x) * 4); g.scaleBy(x: 1 + br, y: 1 - br)
         let d0 = Pen(g: g, k: s), wa = roll / (s * 0.09)
         for sg in [-1.0, 1.0] {                                         // 바퀴
             d0.e(sg * 0.34, -0.085, 0.095, 0.095, Color(hex: 0x3a4a5a)); let w = d0.turned(sg * 0.34, -0.085, wa)
@@ -167,7 +172,7 @@ final class PhonePlay: ToyModel {
             if on { g.stroke(Path(roundedRect: face.insetBy(dx: -2, dy: -2), cornerRadius: s * 0.065), with: .color(.white.opacity(0.7 + sin(T * 8) * 0.3)), lineWidth: 3) }
             N2.head(g, i, face.midX, face.midY + s * 0.018, r: s * 0.074, T: T, look: N2.look(CGPoint(x: face.midX + cx, y: face.midY + fy), eye, reach: 300), mouth: pr > 0 || (on && mouth < 0.2) ? 0.8 : 0, joy: pr > 0 ? 1 : 0, seed: Double(i) * 1.9)
         }
-        handset(ctx, T)
+        handset(recvId != nil ? ctx : rolls.on(ctx, onHook ? 0 : 1), T)   // 걸이에 걸린 수화기는 전화기와 함께, 손에 든 것은 그대로
         sparks.draw(ctx)
     }
 

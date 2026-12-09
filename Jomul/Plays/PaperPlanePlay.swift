@@ -43,6 +43,7 @@ final class PaperPlanePlay: ToyModel {
     private var grip = 1.0                                                                 // 날개가 바람을 잡은 정도: 살살 놓으면 못 잡고 곤두박질친다
     private var marks = [600.0, 1500]                                                      // 별 둘·셋이 되는 거리(화면 크기마다 다시 잰다)
     private var throwsDone = 0, stars = 0, starSaid = 0, auto = Qe.demo > 0 && Qe.demo < 4
+    private var rolls = Rolls()   // 화면이 돌면 접는 종이와 비행기가 굴러서 제자리를 찾는다(손에 든 것은 손가락 아래)
 
     private func reset() {
         sheets = [Sheet(pts: [CGPoint(x: -0.5, y: 0), CGPoint(x: 0.5, y: 0), CGPoint(x: 0.5, y: Self.L), CGPoint(x: -0.5, y: Self.L)])]
@@ -187,6 +188,8 @@ final class PaperPlanePlay: ToyModel {
             vx += 2600 * dt * face; px += vx * dt; ph += abs(vx) * 0.45 * dt; ang = turn(ang, face > 0 ? -0.42 : .pi + 0.42, min(1, dt * 8))
             if pt > 0.9 { paper += 1 + Int.random(in: 0...1); reset() }
         }
+        let sheetAt = place(phase == .morph ? Qe.ease(pt / 0.8) : 0)
+        rolls.track(size, dt, [CGPoint(x: sheetAt.x, y: sheetAt.y), CGPoint(x: px - camX, y: gy - ph + camY)], r: k)
     }
     /// 날개: 빠를수록 세게 받쳐 올린다(가는 쪽에 수직), 공기는 빠를수록 세게 붙든다. lift는 날개가 바람을 잡은 정도(왼쪽을 보면 음수)
     private static func push(_ vx: Double, _ vh: Double, _ v: Double, _ lift: Double) -> (x: Double, h: Double) {
@@ -327,11 +330,12 @@ final class PaperPlanePlay: ToyModel {
                 for j in 0...(i + 1) { Pen(g: f, k: k * 0.3).star((x + (Double(j) - Double(i + 1) / 2) * k * 0.62) / (k * 0.3), (floorY - k * 1.4) / (k * 0.3), lit ? 1.15 : 1, lit ? .mustard : .white.opacity(0.85), lit ? sin(T * 3) * 0.2 : 0) }
             }
         }
-        if phase == .fold || phase == .morph { drawPaper(ctx, morph) }
+        if phase == .fold || phase == .morph { drawPaper(held == nil ? rolls.on(ctx, 0) : ctx, morph) }
+        let pc = held == nil ? rolls.on(ctx, 1) : ctx                     // 비행기와 그 그림자 · 별
         if phase != .fold {
             let sx = px - camX, sy = gy - ph + camY, a = phase == .morph ? clamp((morph - 0.4) / 0.5, 0, 1) : 1.0
             let hgt = clamp(ph / 700, 0, 1)
-            ctx.fill(ellipsePath(sx, floorY + 5, k * (1.0 - 0.5 * hgt), k * 0.16 * (1.0 - 0.5 * hgt)), with: .color(.black.opacity((0.17 - 0.1 * hgt) * a * fl)))
+            pc.fill(ellipsePath(sx, floorY + 5, k * (1.0 - 0.5 * hgt), k * 0.16 * (1.0 - 0.5 * hgt)), with: .color(.black.opacity((0.17 - 0.1 * hgt) * a * fl)))
             if trail.count > 1 {                                                               // 지나온 길
                 for i in 1..<trail.count {
                     var l = Path(); l.move(to: CGPoint(x: trail[i - 1].x - camX, y: gy - trail[i - 1].h + camY)); l.addLine(to: CGPoint(x: trail[i].x - camX, y: gy - trail[i].h + camY))
@@ -349,13 +353,13 @@ final class PaperPlanePlay: ToyModel {
             }
             let speed = phase == .fly ? hypot(vx, vh) : 0
             let shake = phase == .hold && wig < 1 ? sin(wig * 30) * exp(-wig * 5) * 0.25 : 0
-            if phase == .hold, held == nil { Qe.glow(ctx, sx, sy, k * 1.5, .white, t: T, o: 0.35) }
-            Self.plane(ctx, sx, sy, ang: ang + shake, face: face, k: k * (held != nil ? 1.08 : 1), pp, alpha: a, flap: sin(T * 30) * clamp(speed / 1500, 0, 1) * 0.03)
+            if phase == .hold, held == nil { Qe.glow(pc, sx, sy, k * 1.5, .white, t: T, o: 0.35) }
+            Self.plane(pc, sx, sy, ang: ang + shake, face: face, k: k * (held != nil ? 1.08 : 1), pp, alpha: a, flap: sin(T * 30) * clamp(speed / 1500, 0, 1) * 0.03)
             if phase == .land, stars > 0 {                                                     // 간 거리만큼 별
                 for i in 0..<stars {
                     let e = Qe.back((pt - 0.6 - Double(i) * 0.28) / 0.3); guard pt > 0.6 + Double(i) * 0.28 else { continue }
                     let x = clamp(sx, k * 2, W - k * 2) + (Double(i) - Double(stars - 1) / 2) * k * 1.05, y = sy - k * 1.7 + sin(T * 3 + Double(i)) * 3
-                    let d = ctx.pen(x, y, k: k * 0.5 * e)
+                    let d = pc.pen(x, y, k: k * 0.5 * e)
                     d.star(0, 0.08, 1.12, Color(hex: 0xc98a14).opacity(0.5)); d.star(0, 0, 1.1, .white); d.star(0, 0, 0.88, .mustard)
                 }
             }

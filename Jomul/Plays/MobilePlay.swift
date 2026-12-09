@@ -22,11 +22,13 @@ final class MobilePlay: ToyModel {
     private var last: [Int: CGPoint] = [:]
     private var rot = 0.6, lull = 0.0, note = 0, puff = 0.0
     private var demo = ProcessInfo.processInfo.environment["JOMUL_DEMO"] != nil, demoT = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 나무 팔과 모빌이 통째로 굴러서 제자리를 찾는다
 
     func tick(_ date: Date, _ size: CGSize) {
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt)
         rot += dt * 0.14
+        rolls.track(size, dt, [CGPoint(x: hub.x, y: hub.y + A * 0.5)], r: A)
         if demo {                                                        // (확인용) 저절로 흔들린다
             demoT += dt
             if demoT > 0.5, demoT < 0.5 + dt * 1.5 { for i in toys.indices { toys[i].om += i % 2 == 0 ? 1.3 : -1.1; toys[i].ring = 0; toys[i].vturn += 3 } }
@@ -61,8 +63,9 @@ final class MobilePlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         Backdrops.plain(ctx, W, H, 0xe6e3f1)
-        drawArm(ctx)
-        drawMobile(ctx)
+        let mobile = rolls.on(ctx, 0)
+        drawArm(mobile)
+        drawMobile(mobile)
         sparks.draw(ctx)
     }
 

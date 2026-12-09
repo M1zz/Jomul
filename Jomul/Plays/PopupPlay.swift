@@ -23,6 +23,7 @@ final class PopupPlay: ToyModel {
     private var hint = [Double](repeating: 9, count: 5), bounce = [Double](repeating: 9, count: 5), knock = [Double](repeating: 9, count: 5)
     private var doneT = -1.0, shuffled = true, idle = 0.0
     private let demo = Int(ProcessInfo.processInfo.environment["JOMUL_DEMO"] ?? "") ?? 0
+    private var rolls = Rolls()   // 화면이 돌면 집이 새 모양(한 줄 · 두 층)으로 짜인 채 통째로 굴러서 제자리를 찾는다
 
     // 자리 잡기: 세로 화면은 3 + 2 두 층, 가로 화면은 한 줄
     private var land: Bool { W > H }
@@ -79,6 +80,8 @@ final class PopupPlay: ToyModel {
                 S.pop(); for (i, n) in [3, 5, 7].enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.07) { S.glass(PENTA[n], 0.3) } }
             }
         }
+        let box = boardR
+        rolls.track(size, dt, [CGPoint(x: box.midX, y: box.midY)], r: min(box.width, box.height) / 2)
     }
 
     private func voice(_ a: Int) {
@@ -105,8 +108,14 @@ final class PopupPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        let u = u, box = boardR, T = clock.T
         Backdrops.plain(ctx, W, H, 0xdfeee6)
+        house(rolls.on(ctx, 0))
+        sparks.draw(ctx)
+    }
+
+    /// 집 하나(지붕 · 몸통 · 문 · 장치까지)
+    private func house(_ ctx: GraphicsContext) {
+        let u = u, box = boardR, T = clock.T
         Qb.shadow(ctx, W / 2, box.maxY + u * 0.012, box.width * 0.53, o: 0.2, flat: 0.045)
         // 지붕
         var roof = Path()
@@ -140,7 +149,6 @@ final class PopupPlay: ToyModel {
         }
         for c in 0..<5 { drawDoor(ctx, c, T) }
         for c in 0..<5 { drawControl(ctx, c, T) }
-        sparks.draw(ctx)
     }
 
     /// 위가 둥근 문 모양

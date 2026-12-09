@@ -16,6 +16,7 @@ final class PianoPlay: ToyModel {
     private var hit = [Double](repeating: 9, count: 8)
     private var dip = [QdSpring](repeating: QdSpring(), count: 8)        // 건반이 눌린 깊이(0…1)
     private var fingers: [Int: Int] = [:]
+    private var rolls = Rolls()   // 화면이 돌면 피아노가 합창단을 태운 채 굴러서 제자리를 찾는다
     // 건반과 몸통 자리
     private var big: Bool { Qd.big(W, H) }                               // 아이패드: 피아노는 손 크기 그대로, 다리를 달아 조금 올려 세운다
     private var kw: Double { min(W * 0.94 / 8, 96) }
@@ -41,6 +42,7 @@ final class PianoPlay: ToyModel {
             demoT += dt
             if demoT > 0.2 { demoT = 0; if Qd.demo == 2, demoN == 0 { mode = 1 }; play([0, 2, 4, 7, 5, 3, 1, 6][demoN % 8]); demoN += 1 }
         }
+        rolls.track(size, dt, [CGPoint(x: x0 + kw * 4, y: (top + y1) / 2)], r: kw * 4)
     }
 
     private func play(_ i: Int) {
@@ -82,8 +84,14 @@ final class PianoPlay: ToyModel {
 
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
-        let T = clock.T, k = k
         Backdrops.plain(ctx, W, H, [0xf6ecd9, 0xe8f1f6, 0xe9f3e2][mode])
+        piano(rolls.on(ctx, 0))
+        sparks.draw(ctx)
+    }
+
+    /// 피아노 하나(다리 · 합창단 · 건반 · 단추까지)
+    private func piano(_ ctx: GraphicsContext) {
+        let T = clock.T, k = k
         if big { for s in [-1.0, 1.0] { ctx.fill(Path(roundedRect: CGRect(x: W / 2 + s * kw * 8 * 0.42 - 16, y: y1, width: 32, height: H * 0.045), cornerRadius: 10), with: .color(Qd.C(0x3a2618))) } }   // 피아노 다리
         // 받침(건반과 같은 색)과 합창단: 뒷줄 먼저
         for i in [1, 3, 5, 7, 0, 2, 4, 6] {
@@ -141,7 +149,6 @@ final class PianoPlay: ToyModel {
                 for j in 0..<2 { d.r(-0.33 + Double(j) * 0.41, -0.45, 0.25, 0.52, 0.04, .ink) }
             }
         }
-        sparks.draw(ctx)
     }
 }
 

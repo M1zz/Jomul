@@ -18,6 +18,7 @@ final class BusPlay: ToyModel {
     private var hops: [Hop] = [], strays: [(kind: K, wx: Double)] = []
     private var lights = false, dusk = 0.0, honk = 9.0, honk2 = -1.0, susp = QcSpring(), pitch = QcSpring(), wheelPop = [9.0, 9.0], lightPop = 9.0
     private var wiper = -0.55, wiperId: Int?, wipeDir = 0.0, wet = 1.0, lastWipe = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 버스와 정류장 표지판이 굴러서 제자리를 찾는다(타고 내리는 손님은 빼고)
 
     private var big: Bool { Qc.big(W, H) }
     private var wide: Bool { W > H * 1.15 && !big }
@@ -102,6 +103,8 @@ final class BusPlay: ToyModel {
             signW = scroll + W * Double.random(in: 1.3...1.9); used = false
             waiting = Array(Self.riders.filter { r in !seats.contains { $0 == r } }.shuffled().prefix(Int.random(in: 1...(big ? 3 : 2))))
         }
+        let busAt = CGPoint(x: cx, y: ry - k * 0.7), signAt = CGPoint(x: signPt.x, y: (signPt.y + walkY) / 2)
+        rolls.track(size, dt, [busAt, signAt], r: k * 0.8)
     }
 
     /// 찻길과 앞쪽 보도
@@ -188,18 +191,19 @@ final class BusPlay: ToyModel {
         let T = clock.T, k = k
         street(ctx)
         taps.draw(ctx)
-        drawBus(ctx, T)
+        drawBus(rolls.on(ctx, 0), T)
         for st in strays {                                               // 내려서 걸어가는 손님
             let a = (T * 1.5 + st.wx * 0.01).truncatingRemainder(dividingBy: 1)
             Qc.contact(ctx, st.wx - scroll, walkY + 2, ak * 0.9, 0.2)
             ctx.thing(st.kind, st.wx - scroll, walkY - abs(sin(a * .pi)) * ak * 0.2, k: ak, t: T, a: a, flip: true, shadow: false)
         }
         let s = signPt, wig = Qc.wobble(signWig, dur: 0.5, freq: 30) * 0.18, sr = max(26, k * 0.17)   // 정류장 표지판(앞쪽 보도에 선다)
-        Qc.contact(ctx, s.x, walkY + 2, sr * 0.7, 0.24)
-        ctx.fill(Qc.rrect(s.x - 3.5, s.y, 7, walkY - s.y, 3.5), with: .color(Color(hex: 0x6b7480))); ctx.fill(Qc.rrect(s.x + 0.5, s.y, 3, walkY - s.y, 1.5), with: .color(Color(hex: 0x56606c)))
-        ctx.fill(Qc.rrect(s.x - sr * 0.3, walkY - 5, sr * 0.6, 7, 3), with: .color(Color(hex: 0x56606c)))
-        if !used, !atStop, !stopping { Qc.glow(ctx, s.x, s.y, sr * (2.0 + sin(T * 4) * 0.2), .white, 0.85) }   // 눌러 보라는 빛
-        var sg = ctx
+        let pole = rolls.on(ctx, 1)
+        Qc.contact(pole, s.x, walkY + 2, sr * 0.7, 0.24)
+        pole.fill(Qc.rrect(s.x - 3.5, s.y, 7, walkY - s.y, 3.5), with: .color(Color(hex: 0x6b7480))); pole.fill(Qc.rrect(s.x + 0.5, s.y, 3, walkY - s.y, 1.5), with: .color(Color(hex: 0x56606c)))
+        pole.fill(Qc.rrect(s.x - sr * 0.3, walkY - 5, sr * 0.6, 7, 3), with: .color(Color(hex: 0x56606c)))
+        if !used, !atStop, !stopping { Qc.glow(pole, s.x, s.y, sr * (2.0 + sin(T * 4) * 0.2), .white, 0.85) }   // 눌러 보라는 빛
+        var sg = pole
         sg.translateBy(x: s.x, y: s.y); sg.rotate(by: .radians(wig))
         sg.volume(CGRect(x: -sr, y: -sr, width: sr * 2, height: sr * 2)) { l in
             l.fill(ellipsePath(0, sr * 0.07, sr, sr), with: .color(Qc.tone(0x4fa3dc, 0.75)))

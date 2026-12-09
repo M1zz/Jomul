@@ -18,6 +18,7 @@ final class ButterflyPlay: ToyModel {
     private var climb = -1.0, spin = 0.0, inch = 0.0
     private var warm = 0.0, rubT = 9.0, spread = 0.0, grab: Int?
     private var bp = CGPoint.zero, finger: [Int: CGPoint] = [:], flown = 0.0, air = 0.0, layT = 0.0, faceR = true
+    private var rolls = Rolls()   // 화면이 돌면 큰 잎(알)·잎 더미·나뭇가지(번데기)·애벌레·나비가 굴러서 제자리를 찾는다(끌고 있는 잎은 빼고)
 
     private var leaf: CGPoint { CGPoint(x: W * 0.5, y: H * 0.58) }
     private var egg: CGPoint { CGPoint(x: leaf.x - u * 0.08, y: leaf.y - u * 0.06) }
@@ -88,6 +89,8 @@ final class ButterflyPlay: ToyModel {
             if layT > 1.8 { stage = 0; round += 1; fed = 0; climb = -1; spin = 0; warm = 0; spread = 0; flown = 0; air = 0 }
         default: break
         }
+        let fly = stage >= 5 ? bp : pupa
+        rolls.track(size, dt, [leaf, pile, twig, cat, fly], r: u * 0.2)
     }
 
     private func openWings() {
@@ -176,24 +179,26 @@ final class ButterflyPlay: ToyModel {
         guard W > 0 else { return }
         let T = clock.T, green: UInt32 = 0x5fbf7a, light: UInt32 = 0x8fd39a, tw = twig
         Backdrops.plain(ctx, W, H, 0xbfe3f2, floor: 0xa6dfae, floorY: 0.84)
-        drawBranch(ctx)
+        let big = rolls.on(ctx, 0), heap = rolls.on(ctx, 1), twigC = rolls.on(ctx, 2), worm = rolls.on(ctx, 3)
+        let wing = stage >= 5 ? rolls.on(ctx, 4) : twigC                 // 번데기에서 나오는 나비는 가지와 함께
+        drawBranch(twigC)
         // 큰 잎과 줄기, 잎 더미
         let lf = leaf, sway = sin(T * 1.1) * 0.015
         var stem = Path(); stem.move(to: CGPoint(x: lf.x - u * 0.3, y: lf.y)); stem.addQuadCurve(to: CGPoint(x: lf.x - u * 0.2, y: H * 0.86), control: CGPoint(x: lf.x - u * 0.4, y: lf.y + u * 0.1))
-        ctx.stroke(stem, with: .color(Color(hex: 0x4aa873)), style: StrokeStyle(lineWidth: u * 0.024, lineCap: .round))
-        leafShape(ctx, lf.x - u * 0.36, lf.y + u * 0.14, u * 0.09, 2.5 + sway * 2, light)
-        Qe.shadow(ctx, lf.x, H * 0.87, u * 0.2, o: 0.035)
-        ctx.volume(CGRect(x: lf.x - u * 0.32, y: lf.y - u * 0.16, width: u * 0.64, height: u * 0.32)) { l in leafShape(l, lf.x, lf.y, u * 0.32, sway, green, wide: 0.5) }
+        big.stroke(stem, with: .color(Color(hex: 0x4aa873)), style: StrokeStyle(lineWidth: u * 0.024, lineCap: .round))
+        leafShape(big, lf.x - u * 0.36, lf.y + u * 0.14, u * 0.09, 2.5 + sway * 2, light)
+        Qe.shadow(big, lf.x, H * 0.87, u * 0.2, o: 0.035)
+        big.volume(CGRect(x: lf.x - u * 0.32, y: lf.y - u * 0.16, width: u * 0.64, height: u * 0.32)) { l in leafShape(l, lf.x, lf.y, u * 0.32, sway, green, wide: 0.5) }
         let stock = stage == 1 ? 5 - fed - (drag != nil || eat >= 0 ? 1 : 0) : (stage == 0 ? 5 : 1)
-        if stage == 1, eat < 0, drag == nil { Qe.glow(ctx, pile.x, pile.y, u * 0.16, .white, t: T, o: 0.8) }
-        Qe.shadow(ctx, pile.x, pile.y + u * 0.04, u * 0.12, o: 0.04)
-        for j in 0..<max(1, stock) { leafShape(ctx, pile.x + Double(j - 2) * u * 0.035, pile.y - Double(j % 2) * u * 0.02, u * 0.085, -0.5 + Double(j) * 0.35 + sin(T * 1.5 + Double(j)) * 0.03, j % 2 == 0 ? light : green) }
+        if stage == 1, eat < 0, drag == nil { Qe.glow(heap, pile.x, pile.y, u * 0.16, .white, t: T, o: 0.8) }
+        Qe.shadow(heap, pile.x, pile.y + u * 0.04, u * 0.12, o: 0.04)
+        for j in 0..<max(1, stock) { leafShape(heap, pile.x + Double(j - 2) * u * 0.035, pile.y - Double(j % 2) * u * 0.02, u * 0.085, -0.5 + Double(j) * 0.35 + sin(T * 1.5 + Double(j)) * 0.03, j % 2 == 0 ? light : green) }
         // 알
         if hasEgg {
             let wob = eggWob < 0.4 ? sin(eggWob * 45) * 0.2 * (1 - eggWob / 0.4) : sin(T * 2) * 0.04, ek = clamp(u * 0.17, 58, 96)   // 알은 손끝에 걸리게 큼직하게
-            if stage == 0 { Qe.glow(ctx, egg.x, egg.y + u * 0.045 - ek * 0.55, ek * 1.1, .white, t: T, o: 0.7) }
-            let d = ctx.pen(egg.x, egg.y + u * 0.045, k: ek).turned(0, 0, wob), crack = Color(hex: 0x8a7a66)
-            ctx.volume(Qe.box(egg.x, egg.y + u * 0.045 - ek * 0.55, ek * 1.2, ek * 1.5)) { l in
+            if stage == 0 { Qe.glow(big, egg.x, egg.y + u * 0.045 - ek * 0.55, ek * 1.1, .white, t: T, o: 0.7) }
+            let d = big.pen(egg.x, egg.y + u * 0.045, k: ek).turned(0, 0, wob), crack = Color(hex: 0x8a7a66)
+            big.volume(Qe.box(egg.x, egg.y + u * 0.045 - ek * 0.55, ek * 1.2, ek * 1.5)) { l in
                 let e = l.pen(egg.x, egg.y + u * 0.045, k: ek).turned(0, 0, wob)
                 Qe.solid(e.g, ellipsePath(0, -0.55 * ek, 0.43 * ek, 0.56 * ek), Color(hex: 0xfdf8ea), under: ek * 0.08, shade: 0.12)
                 e.e(-0.15, -0.8, 0.1, 0.15, .white, -0.3); for (sx, sy) in [(0.1, -0.5), (-0.12, -0.3), (0.2, -0.82)] { e.e(sx, sy, 0.035, 0.035, Color(hex: 0xe6d9bd)) }
@@ -205,9 +210,9 @@ final class ButterflyPlay: ToyModel {
         // 번데기(실을 감는 동안 자라난다)
         if (stage == 2 && spin > 0) || stage == 3 || stage == 4 {
             let pu = pupa, shake = rubT < 0.3 ? sin(T * 40) * 0.08 : sin(T * 1.5) * 0.04, sc = stage == 2 ? spin : 1
-            if stage == 3 { Qe.glow(ctx, pu.x, pu.y, u * (0.15 + warm * 0.06), rubT < 0.4 ? .coral : .white, t: T, o: 0.6) }
-            var thread = Path(); thread.move(to: tw); thread.addLine(to: CGPoint(x: pu.x, y: pu.y - u * 0.09)); ctx.stroke(thread, with: .color(.white.opacity(0.95)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-            var g = ctx; g.translateBy(x: tw.x, y: tw.y); g.rotate(by: .radians(shake)); g.translateBy(x: 0, y: u * 0.125)
+            if stage == 3 { Qe.glow(twigC, pu.x, pu.y, u * (0.15 + warm * 0.06), rubT < 0.4 ? .coral : .white, t: T, o: 0.6) }
+            var thread = Path(); thread.move(to: tw); thread.addLine(to: CGPoint(x: pu.x, y: pu.y - u * 0.09)); twigC.stroke(thread, with: .color(.white.opacity(0.95)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            var g = twigC; g.translateBy(x: tw.x, y: tw.y); g.rotate(by: .radians(shake)); g.translateBy(x: 0, y: u * 0.125)
             let pk = u * 0.1 * sc, d = Pen(g: g, k: pk)
             let c = stage == 4 ? Color(hex: 0xe3ddcf) : Color(hex: Qb.mixHex(0x4fb8a0, 0xf2cd40, warm))
             if stage == 4 { for s in [-1.0, 1.0] { d.e(s * 0.3, -0.5, 0.26, 0.5, c.opacity(0.85), s * 0.5) } }
@@ -221,7 +226,7 @@ final class ButterflyPlay: ToyModel {
         // 애벌레: 마디가 뒤따라 꿈틀
         if stage == 1 || (stage == 2 && spin < 1) {
             let c = cat, r = catR * (stage == 2 ? 1 - spin * 0.6 : 1), n = 3 + fed, move = eat >= 0 || (climb >= 0 && climb < 1) || catWig < 0.5 ? 1.0 : 0.25
-            ctx.volume(CGRect(x: c.x - r * 12, y: c.y - r * 2, width: r * 14, height: r * 4)) { l in
+            worm.volume(CGRect(x: c.x - r * 12, y: c.y - r * 2, width: r * 14, height: r * 4)) { l in
                 for i in (0..<n).reversed() {
                     let x = c.x - Double(i) * r * 1.35, y = c.y - abs(sin(T * 6 - Double(i) * 0.9)) * r * 0.5 * move, rr = i == 0 ? r * 1.2 : r
                     if i > 0 { for sg in [-1.0, 1.0] { l.fill(ellipsePath(x + sg * r * 0.35, y + r * 0.9, r * 0.2, r * 0.16), with: .color(Color(hex: 0x4aa873))) } }
@@ -237,19 +242,19 @@ final class ButterflyPlay: ToyModel {
             }
             if eat >= 0 {   // 먹는 잎: 베어 문 자국이 늘어난다
                 let fx = c.x + r * 1.4 + u * 0.075, fr = u * 0.075
-                ctx.drawLayer { l in
+                worm.drawLayer { l in
                     leafShape(l, fx, c.y, fr, 0.1, light)
                     l.blendMode = .destinationOut
                     for j in 0..<bites { l.fill(ellipsePath(fx - fr * (0.95 - Double(j) * 0.55), c.y - fr * (j % 2 == 0 ? 0.2 : -0.15), fr * 0.42, fr * 0.42), with: .color(.black)) }
                 }
-            } else if stage == 1, let d = drag { Qe.glow(ctx, c.x, c.y, u * 0.12, .mustard, t: T, o: 0.6 * (near(CGPoint(x: d.p.x, y: d.p.y - u * 0.08), c, u * 0.4) ? 1 : 0.4)) }
+            } else if stage == 1, let d = drag { Qe.glow(worm, c.x, c.y, u * 0.12, .mustard, t: T, o: 0.6 * (near(CGPoint(x: d.p.x, y: d.p.y - u * 0.08), c, u * 0.4) ? 1 : 0.4)) }
         }
         if let d = drag { Qe.shadow(ctx, d.p.x, d.p.y + u * 0.02, u * 0.06, o: 0.07); leafShape(ctx, d.p.x, d.p.y - u * 0.08, u * 0.095, sin(T * 6) * 0.15, light) }
         // 나비
         if stage >= 4 {
             let flying = stage >= 5, at = flying ? bp : CGPoint(x: pupa.x, y: pupa.y + sin(T * 2) * 2)
             let cs = Self.wings[round % Self.wings.count], f = flying ? 0.3 + abs(sin(T * 9)) * 0.7 : max(0.14, spread) * (1 + sin(T * 10) * 0.04 * spread)
-            var g = ctx; g.translateBy(x: at.x, y: at.y + (flying ? sin(T * 9) * u * 0.008 : 0)); g.rotate(by: .radians(flying ? (faceR ? 0.25 : -0.25) : 0))
+            var g = wing; g.translateBy(x: at.x, y: at.y + (flying ? sin(T * 9) * u * 0.008 : 0)); g.rotate(by: .radians(flying ? (faceR ? 0.25 : -0.25) : 0))
             g.volume(CGRect(x: -u * 0.15, y: -u * 0.14, width: u * 0.3, height: u * 0.28)) { l in
                 let d = Pen(g: l, k: u * 0.11), k = u * 0.11
                 for s in [-1.0, 1.0] {
@@ -264,7 +269,7 @@ final class ButterflyPlay: ToyModel {
             }
             if stage == 4 {   // 바깥으로 끌라는 눈짓: 양옆으로 번지는 둥근 화살표
                 let q = (T * 0.9).truncatingRemainder(dividingBy: 1)
-                for s in [-1.0, 1.0] { Qe.chevron(ctx, at.x + s * u * (0.1 + q * 0.1), at.y - u * 0.02, clamp(u * 0.035, 14, 22), dir: s, o: sin(q * .pi)) }
+                for s in [-1.0, 1.0] { Qe.chevron(wing, at.x + s * u * (0.1 + q * 0.1), at.y - u * 0.02, clamp(u * 0.035, 14, 22), dir: s, o: sin(q * .pi)) }
             }
         }
         sparks.draw(ctx)

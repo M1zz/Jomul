@@ -20,6 +20,7 @@ final class ShapesPlay: ToyModel {
     private var gaze: CGPoint?, gazeT = 9.0
     private var nopeHole = -1, nopeT = 9.0
     private let paints: [QaPaint] = QaPaint.five + [.rose]
+    private var rolls = Rolls()   // 화면이 돌면 상자(새로 짠 구멍째)와 놓인 블록들이 굴러서 제자리를 찾는다
 
     // 자리 잡기: 전화기는 구멍 넷(세로 2×2, 가로 한 줄), 아이패드는 손에 맞는 크기 그대로 구멍 여섯(3×2)에 블록은 아래 한 줄
     private var pad: Bool { Qa.pad(W, H) }
@@ -59,7 +60,7 @@ final class ShapesPlay: ToyModel {
     }
 
     func tick(_ date: Date, _ size: CGSize) {
-        let fresh = W == 0
+        let fresh = W == 0, flip = !fresh && (W > H) != (size.width > size.height)
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt)
         if fresh {
@@ -85,6 +86,7 @@ final class ShapesPlay: ToyModel {
             case 0:
                 if b.wait > 0 { b.wait -= dt; break }
                 let h = homeAt(b.home)
+                if flip { b.x = h.x; b.y = h.y; b.vx = 0; b.vy = 0 }        // 화면이 돌면 새 자리에 바로 두고 구르기만 보인다
                 b.vx += ((h.x - b.x) * 130 - b.vx * 13) * dt; b.vy += ((h.y - b.y) * 130 - b.vy * 13) * dt
                 b.x += b.vx * dt; b.y += b.vy * dt
                 b.s += (1 - b.s) * min(1, dt * 9); b.rot += (0 - b.rot) * min(1, dt * 7); b.tilt += (0 - b.tilt) * min(1, dt * 10)
@@ -101,6 +103,7 @@ final class ShapesPlay: ToyModel {
             blocks[i] = b
         }
         if doneT >= 0 { doneT += dt; if doneT > 2.5, Qa.demo != 2 { doneT = -1; holds = [:]; newRound() } }
+        rolls.track(size, dt, [CGPoint(x: lid.midX, y: lid.midY)] + blocks.map { CGPoint(x: $0.x, y: $0.y) }, r: cell * 0.5)
     }
 
     private func shape(_ kind: Int, _ x: Double, _ y: Double, _ r: Double, _ rot: Double = 0) -> Path {
@@ -149,12 +152,13 @@ final class ShapesPlay: ToyModel {
         let T = clock.T
         Backdrops.plain(ctx, W, H, 0xf6e7d2)
         // 상자: 다 넣으면 흔들리다 기운다
-        var g = ctx
+        let box = rolls.on(ctx, 0)
+        var g = box
         let shake = doneT >= 0 ? sin(doneT * 26) * 0.03 * clamp(doneT / 1.2, 0, 1) * clamp((2.3 - doneT) * 3, 0, 1) : 0
         let hopUp = doneT > 1.9 ? sin(clamp((doneT - 1.9) / 0.5, 0, 1) * .pi) * cell * 0.1 : 0
         let bump = Qa.jelly(lidBump, 0.4, 24) * 5
         let boxR = lid.insetBy(dx: -cell * 0.05, dy: -cell * 0.05)
-        ctx.fill(Qa.rr(Double(boxR.minX) - 5, Double(boxR.maxY) + front - 14, Double(boxR.width) + 10, 26, 13), with: .color(Qa.col(0x4a3020, 0.2)))
+        box.fill(Qa.rr(Double(boxR.minX) - 5, Double(boxR.maxY) + front - 14, Double(boxR.width) + 10, 26, 13), with: .color(Qa.col(0x4a3020, 0.2)))
         g.translateBy(x: lid.midX, y: Double(lid.maxY) + bump - hopUp); g.rotate(by: .radians(shake)); g.translateBy(x: -lid.midX, y: -lid.maxY)
         let rad = cell * 0.16
         Qa.wood(g, Qa.rr(Double(boxR.minX), Double(boxR.maxY) - rad * 2, Double(boxR.width), front + rad * 2, rad), Qa.oak, seed: 3)
@@ -184,7 +188,8 @@ final class ShapesPlay: ToyModel {
             }
         }
         // 블록: 놓인 것 먼저, 들어가는 것, 들린 것은 맨 위에
-        for b in blocks where b.state == 0 && b.wait <= 0 {
+        for (i, b) in blocks.enumerated() where b.state == 0 && b.wait <= 0 {
+            let ctx = rolls.on(ctx, i + 1)
             let squash = Qa.jelly(b.bump, 0.45, 20) * 0.1
             let hop = b.bump < 0.36 ? -sin(b.bump / 0.36 * .pi) * br * 0.34 : 0
             let bob = sin(T * 2 + Double(b.kind) * 1.7) * 2.2
@@ -194,7 +199,7 @@ final class ShapesPlay: ToyModel {
             q.translateBy(x: b.x, y: b.y + br + bob + hop); q.scaleBy(x: 1 + squash, y: 1 - squash); q.translateBy(x: -b.x, y: -(b.y + br))
             block(q, b, x: b.x, y: b.y, r: br * b.s, face: true, mood: doneT >= 0 ? 3 : away > br * 2 ? 1 : 0)
         }
-        for b in blocks where b.state == 2 && b.t <= 0.45 { block(ctx, b, x: b.x, y: b.y, r: br * b.s, face: true, mood: 1) }
+        for b in blocks where b.state == 2 && b.t <= 0.45 { block(box, b, x: b.x, y: b.y, r: br * b.s, face: true, mood: 1) }
         for b in blocks where b.state == 1 {
             Qa.contact(ctx, b.x, b.y + br * 1.75, br * 0.8, 0.12, flat: 0.22)
             Qa.lifted(ctx, 1) { l in self.block(l, b, x: b.x, y: b.y, r: self.br * 1.13 * b.s, face: true, mood: 2) }

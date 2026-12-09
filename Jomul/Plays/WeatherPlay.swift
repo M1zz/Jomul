@@ -23,11 +23,15 @@ final class WeatherPlay: ToyModel {
     private var flick = 9.0, idle = 0.0, grown = QdSpring(), demoed = false
     private var grab: (id: Int, a: Double, far: Double)?
     private let step = TAU / 5
+    private var rolls = Rolls()   // 화면이 돌면 날씨 바퀴(받침째)와 해가 굴러서 제자리를 찾는다
+    private var sunAt: CGPoint { wide ? CGPoint(x: W * 0.1, y: H * 0.24) : CGPoint(x: W * 0.2, y: H * 0.2) }
 
     func tick(_ date: Date, _ size: CGSize) {
         W = size.width; H = size.height
         if !demoed { demoed = true; if Qd.demo > 0 { cur = Qd.demo % 5; ang = -Double(cur) * step; mix = (0..<5).map { $0 == cur ? 1 : 0 }; if Qd.demo == 5 { rainbowOn = true; rainbow = 1 } } }   // (확인용)
         let dt = clock.step(date); sparks.tick(dt); flick += dt; idle += dt
+        let w = wheel
+        rolls.track(size, dt, [CGPoint(x: w.x, y: w.y + w.r * 0.2), sunAt], r: w.r)
         guard dt > 0 else { return }
         if grab != nil { ang += pending; omega = omega * 0.6 + pending / dt * 0.4; pending = 0 }
         else {
@@ -84,9 +88,9 @@ final class WeatherPlay: ToyModel {
             Backdrops.plain(g, W, H, Self.skies[i])
         }
         // 해
-        let sunAt = wide ? CGPoint(x: W * 0.1, y: H * 0.24) : CGPoint(x: W * 0.2, y: H * 0.2)
+        let sunAt = sunAt
         if mix[0] > 0.01 {
-            var g = ctx; g.opacity = mix[0]
+            var g = rolls.on(ctx, 1); g.opacity = mix[0]
             let d = g.pen(sunAt.x, sunAt.y + (1 - mix[0]) * u * 0.1, k: u * 0.09 * (1 + sin(T * 2) * 0.02))
             for j in 0..<10 { let r = d.turned(0, 0, Double(j) * TAU / 10 + T * 0.4); r.r(-0.1, -1.55 - (j % 2 == 0 ? 0.1 : 0), 0.2, 0.42, 0.1, Qd.C(0xf7b93a)) }
             d.e(0, 0, 1, 1, .mustard); d.e(-0.3, -0.4, 0.4, 0.26, .white.opacity(0.25), -0.5)
@@ -125,7 +129,7 @@ final class WeatherPlay: ToyModel {
                 }
             }
         }
-        drawWheel(ctx)
+        drawWheel(rolls.on(ctx, 0))
         sparks.draw(ctx)
     }
 

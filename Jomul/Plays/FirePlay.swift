@@ -5,6 +5,7 @@ import SwiftUI
 /// 다 끄면 사다리 끝을 끌어 고양이 창문에 대 주고, 고양이가 내려온다.
 final class FirePlay: ToyModel {
     private var clock = Clock(), sparks = Sparks()
+    private var rolls = Rolls()   // 화면이 돌면 집과 소방차(사다리째)가 굴러서 제자리를 찾는다
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
     private var flames = [Double](repeating: 0, count: 6), outT = [Double](repeating: -1, count: 6), who: [K] = [.chick, .frog, .bear, .penguin, .duck, .owl]
@@ -56,6 +57,7 @@ final class FirePlay: ToyModel {
             if Qe.demo >= 2 { for i in 0..<6 where flames[i] > 0 { flames[i] = 0; outT[i] = 1 }; let c = win(catWin); ladderTop = CGPoint(x: Double(c.x), y: Double(c.y) + wh * 0.5); stage = Qe.demo; stageT = Qe.demo == 2 ? 1.0 : 0.3 }   // (확인용) 고양이 구하기
         }
         let dt = clock.step(date); sparks.tick(dt)
+        rolls.track(size, dt, [CGPoint(x: bx + bw / 2, y: by + bh / 2), CGPoint(x: ex, y: ey - k * 0.7)], r: k)
         stageT += dt; kick += dt
         for i in 0..<6 where outT[i] >= 0 { outT[i] += dt }
         if let a = aim {
@@ -166,8 +168,9 @@ final class FirePlay: ToyModel {
         guard W > 0 else { return }
         let T = clock.T
         Backdrops.plain(ctx, W, H, 0xbfe3f2, floor: 0xe6e1d6, floorY: 0.8)
-        drawHouse(ctx)
-        drawTruck(ctx)
+        drawHouse(rolls.on(ctx, 0))
+        let truck = rolls.on(ctx, 1), held = grab == nil ? truck : ctx      // 끌고 있는 사다리는 손가락 아래에 둔다
+        drawTruck(truck)
         // 물줄기
         if let a = aim {
             let pts = arc(a.x, a.y)
@@ -179,7 +182,7 @@ final class FirePlay: ToyModel {
         }
         // 사다리
         let b = base, t = top, len = hypot(Double(t.x - b.x), Double(t.y - b.y)), ang = atan2(Double(t.y - b.y), Double(t.x - b.x)), lw = clamp(k * 0.2, 9, 16)
-        var lg = ctx
+        var lg = held
         lg.translateBy(x: b.x, y: b.y); lg.rotate(by: .radians(ang))
         lg.volume(CGRect(x: 0, y: -lw * 1.5, width: len, height: lw * 3)) { l in
             for j in 0...Int(len / (lw * 1.5)) { l.fill(Path(roundedRect: CGRect(x: Double(j) * lw * 1.5 + lw * 0.3, y: -lw, width: lw * 0.36, height: lw * 2), cornerRadius: 2), with: .color(Color(hex: 0xc3ccd6))) }
@@ -187,15 +190,15 @@ final class FirePlay: ToyModel {
         }
         if stage == 1 {     // 끌 수 있는 사다리 끝
             let r = max(24, k * 0.34)
-            Qe.glow(ctx, Double(t.x), Double(t.y), r * 2.2, .mustard, t: T, o: 0.8)
-            Qb.ball(ctx, Double(t.x), Double(t.y), r * (grab != nil ? 1.15 : 1 + sin(T * 5) * 0.08), Qb.mustard)
+            Qe.glow(held, Double(t.x), Double(t.y), r * 2.2, .mustard, t: T, o: 0.8)
+            Qb.ball(held, Double(t.x), Double(t.y), r * (grab != nil ? 1.15 : 1 + sin(T * 5) * 0.08), Qb.mustard)
         }
         // 내려오는 고양이
         let cs = min(ww, wh) * 0.5
         if stage == 2 {
             let f = Qe.ease(min(1, stageT / 2))
-            drawCat(ctx, Double(t.x) + Double(b.x - t.x) * f, Double(t.y) + Double(b.y - t.y) * f - cs * 0.5 - abs(sin(stageT * 15)) * 4, cs, body: true)
-        } else if stage == 3 { drawCat(ctx, ex - k * 0.5, ey - k * 1.08 - cs * 0.85 - abs(sin(stageT * 7)) * exp(-stageT) * k * 0.4, cs, body: true, happy: true) }
+            drawCat(truck, Double(t.x) + Double(b.x - t.x) * f, Double(t.y) + Double(b.y - t.y) * f - cs * 0.5 - abs(sin(stageT * 15)) * 4, cs, body: true)
+        } else if stage == 3 { drawCat(truck, ex - k * 0.5, ey - k * 1.08 - cs * 0.85 - abs(sin(stageT * 7)) * exp(-stageT) * k * 0.4, cs, body: true, happy: true) }
         sparks.draw(ctx)
     }
 

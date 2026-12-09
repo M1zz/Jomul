@@ -16,6 +16,7 @@ final class RobotPlay: ToyModel {
     private var seen: Set<Int> = []
     private var x = 0.0, lift = 0.0, tilt = 0.0
     private var look = CGPoint.zero, wake = 9.0, tapSide = [0.0, 0.0, 0.0], tapT = [9.0, 9.0, 9.0]
+    private var rolls = Rolls()   // 화면이 돌면 조립대에 선 로봇과 전원 조종대가 굴러서 제자리를 찾는다
 
     private var wide: Bool { W > H * 1.2 }
     private var k: Double { min(W * 0.2, H * (wide ? 0.128 : 0.112), 100) }
@@ -61,6 +62,8 @@ final class RobotPlay: ToyModel {
             if crossed(4.5) { beep() }
         }
         x += (tx - x) * min(1, dt * 8); lift += (tl - lift) * min(1, dt * 10); tilt += (tt - tilt) * min(1, dt * 10)
+        let b = btn
+        rolls.track(size, dt, [CGPoint(x: W / 2, y: baseY - k * 2.2), CGPoint(x: b.x, y: b.y)], r: k * 1.6)
     }
 
     /// 몸마다 다른 가락
@@ -174,10 +177,8 @@ final class RobotPlay: ToyModel {
         }
     }
 
-    /// 바탕(벽과 바닥 색)과 로봇이 서는 조립대
+    /// 로봇이 서는 조립대(둥근 발판)
     private func drawRoom(_ ctx: GraphicsContext) {
-        Backdrops.plain(ctx, W, H, 0xdbe7f0, floor: 0xd9c4a0, floorY: floorY / H)
-        // 조립대(둥근 발판)
         let py = baseY + k * 0.08, pw = min(k * 2.1, W * 0.44)
         ctx.fill(ellipsePath(W / 2, py + k * 0.3, pw * 1.06, k * 0.5), with: .color(.black.opacity(0.1)))
         ctx.fill(ellipsePath(W / 2, py + k * 0.2, pw, k * 0.46), with: .color(Color(hex: 0x7f8fa6)))
@@ -189,21 +190,23 @@ final class RobotPlay: ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T
-        drawRoom(ctx)
-        Qe.shadow(ctx, W / 2 + x, baseY + k * 0.06, k * (1.25 - lift / (k * 4)), o: 0.12)
+        Backdrops.plain(ctx, W, H, 0xdbe7f0, floor: 0xd9c4a0, floorY: floorY / H)
+        let bot = rolls.on(ctx, 0), pc = rolls.on(ctx, 1)                  // 조립대 · 화살 · 로봇은 한 덩이, 조종대는 따로
+        drawRoom(bot)
+        Qe.shadow(bot, W / 2 + x, baseY + k * 0.06, k * (1.25 - lift / (k * 4)), o: 0.12)
         // 옆으로 넘길 수 있다는 귀띔: 도톰한 화살 단추(누르면 그쪽으로 넘어간다)
         let c = chev
         for s in 0..<3 {
             let y = baseY - [4.2, 2.35, 0.75][s] * k
             for sg in [-1.0, 1.0] {
                 let hit = tapT[s] < 0.3 && tapSide[s] == sg, nud = sin(T * 2.6 + Double(s) * 0.9) * 3
-                Qe.chevron(ctx, W / 2 + sg * (c.dx + nud + (hit ? 5 : 0)), y, c.r * (hit ? 0.88 : 1), dir: sg, .white, o: on ? 0.7 : 0.95)
+                Qe.chevron(bot, W / 2 + sg * (c.dx + nud + (hit ? 5 : 0)), y, c.r * (hit ? 0.88 : 1), dir: sg, .white, o: on ? 0.7 : 0.95)
             }
         }
         // 로봇: 깨어날 때 움츠렸다가 쭉 펴진다, 자는 동안엔 숨 쉰다
         let w = wake < 0.7 ? (wake < 0.16 ? -wake / 0.16 * 0.12 : Qe.squash(wake - 0.16, amp: 0.14, speed: 16, fade: 6)) : 0
         let breathe = on ? 0 : sin(T * 1.6) * 0.008
-        var g = ctx
+        var g = bot
         g.translateBy(x: W / 2 + x, y: baseY - lift); g.rotate(by: .radians(tilt)); g.scaleBy(x: 1 - w * 0.7 - breathe, y: 1 + w + breathe)
         for s in [2, 1, 0] {
             drawSlot(g, s, part[s], off[s])
@@ -213,23 +216,23 @@ final class RobotPlay: ToyModel {
         // 전원 단추가 달린 조종대
         let b = btn, dn = press < 0.18 ? 0.45 : 0, r = b.r
         if wide {
-            ctx.fill(Path(roundedRect: CGRect(x: b.x - r * 0.3, y: b.y, width: r * 0.6, height: baseY + k * 0.2 - b.y), cornerRadius: 6), with: .color(Color(hex: 0x7f8fa6)))
-            Qe.shadow(ctx, b.x, baseY + k * 0.2, r * 1.2)
-            ctx.fill(ellipsePath(b.x, baseY + k * 0.18, r * 0.9, r * 0.2), with: .color(Color(hex: 0x7f8fa6)))
-        } else { Qe.shadow(ctx, b.x, b.y + r * 1.15, r * 1.9) }
-        Qe.wood(ctx, Qe.box(b.x, b.y + r * 0.1, r * 3.3, r * 2.1), radius: r * 0.5, .maple, under: 7)
-        for sg in [-1.0, 1.0] { ctx.fill(ellipsePath(b.x + sg * r * 1.32, b.y + r * 0.1, r * 0.11, r * 0.11), with: .color(Color(hex: 0xb58a58))) }
-        if !on { Qe.glow(ctx, b.x, b.y, r * 1.45, .coral, t: T, o: 0.45) }
+            pc.fill(Path(roundedRect: CGRect(x: b.x - r * 0.3, y: b.y, width: r * 0.6, height: baseY + k * 0.2 - b.y), cornerRadius: 6), with: .color(Color(hex: 0x7f8fa6)))
+            Qe.shadow(pc, b.x, baseY + k * 0.2, r * 1.2)
+            pc.fill(ellipsePath(b.x, baseY + k * 0.18, r * 0.9, r * 0.2), with: .color(Color(hex: 0x7f8fa6)))
+        } else { Qe.shadow(pc, b.x, b.y + r * 1.15, r * 1.9) }
+        Qe.wood(pc, Qe.box(b.x, b.y + r * 0.1, r * 3.3, r * 2.1), radius: r * 0.5, .maple, under: 7)
+        for sg in [-1.0, 1.0] { pc.fill(ellipsePath(b.x + sg * r * 1.32, b.y + r * 0.1, r * 0.11, r * 0.11), with: .color(Color(hex: 0xb58a58))) }
+        if !on { Qe.glow(pc, b.x, b.y, r * 1.45, .coral, t: T, o: 0.45) }
         let face = on ? Color.sage : Color.coral
-        ctx.fill(ellipsePath(b.x, b.y + r * 0.12, r * 0.98, r * 0.98), with: .color(Color(hex: 0x6f7f96)))
-        ctx.fill(ellipsePath(b.x, b.y + r * 0.1, r * 0.84, r * 0.84), with: .color(face)); ctx.fill(ellipsePath(b.x, b.y + r * 0.1, r * 0.84, r * 0.84), with: .color(.black.opacity(0.22)))
+        pc.fill(ellipsePath(b.x, b.y + r * 0.12, r * 0.98, r * 0.98), with: .color(Color(hex: 0x6f7f96)))
+        pc.fill(ellipsePath(b.x, b.y + r * 0.1, r * 0.84, r * 0.84), with: .color(face)); pc.fill(ellipsePath(b.x, b.y + r * 0.1, r * 0.84, r * 0.84), with: .color(.black.opacity(0.22)))
         let by = b.y - r * 0.16 * (1 - dn) + (on ? r * 0.06 : 0)
-        ctx.fill(ellipsePath(b.x, by, r * 0.84, r * 0.8), with: .color(face))
-        Qe.shine(ctx, b.x - r * 0.36, by - r * 0.42, r * 0.22, r * 0.1)
+        pc.fill(ellipsePath(b.x, by, r * 0.84, r * 0.8), with: .color(face))
+        Qe.shine(pc, b.x - r * 0.36, by - r * 0.42, r * 0.22, r * 0.1)
         var arc = Path()
         arc.addArc(center: CGPoint(x: b.x, y: by), radius: r * 0.34, startAngle: .radians(-0.9), endAngle: .radians(.pi + 0.9), clockwise: false)
         arc.move(to: CGPoint(x: b.x, y: by - r * 0.48)); arc.addLine(to: CGPoint(x: b.x, y: by - r * 0.12))
-        ctx.stroke(arc, with: .color(.white), style: StrokeStyle(lineWidth: r * 0.13, lineCap: .round))
+        pc.stroke(arc, with: .color(.white), style: StrokeStyle(lineWidth: r * 0.13, lineCap: .round))
         sparks.draw(ctx)
     }
 

@@ -9,6 +9,7 @@ final class DigPlay: ToyModel {
 
     private static let slots: [(Double, Double)] = [(-2.2, -0.7), (-0.2, -0.3), (2.1, -0.1), (-0.9, 0.9), (0.7, 0.9)]
     private var clock = Clock(), sparks = Sparks()
+    private var rolls = Rolls()   // 화면이 돌면 새로 짠 뼈대 판과 발굴 구덩이가 굴러서 제자리를 찾는다
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
     private var sand: [Double] = [], cols = 1, rows = 1   // 칸마다 덮인 모래(1 → 0)
@@ -60,6 +61,7 @@ final class DigPlay: ToyModel {
     func tick(_ date: Date, _ size: CGSize) {
         if sand.isEmpty || abs(W - size.width) > 1 || abs(H - size.height) > 1 { W = size.width; H = size.height; fresh() }
         let dt = clock.step(date); sparks.tick(dt)
+        rolls.track(size, dt, [CGPoint(x: board.x, y: board.y), CGPoint(x: dig.midX, y: dig.midY)], r: sk * 2)
         rattle += dt; brushT += dt
         for i in bones.indices { bones[i].t += dt }
         guard doneT >= 0 else { return }
@@ -234,17 +236,18 @@ final class DigPlay: ToyModel {
         guard W > 0, !sand.isEmpty else { return }
         let T = clock.T, sk = self.sk
         Backdrops.plain(ctx, W, H, 0xf3dfb4)                                  // 모래 한 색
-        drawBoard(ctx)
+        let easel = rolls.on(ctx, 0), pitC = rolls.on(ctx, 1)
+        drawBoard(easel)
         if doneT >= 1 {   // 꼬마 공룡이 쿵쿵 걸어 나간다
             let go = max(0, doneT - 1.3), b = board
-            alive(ctx, b.x + go * W * 0.3, b.y + sk * 1.6 - abs(sin(go * 9.4)) * sk * 0.3, k: sk * 1.6, flip: go > 0, sy: 1 + Qe.squash(doneT - 1, amp: 0.2))
+            alive(easel, b.x + go * W * 0.3, b.y + sk * 1.6 - abs(sin(go * 9.4)) * sk * 0.3, k: sk * 1.6, flip: go > 0, sy: 1 + Qe.squash(doneT - 1, amp: 0.2))
         }
         // 발굴 구덩이: 나무 틀 → 바닥 → 아직 묻힌 뼈 → 흙 두 겹 → 드러난 뼈
         let pit = Path(roundedRect: dig, cornerRadius: 16)
-        ctx.fill(Path(roundedRect: dig.insetBy(dx: -12, dy: -12).offsetBy(dx: 0, dy: 5), cornerRadius: 26), with: .color(.black.opacity(0.1)))
-        Qe.wood(ctx, dig.insetBy(dx: -12, dy: -12), radius: 26, .beech, grain: false, under: 5)
-        ctx.fill(pit, with: .color(Color(hex: 0x8f6a44)))
-        var g = ctx
+        pitC.fill(Path(roundedRect: dig.insetBy(dx: -12, dy: -12).offsetBy(dx: 0, dy: 5), cornerRadius: 26), with: .color(.black.opacity(0.1)))
+        Qe.wood(pitC, dig.insetBy(dx: -12, dy: -12), radius: 26, .beech, grain: false, under: 5)
+        pitC.fill(pit, with: .color(Color(hex: 0x8f6a44)))
+        var g = pitC
         g.clip(to: pit)
         for i in 0..<10 { let f = Double(i); g.fill(ellipsePath(dig.minX + dig.width * ((f * 0.618 + 0.2).truncatingRemainder(dividingBy: 1)), dig.minY + dig.height * ((f * 0.37 + 0.13).truncatingRemainder(dividingBy: 1)), 9, 6, f), with: .color(Color(hex: 0x7a5836, opacity: 0.7))) }
         for b in bones where !b.found { drawBone(g, b, k: bk) }
@@ -273,10 +276,10 @@ final class DigPlay: ToyModel {
         // 모서리 말뚝
         for (fx, fy) in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)] {
             let x = dig.minX - 6 + (dig.width + 12) * fx, y = dig.minY - 6 + (dig.height + 12) * fy
-            ctx.fill(ellipsePath(x, y + 3, 9, 9), with: .color(.black.opacity(0.12))); ctx.fill(ellipsePath(x, y, 8, 8), with: .color(.coral)); ctx.fill(ellipsePath(x - 2, y - 2, 3, 2), with: .color(.white.opacity(0.5)))
+            pitC.fill(ellipsePath(x, y + 3, 9, 9), with: .color(.black.opacity(0.12))); pitC.fill(ellipsePath(x, y, 8, 8), with: .color(.coral)); pitC.fill(ellipsePath(x - 2, y - 2, 3, 2), with: .color(.white.opacity(0.5)))
         }
         let held = Set(grabs.values)
-        for (i, b) in bones.enumerated() where b.found && !b.placed && !held.contains(i) { drawBone(ctx, b, k: bk) }
+        for (i, b) in bones.enumerated() where b.found && !b.placed && !held.contains(i) { drawBone(pitC, b, k: bk) }
         for i in held { drawBone(ctx, bones[i], k: bk * 1.18, lift: 36) }
         // 붓: 쉴 때는 구덩이 모서리에 놓여 있고, 문지르면 손끝 위에서 쓱쓱
         let bks = clamp(u * 0.075, 28, 42)
@@ -284,8 +287,8 @@ final class DigPlay: ToyModel {
             if brushT < 0.25 { drawBrush(ctx, brushAt.x, brushAt.y - 8, rot: 0.5, k: bks) }
             else if doneT < 0 {
                 let x = dig.maxX - bks * 1.1, y = dig.minY + bks * 2.0
-                if !swept { Qe.glow(ctx, x - bks * 0.3, y - bks * 0.9, bks * 2.1, .mustard, t: T, o: 0.6) }
-                drawBrush(ctx, x, y + (swept ? 0 : sin(T * 3.2) * 4), rot: -0.6 + (swept ? 0 : sin(T * 3.2) * 0.12), k: bks)
+                if !swept { Qe.glow(pitC, x - bks * 0.3, y - bks * 0.9, bks * 2.1, .mustard, t: T, o: 0.6) }
+                drawBrush(pitC, x, y + (swept ? 0 : sin(T * 3.2) * 4), rot: -0.6 + (swept ? 0 : sin(T * 3.2) * 0.12), k: bks)
             }
         } else {
             for b in brush.values where dig.insetBy(dx: -br, dy: -br).contains(CGPoint(x: b.x, y: b.y)) { drawBrush(ctx, b.x, b.y - 8, rot: 0.5 + sin(T * 24) * 0.14, k: bks) }

@@ -20,6 +20,7 @@ final class MusicBoxPlay: ToyModel {
     private var flick = [Double](repeating: 9, count: 5)
     private var ph = 0.0, speed = 0, crankA = 0.0, spin = 0.0, crankT = 9.0, broomT = 9.0, twirl = 9.0, empty = 0.0
     private var fingers: [Int: (on: Bool, cell: Int, at: CGPoint)] = [:]
+    private var rolls = Rolls()   // 화면이 돌면 오르골(뚜껑 · 원통 · 빗 · 손잡이 · 발레리나까지)이 통째로 굴러서 제자리를 찾는다
     // 자리: 상자, 원통(칸), 빗, 옆 단추들, 발레리나
     private var box: CGRect { tall ? rc(0.04, 0.385, 0.92, 0.56) : rc(0.2, 0.15, 0.775, 0.79) }
     private var G: CGRect { tall ? rc(0.1, 0.43, 0.61, 0.385) : rc(0.235, 0.215, 0.5, 0.66) }
@@ -52,6 +53,8 @@ final class MusicBoxPlay: ToyModel {
     func tick(_ date: Date, _ size: CGSize) {
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt); crankT += dt; broomT += dt; twirl += dt
+        let whole = box.union(lid)
+        rolls.track(size, dt, [CGPoint(x: whole.midX, y: whole.midY)], r: Double(box.width) / 2)
         for i in 0..<40 { hitT[i] += dt }
         for i in 0..<5 { flick[i] += dt }
         let any = pins.contains(true)
@@ -99,10 +102,11 @@ final class MusicBoxPlay: ToyModel {
         }
     }
 
-    func draw(_ ctx: GraphicsContext) {
+    func draw(_ base: GraphicsContext) {
         guard W > 0 else { return }
         let T = clock.T, g = G, m = min(cw, ch), bx = box
-        Backdrops.plain(ctx, W, H, 0xf9ebee)
+        Backdrops.plain(base, W, H, 0xf9ebee)
+        let ctx = rolls.on(base, 0)
         drawLid(ctx, T)
         // 상자 몸통과 우묵한 속
         ctx.volume(bx) { l in
@@ -190,7 +194,7 @@ final class MusicBoxPlay: ToyModel {
             for x in [-0.2, 0.0, 0.2] { s.l([(x, 0.26), (x * 1.4, 0.58)], Qd.C(0xc9a02e), 0.04) }
         }
         drawDoll(ctx, T)
-        sparks.draw(ctx)
+        sparks.draw(base)
     }
 
     /// 열린 뚜껑과 타원 거울

@@ -18,6 +18,7 @@ final class BubblesPlay: ToyModel {
     private var bubbles: [Bubble] = [], grows: [Int: Grow] = [:], pals: [Pal] = []
     private var doneT = -1.0
     private var wind = 0.0, streamT = 0.0, streamSound = 9.0             // 입김: 다듬은 세기, 다음 방울까지, 마지막 소리 뒤로
+    private var rolls = Rolls()   // 화면이 돌면 방울 막대가 굴러서 제자리를 찾는다(생기고 터지는 방울·친구는 빼고)
 
     init() { Breath.shared.begin() }
     deinit { Breath.shared.end() }
@@ -107,6 +108,7 @@ final class BubblesPlay: ToyModel {
             doneT += dt
             if doneT > 3 { doneT = -1; pals.removeAll { $0.landed >= 0 } }
         }
+        rolls.track(size, dt, [CGPoint(x: ring.x - fk * 0.25, y: ring.y + fk * 0.5)], r: fk)
     }
 
     private func pop(_ i: Int, loud: Bool) {
@@ -149,7 +151,7 @@ final class BubblesPlay: ToyModel {
         let T = clock.T
         Backdrops.plain(ctx, W, H, 0xb9e2f5, floor: 0x8fd6a0, floorY: gy / H)
         let r = ring
-        wand(ctx, r.x, r.y, r.x - fk * 0.5, r.y + fk * 1.0)
+        wand(rolls.on(ctx, 0), r.x, r.y, r.x - fk * 0.5, r.y + fk * 1.0)
         for p in pals {
             let k = clamp(u * 0.05, 19, 30)
             var y = p.y

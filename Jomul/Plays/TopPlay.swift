@@ -22,6 +22,7 @@ final class TopPlay: ToyModel {
     private var tops: [Top] = []
     private var fingers: [Int: Finger] = [:]
     private var allSpun = false
+    private var rolls = Rolls()   // 화면이 돌면 쟁반과 팽이들이 굴러서 제자리를 찾는다
     private var tray: CGRect {
         if pad { let w = min(W * 0.82, 860), h = min(H * 0.6, 720); return CGRect(x: W / 2 - w / 2, y: H * 0.56 - h / 2, width: w, height: h) }
         return W > H ? CGRect(x: W * 0.05, y: H * 0.2, width: W * 0.9, height: H * 0.73) : CGRect(x: W * 0.05, y: H * 0.17, width: W * 0.9, height: H * 0.78)
@@ -83,6 +84,8 @@ final class TopPlay: ToyModel {
         let spun = !tops.contains { $0.w < 10 }
         if spun, !allSpun { Cheer.win(&sparks, W / 2, H / 2) }
         if spun { allSpun = true } else if !tops.contains(where: { $0.w > 0 }) { allSpun = false }
+        let tr = tray
+        rolls.track(size, dt, [CGPoint(x: tr.midX, y: tr.midY)] + tops.map { mid($0) }, r: R)
     }
 
     /// 꼭지를 딛고 선 나무 팽이: 뾰족한 몸통, 색 조각이 도는 윗면, 손잡이. 느려지면 비틀거리고 멈추면 옆으로 눕는다.
@@ -160,12 +163,13 @@ final class TopPlay: ToyModel {
         let tr = tray
         // 빈 바탕 위에 테두리가 도톰한 나무 쟁반만
         Backdrops.plain(ctx, W, H, 0xd9e8ef)
+        let tg = rolls.on(ctx, 0)
         let rim = min(26, u * 0.055), rad = min(46, u * 0.1), x = Double(tr.minX), y = Double(tr.minY), w = Double(tr.width), h = Double(tr.height)
-        ctx.fill(Qa.rr(x - rim - 4, y - rim + 10, w + rim * 2 + 8, h + rim * 2 + 8, rad + rim), with: .color(Qa.col(0x4a3020, 0.16)))
-        Qa.wood(ctx, Qa.rr(x - rim, y - rim + rim * 0.5, w + rim * 2, h + rim * 2, rad + rim), Qa.mix(Qa.oak, 0x6a3f1c, 0.15), grain: 0)       // 앞턱(두께)
-        Qa.wood(ctx, Qa.rr(x - rim, y - rim, w + rim * 2, h + rim * 2, rad + rim), Qa.beech, seed: 2)
-        ctx.fill(Qa.rr(x, y, w, h, rad), with: .color(Qa.col(0xf3e2c0)))
-        var inner = ctx
+        tg.fill(Qa.rr(x - rim - 4, y - rim + 10, w + rim * 2 + 8, h + rim * 2 + 8, rad + rim), with: .color(Qa.col(0x4a3020, 0.16)))
+        Qa.wood(tg, Qa.rr(x - rim, y - rim + rim * 0.5, w + rim * 2, h + rim * 2, rad + rim), Qa.mix(Qa.oak, 0x6a3f1c, 0.15), grain: 0)       // 앞턱(두께)
+        Qa.wood(tg, Qa.rr(x - rim, y - rim, w + rim * 2, h + rim * 2, rad + rim), Qa.beech, seed: 2)
+        tg.fill(Qa.rr(x, y, w, h, rad), with: .color(Qa.col(0xf3e2c0)))
+        var inner = tg
         inner.clip(to: Qa.rr(x, y, w, h, rad))
         inner.fill(Qa.rr(x - 4, y - 14, w + 8, 26, 12), with: .linearGradient(Gradient(colors: [Qa.col(0x6a4a2a, 0.26), Qa.col(0x6a4a2a, 0)]), startPoint: CGPoint(x: 0, y: y), endPoint: CGPoint(x: 0, y: y + 12)))   // 테두리 그늘
         for k in 0..<3 {                                                 // 쟁반 바닥에 그려진 둥근 과녁 무늬
@@ -173,15 +177,15 @@ final class TopPlay: ToyModel {
             inner.fill(ellipsePath(x + w / 2, y + h / 2, rr, rr * 0.82), with: .color(Qa.col([0xf8ecd2, 0xf3dcb4, 0xf8ecd2][k])))
         }
         if idle > 3.5, let i = tops.indices.min(by: { tops[$0].x < tops[$1].x }) {       // 가만히 있으면: 휙 쓸어 보라는 빛줄기
-            let e = ((idle - 3.5) / 2.4).truncatingRemainder(dividingBy: 1), m = mid(tops[i]), o = sin(min(1, e * 1.6) * .pi)
+            let e = ((idle - 3.5) / 2.4).truncatingRemainder(dividingBy: 1), m = mid(tops[i]), o = sin(min(1, e * 1.6) * .pi), tc = rolls.on(ctx, i + 1)
             if e < 0.62 {
                 let hx = m.x - R * 2.2 + e / 0.62 * R * 4.4
                 var streak = Path(); streak.move(to: CGPoint(x: hx - R * 1.3, y: m.y + R * 0.1)); streak.addLine(to: CGPoint(x: hx, y: m.y))
-                ctx.stroke(streak, with: .linearGradient(Gradient(colors: [.white.opacity(0), Color(hex: 0xfff2b0).opacity(0.8 * o)]), startPoint: CGPoint(x: hx - R * 1.3, y: m.y), endPoint: CGPoint(x: hx, y: m.y)), style: StrokeStyle(lineWidth: R * 0.3, lineCap: .round))
-                Qa.glow(ctx, hx, m.y, R * 0.42, 0.6, Color(hex: 0xfff2b0), 0.9 * o)
+                tc.stroke(streak, with: .linearGradient(Gradient(colors: [.white.opacity(0), Color(hex: 0xfff2b0).opacity(0.8 * o)]), startPoint: CGPoint(x: hx - R * 1.3, y: m.y), endPoint: CGPoint(x: hx, y: m.y)), style: StrokeStyle(lineWidth: R * 0.3, lineCap: .round))
+                Qa.glow(tc, hx, m.y, R * 0.42, 0.6, Color(hex: 0xfff2b0), 0.9 * o)
             }
         }
-        for i in tops.indices.sorted(by: { tops[$0].y < tops[$1].y }) { top(ctx, tops[i], i) }
+        for i in tops.indices.sorted(by: { tops[$0].y < tops[$1].y }) { top(rolls.on(ctx, i + 1), tops[i], i) }
         sparks.draw(ctx)
     }
 

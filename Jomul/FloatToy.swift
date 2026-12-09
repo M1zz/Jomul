@@ -19,6 +19,7 @@ final class FloatModel: ObservableObject, ToyModel {
     private var form = OtForm.tall
     private var sparks = Sparks(), bub = Sparks()
     private var demoT = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 물에 뜬 것 · 가라앉은 것이 굴러서 제자리를 찾는다(물통은 그대로)
 
     // 물통: 아이패드에서도 손에 맞는 크기로 가운데에 놓인다
     private var tx0: Double { (W - min(W - 20, 760)) / 2 }
@@ -50,6 +51,7 @@ final class FloatModel: ObservableObject, ToyModel {
         layout(size)
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
+        rolls.track(size, dt, items.map { CGPoint(x: $0.t.x, y: $0.t.y) }, r: u * 0.5)
         guard dt > 0, W > 0 else { return }
         T += dt
         wave *= pow(0.25, dt)
@@ -138,7 +140,7 @@ final class FloatModel: ObservableObject, ToyModel {
         for pass in 0..<2 {
             for i in items.indices where items[i].held == (pass == 1) {
                 let it = items[i], h = half(i), sq = Qe.squash(it.land, amp: 0.1), k = 1 + it.lift * 0.08
-                var g = ctx
+                var g = it.held ? ctx : rolls.on(ctx, i)   // 손에 든 것은 손가락 아래에
                 g.translateBy(x: it.t.x, y: it.t.y + h); g.scaleBy(x: (1 - sq) * k, y: (1 + sq) * k)
                 Ot.thing(g, it.t.mat, round: it.t.round, x: 0, y: -h, half: h)
             }

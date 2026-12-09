@@ -6,6 +6,7 @@ import SwiftUI
 final class HarpPlay: ToyModel {
     private struct Wire { var amp = 0.0, since = 9.0, dir = 1.0, at = 0.5 }
     private var clock = Clock(), sparks = Sparks()
+    private var rolls = Rolls()   // 화면이 돌면 하프가 통째로 굴러서 제자리를 찾는다
     private var W = 0.0, H = 0.0
     private var wires = [Wire](repeating: Wire(), count: 10)
     private var fingers: [Int: CGPoint] = [:]
@@ -28,6 +29,7 @@ final class HarpPlay: ToyModel {
     func tick(_ date: Date, _ size: CGSize) {
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt); wow += dt; idle += dt
+        rolls.track(size, dt, [CGPoint(x: bx + hw / 2, y: by + hh / 2)], r: hw / 2)
         run = max(0, run - dt * 5)
         for i in 0..<10 { wires[i].since += dt; wires[i].amp *= exp(-2.4 * dt) }
         if Qd.demo > 0 { demoT += dt; let n = Int(demoT / 0.07); if n < 10, wires[n].since > 1 { pluck(n, 0.9, 1, by + hh * 0.5) }; if demoT > 2.2 { demoT = 0 } }   // (확인용)
@@ -67,10 +69,11 @@ final class HarpPlay: ToyModel {
         guard W > 0 else { return }
         let T = clock.T, gold = Qd.C(0xe6bc45), goldD = Qd.C(0xc9952e), goldL = Qd.C(0xf5d778), th = th
         Backdrops.plain(ctx, W, H, 0xefe8f6, floor: 0xdcbf94, floorY: (by + hh * 0.93) / H)
+        let harp = rolls.on(ctx, 0)                                      // 틀과 줄은 한 붓으로 같이 구른다
         // 하프 틀: 받침, 울림통, 기둥, 굽은 목
         let frame = CGRect(x: bx, y: by, width: hw, height: hh)
-        Backdrops.shadow(ctx, bx + hw * 0.3, by + hh * 1.0, hw * 0.4)
-        ctx.volume(frame) { l in
+        Backdrops.shadow(harp, bx + hw * 0.3, by + hh * 1.0, hw * 0.4)
+        harp.volume(frame) { l in
             // 울림통(아래가 두껍고 위로 갈수록 가는 나무 통)
             var box = Path()
             box.move(to: P(0.1, 0.985)); box.addLine(to: P(0.12, 0.965)); box.addLine(to: P(0.93, 0.445)); box.addLine(to: P(0.93, 0.13))
@@ -108,12 +111,12 @@ final class HarpPlay: ToyModel {
             func line(_ o: Double) -> Path { var p = Path(); p.move(to: CGPoint(x: x, y: t0)); p.addQuadCurve(to: CGPoint(x: x, y: b0), control: CGPoint(x: x + o * 2, y: t0 + (b0 - t0) * w.at)); return p }
             let base: Color = i % 5 == 0 ? .coral : (i % 5 == 3 ? .sky : Qd.C(0xfffaf0))
             let hint = idle > 5 ? max(0, sin(T * 2.2 - Double(i) * 0.5)) * 0.5 : 0        // 가만있으면 줄이 차례로 반짝
-            if w.amp > 0.08 { ctx.stroke(line(-off), with: .color(base.opacity(0.3)), style: StrokeStyle(lineWidth: lw, lineCap: .round)) }
-            ctx.stroke(line(off), with: .color(Qd.C(0x5a3d26, 0.3)), style: StrokeStyle(lineWidth: lw + 2.5, lineCap: .round))
-            ctx.stroke(line(off), with: .color(base), style: StrokeStyle(lineWidth: lw, lineCap: .round))
-            if w.amp > 0.05 || hint > 0.02 { ctx.stroke(line(off), with: .color(.white.opacity(min(1, w.amp + hint))), style: StrokeStyle(lineWidth: lw * 0.4, lineCap: .round)) }
-            ctx.fill(ellipsePath(x, t0, lw * 0.9, lw * 0.9), with: .color(goldD)); ctx.fill(ellipsePath(x, t0 - 1, lw * 0.5, lw * 0.5), with: .color(goldL))
-            ctx.fill(ellipsePath(x, b0, lw * 0.8, lw * 0.8), with: .color(Qd.C(0x8a6238)))
+            if w.amp > 0.08 { harp.stroke(line(-off), with: .color(base.opacity(0.3)), style: StrokeStyle(lineWidth: lw, lineCap: .round)) }
+            harp.stroke(line(off), with: .color(Qd.C(0x5a3d26, 0.3)), style: StrokeStyle(lineWidth: lw + 2.5, lineCap: .round))
+            harp.stroke(line(off), with: .color(base), style: StrokeStyle(lineWidth: lw, lineCap: .round))
+            if w.amp > 0.05 || hint > 0.02 { harp.stroke(line(off), with: .color(.white.opacity(min(1, w.amp + hint))), style: StrokeStyle(lineWidth: lw * 0.4, lineCap: .round)) }
+            harp.fill(ellipsePath(x, t0, lw * 0.9, lw * 0.9), with: .color(goldD)); harp.fill(ellipsePath(x, t0 - 1, lw * 0.5, lw * 0.5), with: .color(goldL))
+            harp.fill(ellipsePath(x, b0, lw * 0.8, lw * 0.8), with: .color(Qd.C(0x8a6238)))
         }
         sparks.draw(ctx)
     }
