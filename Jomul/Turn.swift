@@ -23,7 +23,18 @@ final class Turn: ObservableObject {
         }
     }
 
-    func face(_ o: UIInterfaceOrientation) { if ori != o { ori = o } }
+    func face(_ o: UIInterfaceOrientation) {
+        guard ori != o else { return }
+        // 그림이 뚝 바뀌지 않게: 지금 화면을 한 장 찍어 덮어 두고, 새 그림 위에서 스르르 걷는다.
+        // 물건들은 있던 자리에 붙어 있다가 구르기 시작하니(Tumble), 걷히는 동안 바뀌어 보이는 것은 배경뿐이다
+        let window = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.windows.first
+        if let window, let old = window.snapshotView(afterScreenUpdates: false) {
+            old.isUserInteractionEnabled = false
+            window.addSubview(old)
+            UIView.animate(withDuration: 0.5, delay: 0.04, options: .curveEaseInOut) { old.alpha = 0 } completion: { _ in old.removeFromSuperview() }
+        }
+        ori = o
+    }
 
     /// 지금 화면 방향
     static var now: UIInterfaceOrientation {
