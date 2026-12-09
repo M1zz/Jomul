@@ -5182,6 +5182,16 @@
           }
         }
       }
+    },
+    "조물조물 열기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Jomul Jomul"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

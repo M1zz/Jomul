@@ -12,6 +12,7 @@ struct JomulApp: App {
             Turned { RootView() }
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)
+                .task { await JomulTip.tipJar.startStandalone() }   // 팁 값을 받아 두고, 낸 팁을 마무리한다
         }
     }
 }

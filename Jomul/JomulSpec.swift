@@ -1,0 +1,67 @@
+import SwiftUI
+import LeeoKit
+
+/// LeeoKit 이 요구하는 앱 계약. 조물조물은 LeeoKit 에서 **개발자 응원하기(팁)** 하나만 쓴다.
+///
+/// 유아 앱이라 LeeoKit 이 저절로 띄우는 것(부탁 카드 · 축하 · 리뷰 요청 · 공지)은 켜지 않는다 — 아이 화면에
+/// 결제나 바깥 링크로 이어지는 것이 뜨면 안 된다. 팁은 부모 확인을 지난 부모님 화면 안에서만 보인다.
+/// 결제(평생권 · 구독)는 LeeoKit 이 아니라 Store.swift 가 맡는다.
+enum JomulSpec: LeeoAppSpec {
+    static let appName = "Jomul"
+    static let developerEmail = "leeo@kakao.com"
+    /// 팁 장부(응원 단계)는 리이오의 모든 앱이 함께 쓰는 이 컨테이너의 개인 DB 에 남는다
+    static let feedback = LeeoFeedbackConfig(containerIdentifier: "iCloud.com.Ysoup.FeedbackHub", appIdentifier: "com.leeo.jomul")
+    static let legal = LeeoLegalConfig(
+        privacyURL: URL(string: "https://m1zz.github.io/Jomul/privacy.html")!,
+        supportURL: URL(string: "https://m1zz.github.io/Jomul/support.html")!,
+        termsURL: eula)
+    /// 무료로 받고 온 마을을 평생권 · 연간 · 월간 구독으로 연다(Store.swift). 팁 상품은 여기 넣지 않는다 — 넣으면 팁을 낸 사람에게 온 마을이 열린다.
+    static let monetization = LeeoMonetization.freemiumSubscription(
+        LeeoSubscriptionConfig(productIDs: [Store.productID, Store.yearlyID, Store.monthlyID], termsURL: eula, autoLoad: false))
+    static var appStoreID: String? { "6843884335" }
+
+    static let eula = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+}
+
+/// 개발자 응원하기: 소모성 팁 셋. 아무것도 열지 않는다.
+@MainActor
+enum JomulTip {
+    static let tipJar = LeeoTipJar(config: LeeoTipJarConfig(productIDs: [
+        "com.leeo.jomul.tip.small",
+        "com.leeo.jomul.tip.medium",
+        "com.leeo.jomul.tip.large",
+    ]))
+}
+
+/// 부모님 화면의 '개발자 응원하기' 줄. 누르면 LeeoKit 의 팁 화면이 시트로 뜬다. 팔 팁이 없으면 줄도 없다.
+struct TipRow: View {
+    @ObservedObject private var tipJar = JomulTip.tipJar
+    @State private var open = ProcessInfo.processInfo.environment["JOMUL_TIP"] != nil   // (확인용) JOMUL_TIP=1 이면 팁 화면을 바로 연다
+
+    var body: some View {
+        if tipJar.isAvailable {
+            Button { S.tick(2); open = true } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "heart.fill").foregroundColor(.coral).frame(width: 24)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(LeeoTipText.entry).font(.body.weight(.semibold)).foregroundColor(.ink)
+                        if tipJar.level != nil { LeeoSupporterBadge(tipJar: tipJar) }
+                        else { Text(LeeoTipText.entrySubtitle).font(.subheadline).foregroundColor(.ink.opacity(0.7)) }
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundColor(.ink.opacity(0.4))
+                }
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $open) {
+                NavigationStack {
+                    LeeoTipJarView<JomulSpec>(tipJar: tipJar)
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button { open = false } label: { Text("닫기") } } }
+                }
+            }
+            .task { await tipJar.syncSupporter(containerIdentifier: JomulSpec.feedback.containerIdentifier) }
+        }
+    }
+}
