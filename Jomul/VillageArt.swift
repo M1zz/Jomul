@@ -676,7 +676,7 @@ struct VSpotView: View {
     let st: VStage
     let t: Double
     let night: Bool
-    var locked = false   // 아직 열리지 않은 장난감: 리본을 두른 선물로 보인다
+    var locked = false   // 아직 열리지 않은 장난감: 리본을 두르고 자물쇠를 단 선물로 보인다
     let action: () -> Void
     // 그림 칸은 아이콘 칸(0…100)의 -32…132 × -48…124
     static let ox = 32.0, oy = 48.0, fw = 164.0, fh = 172.0
@@ -688,7 +688,7 @@ struct VSpotView: View {
                 var g = ctx
                 g.scaleBy(x: k, y: k); g.translateBy(x: Self.ox, y: Self.oy)
                 VBaseArt.paint(g, spot.base, icon: play.icon, t: t, night: night)
-                if locked { Gift.ribbon(g, t) }
+                if locked { Gift.locked(g, t) }
             }
             .frame(width: Self.fw * k, height: Self.fh * k)
             .contentShape(Path(CGRect(x: (Self.ox + 50) * k - hit / 2, y: (Self.oy + 50) * k - hit / 2, width: hit, height: hit)))

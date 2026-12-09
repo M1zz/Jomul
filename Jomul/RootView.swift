@@ -180,7 +180,7 @@ struct RootView: View {
                     }
                 }
                 pager.allowsHitTesting(inVillage).accessibilityHidden(!inVillage).opacity(inVillage ? 1 : 0)
-                header(min(geo.size.width, geo.size.height))
+                header(min(geo.size.width, geo.size.height), room: geo.size.width)
                     .allowsHitTesting(inVillage).accessibilityHidden(!inVillage)
                 ZStack {
                     if place == .concert { ConcertScene(active: placeOpen && !isOpen) { open($0) } }
@@ -206,6 +206,7 @@ struct RootView: View {
                         .opacity(isOpen ? 1 : 0).allowsHitTesting(isOpen)
                 }
             }
+            .frame(width: geo.size.width, height: geo.size.height)   // 무엇이 넘쳐도 화면이 옆으로 밀리지 않게
             // 마을에서 옆으로 쓸면 이웃 마을로 넘어간다. 화면 어디서 시작해도(놀이터 그림 위에서도) 되도록
             // 창에 직접 붙인 인식기로 받는다. 쓸기로 인정되면 눌리던 단추는 취소된다.
             // 화면이 도는 동안에는 그림이 화면을 다 덮지 못한다. 그 자리가 하얗게 비지 않게 창 바탕을 마을의 땅 빛깔로 둔다
@@ -249,7 +250,6 @@ struct RootView: View {
             case .wish(let p): WishCard(play: p, onParent: { close(paper: .shopGate(p)) }, onClose: { close(paper: nil) })
             case .shopGate(let p): ParentGate(onPass: { close(paper: .shop(p)) }, onClose: { close(paper: nil) })
             case .shop(let p): Shop(wished: p) { bought in
-                if !bought { wishes.rest() }   // 부모가 닫은 날에는 더 조르지 않는다
                 close(paper: nil)
             }
             case nil: EmptyView()
@@ -347,10 +347,9 @@ struct RootView: View {
         }
     }
 
-    /// 아이가 선물(아직 열리지 않은 장난감)을 눌렀다: 조르는 그림을 띄운다. 부모가 오늘 결제 화면을 닫았으면 선물이 달그락거리기만 한다.
+    /// 아이가 잠긴 장난감을 눌렀다: 누를 때마다 "엄마 아빠랑 같이 열어요" 그림을 띄운다(소리만 나고 아무 일도 없으면 고장 난 줄 안다).
     private func wish(_ p: Play) {
         wishes.want(p)
-        if wishes.resting { S.wood(196, 0.4); Haptic.buzz(5); return }
         S.wood(262, 0.5)
         withAnimation(.easeOut(duration: 0.2)) { paper = .wish(p) }
     }
@@ -500,9 +499,10 @@ struct RootView: View {
 
     // MARK: 마을 위에 얹는 제목·소리 단추
 
-    private func header(_ vmin: CGFloat) -> some View {
+    private func header(_ vmin: CGFloat, room: CGFloat) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            title(clamp(vmin * 0.075, 24, 46))
+            // 제목은 단추 둘 옆에 남는 자리에 맞춘다(영어처럼 이름이 길면 블록이 작아진다). 넘치면 화면 전체가 옆으로 밀린다
+            title(clamp(vmin * 0.075, 24, 46), fit: room - 32 - 12 * 3 - 46 * 2)
             Spacer(minLength: 0)
             parentButton.tumbling()
             muteButton.tumbling()
@@ -514,9 +514,11 @@ struct RootView: View {
     }
 
     /// 글자마다 하나씩, 칠한 글자가 찍힌 나무 블록
-    private func title(_ base: CGFloat) -> some View {
+    private func title(_ base: CGFloat, fit: CGFloat) -> some View {
         let name = String(localized: "조물조물")
-        let size = name.count > 5 ? max(base * 0.6, 17) : base
+        let n = CGFloat(name.count)
+        // 블록 하나가 size×1.3, 사이가 size×0.14 → 모두 fit 안에 들어가는 가장 큰 size
+        let size = max(10, min(name.count > 5 ? max(base * 0.6, 17) : base, fit / (n * 1.3 + (n - 1) * 0.14)))
         let paints: [Color] = [.coral, Color(hex: 0x4f8298), Color(hex: 0x5f8050), Color(hex: 0x7a6496)]
         let tilt: [Double] = [-4, 3, -2, 4, -3, 2]
         return HStack(spacing: size * 0.14) {
@@ -527,7 +529,7 @@ struct RootView: View {
                     Text(String(ch))
                         .font(Theme.display(size))
                         .foregroundColor(paints[i % paints.count])
-                        .frame(width: max(size, 17) * 1.3, height: max(size, 17) * 1.3)
+                        .frame(width: size * 1.3, height: size * 1.3)
                         .woodBlock(radius: size * 0.22, lip: max(3, size * 0.1))
                         .rotationEffect(.degrees(tilt[i % tilt.count]))
                         .offset(y: i % 2 == 0 ? -2 : 2)

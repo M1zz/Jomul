@@ -113,13 +113,11 @@ final class Wishes: ObservableObject {
     @Published private(set) var counts: [String: Int]
     /// 놀러 와서 놀아 본 장난감과 그날(Seasons.day)
     private var guests: [String: Int]
-    private var restDay: Int
     private let d = UserDefaults.standard
 
     private init() {
         counts = d.dictionary(forKey: "jomul-wishes") as? [String: Int] ?? [:]
         guests = d.dictionary(forKey: "jomul-guests") as? [String: Int] ?? [:]
-        restDay = d.integer(forKey: "jomul-wish-rest")
         // (확인용) JOMUL_GUEST=<id> : 그 장난감이 어제 놀러 왔던 것처럼, JOMUL_WISHES=1 : 조른 기록이 있는 것처럼
         let env = ProcessInfo.processInfo.environment
         if let g = env["JOMUL_GUEST"] { guests = [g: Seasons.day - 1] }
@@ -142,9 +140,6 @@ final class Wishes: ObservableObject {
         return guests.filter { $0.value < today }.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
             .lazy.compactMap { Plays.find($0.key)?.play }.first { Store.shared.locked($0) }
     }
-    /// 부모가 결제 화면을 닫은 날에는 더 조르지 않는다
-    var resting: Bool { restDay == Seasons.day }
-    func rest() { restDay = Seasons.day; d.set(restDay, forKey: "jomul-wish-rest") }
 
     /// 많이 조른 차례대로
     var ranked: [(play: Play, village: String, count: Int)] {
@@ -165,6 +160,30 @@ extension Plays {
 /// 선물 포장: 잠긴 장난감은 자물쇠가 아니라 리본을 두른 선물로 보인다.
 enum Gift {
     private static let band = Color(hex: 0xe8604a), bow = Color(hex: 0xf28b78)
+
+    /// 잠긴 장난감: 선물 매듭과, 오른쪽 아래의 금빛 자물쇠. 장난감이 무엇인지는 그대로 보인다.
+    static func locked(_ g: GraphicsContext, _ t: Double) {
+        ribbon(g, t)
+        lock(g, 80, 82, 1)
+    }
+
+    /// 자물쇠(가운데 x, y, 크기 k). 아이콘 칸 기준으로 지름 40쯤
+    static func lock(_ g: GraphicsContext, _ x: Double, _ y: Double, _ k: Double) {
+        let gold = Color(hex: 0xf5c93a), deep = Color(hex: 0xc8952a), ink = Color(hex: 0x3a2f2a)
+        // 흰 테두리 동그라미 위에 얹어 어느 그림 위에서도 보이게
+        g.fill(ellipsePath(x, y + 2 * k, 21 * k, 21 * k), with: .color(.black.opacity(0.18)))
+        g.fill(ellipsePath(x, y, 21 * k, 21 * k), with: .color(Color(hex: 0xfffaf0)))
+        var shackle = Path()
+        shackle.addArc(center: CGPoint(x: x, y: y - 3 * k), radius: 7.5 * k, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
+        shackle.move(to: CGPoint(x: x - 7.5 * k, y: y - 3 * k)); shackle.addLine(to: CGPoint(x: x - 7.5 * k, y: y + 1 * k))
+        shackle.move(to: CGPoint(x: x + 7.5 * k, y: y - 3 * k)); shackle.addLine(to: CGPoint(x: x + 7.5 * k, y: y + 1 * k))
+        g.stroke(shackle, with: .color(Color(hex: 0x9aa3ab)), style: StrokeStyle(lineWidth: 3.6 * k, lineCap: .round))
+        let body = Path(roundedRect: CGRect(x: x - 11 * k, y: y - 1 * k, width: 22 * k, height: 17 * k), cornerRadius: 4 * k)
+        g.fill(body.offsetBy(dx: 0, dy: 1.5 * k), with: .color(deep))
+        g.fill(body, with: .color(gold))
+        g.fill(ellipsePath(x, y + 6 * k, 2.6 * k, 2.6 * k), with: .color(ink))
+        g.fill(Path(roundedRect: CGRect(x: x - 1.1 * k, y: y + 6 * k, width: 2.2 * k, height: 6 * k), cornerRadius: 1.1 * k), with: .color(ink))
+    }
 
     /// 아이콘 칸(0…100) 위에 선물 매듭을 얹는다. 장난감이 무엇인지는 그대로 보인다.
     static func ribbon(_ g: GraphicsContext, _ t: Double) {

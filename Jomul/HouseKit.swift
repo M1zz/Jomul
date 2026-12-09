@@ -1203,7 +1203,7 @@ struct VHouseView: View {
     let t: Double
     let night: Bool
     let fresh: Bool
-    var locked = false   // 아직 열리지 않은 집: 문에 리본을 두른다
+    var locked = false   // 아직 열리지 않은 집: 문에 리본을 두르고 자물쇠를 단다
     let action: () -> Void
 
     /// 그 마을 배치에서 가운데 건물(mark 종류)의 자리
@@ -1222,7 +1222,7 @@ struct VHouseView: View {
                 g.translateBy(x: w / 2 - 50 * k, y: up - 86 * k); g.scaleBy(x: k, y: k)
                 Self.door(g, t, night: night, fresh: fresh)
                 g.volume(CGRect(x: 0, y: 0, width: 100, height: 100)) { play.icon($0, t) }
-                if locked { var r = g; r.translateBy(x: 15, y: 22); r.scaleBy(x: 0.7, y: 0.7); Gift.ribbon(r, t) }
+                if locked { var r = g; r.translateBy(x: 15, y: 22); r.scaleBy(x: 0.7, y: 0.7); Gift.locked(r, t) }
             }
             .frame(width: w, height: h)
             .contentShape(Rectangle())
