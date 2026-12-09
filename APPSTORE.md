@@ -59,15 +59,17 @@ DeployBar 가 이 파일을 읽어 App Store Connect 의 스토어 페이지를 
 비눗방울과 생일 촛불은 마이크에 대고 후 불 수 있습니다. 소리는 저장하거나 보내지 않고 세기만 잽니다. 마이크를 허락하지 않아도 손가락으로 똑같이 놉니다.
 
 부모님께
-광고와 바깥으로 나가는 링크가 없습니다.
+아이가 노는 화면에는 광고와 바깥으로 나가는 링크가 없습니다.
 우리 마을 전부와 이웃 마을마다 장난감 하나는 늘 무료입니다. 날마다 다른 장난감이 수레를 타고 놀러 옵니다.
-나머지 장난감과 앞으로 생기는 마을은 한 번만 사면 전부 열립니다. 구독이 아닙니다.
+나머지 장난감과 앞으로 생기는 마을은 평생권을 한 번 사면 전부 열립니다. 1년이나 1달 구독으로 열 수도 있습니다.
 결제 화면은 부모 확인을 지나야 열립니다.
 부모님 화면에서 아이가 오래 논 장난감과, 장난감마다 몇 살부터 알맞은지 볼 수 있습니다.
 계정이 없고 개인정보를 모으지 않습니다.
 인터넷 없이 동작해 차 안이나 비행기에서도 놉니다.
 아이폰과 아이패드, 세로와 가로 모두 됩니다.
 한국어와 영어로 말하고 보여 줍니다.
+
+구독은 기간이 끝나기 24시간 전까지 끄지 않으면 저절로 이어집니다. 이용약관: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 ### 지원 URL
 
@@ -137,15 +139,17 @@ Blow with real breath
 Bubbles and birthday candles respond to a real puff of air on the microphone. Only the loudness is measured. Nothing is recorded or sent. Say no to the microphone and both work just the same with a finger.
 
 For parents
-No ads and no links that leave the app.
+No ads and no links that leave the app on any screen your child plays in.
 All of our village and one toy in every neighbor village are always free. A different toy rides in on the cart each day.
-The rest of the toys, and every village we add later, open with a single purchase. It is not a subscription.
+The rest of the toys, and every village we add later, open with a one-time lifetime pass. A yearly or monthly subscription opens them too.
 The purchase screen only opens after a grown-up check.
 The parents' screen shows which toys your child played with most, and what age each toy suits.
 No accounts, and no personal information collected.
 Works offline, so it is ready for the car or a flight.
 Made for iPhone and iPad, in portrait and landscape.
 Speaks and reads in English and Korean.
+
+Subscriptions renew automatically unless turned off at least 24 hours before the period ends. Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 ### 지원 URL
 

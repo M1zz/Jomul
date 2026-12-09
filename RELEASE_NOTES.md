@@ -2,6 +2,24 @@
 
 DeployBar 가 이 파일을 읽어 App Store 의 '이 버전의 새로운 기능' 에 올린다.
 
+## 2026.50.4
+
+### 앱스토어 (한국어)
+
+화면을 돌리면 장난감이 데굴데굴 굴러 자리를 찾아요
+악기들이 모두 함께 합주해요
+부모님 화면에서 장난감을 바로 열 수 있어요
+잠긴 장난감에 자물쇠가 보여요
+평생권과 함께 1년 1달 구독도 생겼어요
+
+### App Store (English)
+
+Turn the screen and toys roll into place
+Every instrument now joins the band
+Open toys right from the parents screen
+Locked toys now show a little padlock
+New yearly and monthly plans
+
 ## 2026.50.3
 
 ### 앱스토어 (한국어)

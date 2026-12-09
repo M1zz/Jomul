@@ -1,13 +1,19 @@
 import SwiftUI
 import StoreKit
 
-/// 온 마을 평생권 하나. 무료로 받아 놀고, 한 번 사면 이웃 마을의 장난감이 전부 열린다(구독 없음).
+/// 온 마을 열기: 평생권 하나, 또는 월간 · 연간 구독. 무엇이든 이웃 마을의 장난감이 전부 열린다.
+/// 구독 값은 평생권이 가장 이득으로 보이게 둔다(월 9,900원 × 10 = 평생권, 연 59,000원도 2년이면 넘는다).
 ///
 /// 무료: 우리 마을 전부 + 이웃 마을마다 장난감 하나(free) + 날마다 수레를 타고 놀러 오는 장난감 하나(Seasons.visitor).
 /// 요금제가 들어오기 전부터 놀던 사람(창단 가족)은 사지 않아도 전부 열려 있다.
 final class Store: ObservableObject {
     static let shared = Store()
     static let productID = "com.leeo.jomul.all"
+    /// 월간 · 연간 구독(같은 구독 그룹). 구독은 기기에 영영 적어 두지 않고, 끝나는 날까지만 열어 둔다.
+    static let monthlyID = "com.leeo.jomul.monthly", yearlyID = "com.leeo.jomul.yearly"
+    enum Plan: CaseIterable { case lifetime, yearly, monthly
+        var id: String { switch self { case .lifetime: Store.productID; case .yearly: Store.yearlyID; case .monthly: Store.monthlyID } }
+    }
     /// 요금제가 처음 들어간 빌드 번호. 이보다 앞선 빌드로 처음 받은 사람은 창단 가족이다(지웠다 다시 깔아도).
     /// ⚠️ 요금제 없는 빌드가 이 번호 이상으로 나가면 안 된다. 배포할 때 실제 빌드 번호와 맞는지 본다.
     static let firstPaidBuild = 3.0
@@ -20,9 +26,13 @@ final class Store: ObservableObject {
     @Published private(set) var founder: Bool
     /// 스토어가 알려 준 값(그 나라 돈으로). 아직 못 받았으면 nil
     @Published private(set) var price: String?
+    /// 구독 값(그 나라 돈으로)
+    @Published private(set) var prices: [Plan: String] = [:]
+    /// 지금 구독 중이면 끝나는 날(자동 갱신이면 다음 결제일)
+    @Published private(set) var subUntil: Date?
     @Published private(set) var busy = false
     @Published var failed = false
-    private var product: Product?
+    private var products: [String: Product] = [:]
     private var updates: Task<Void, Never>?
     private let d = UserDefaults.standard
 
@@ -34,7 +44,9 @@ final class Store: ObservableObject {
             d.set(before, forKey: "jomul-founder")
         }
         founder = d.bool(forKey: "jomul-founder")
-        owned = d.bool(forKey: "jomul-founder") || d.bool(forKey: "jomul-all")
+        let until = (d.object(forKey: "jomul-sub-until") as? Date).flatMap { $0 > Date() ? $0 : nil }
+        subUntil = until
+        owned = d.bool(forKey: "jomul-founder") || d.bool(forKey: "jomul-all") || until != nil
         // (확인용) JOMUL_OWNED=0|1 로 잠긴 모습·열린 모습을 본다, JOMUL_PRICE 로 값이 온 것처럼.
         // JOMUL_OWNED=buy 는 개발 빌드에서도 출시판처럼(잠긴 채로 스토어에 물어) — 샌드박스에서 사 볼 때
         let env = ProcessInfo.processInfo.environment
@@ -58,13 +70,18 @@ final class Store: ObservableObject {
 
     /// 값과 권한을 스토어에서 다시 읽는다. 산 것은 기기에 적어 두고(인터넷이 없어도 열려 있게), 환불이 확인됐을 때만 내린다.
     @MainActor func refresh() async {
-        if product == nil, let p = try? await Product.products(for: [Self.productID]).first {
-            product = p; price = p.displayPrice
+        if products.count < Plan.allCases.count, let ps = try? await Product.products(for: Plan.allCases.map(\.id)) {
+            for p in ps { products[p.id] = p }
+            price = products[Self.productID]?.displayPrice
+            prices = Dictionary(uniqueKeysWithValues: Plan.allCases.compactMap { pl in products[pl.id].map { (pl, $0.displayPrice) } })
         }
-        var has = false
+        var has = false, until: Date?
         for await r in Transaction.currentEntitlements {
-            if case .verified(let t) = r, t.productID == Self.productID, t.revocationDate == nil { has = true }
+            guard case .verified(let t) = r, t.revocationDate == nil else { continue }
+            if t.productID == Self.productID { has = true }
+            if [Self.monthlyID, Self.yearlyID].contains(t.productID), let e = t.expirationDate, e > Date() { until = max(until ?? e, e) }
         }
+        subscribed(until)
         if has { bought(true) } else if d.bool(forKey: "jomul-all") {
             for await r in Transaction.all {
                 if case .verified(let t) = r, t.productID == Self.productID, t.revocationDate != nil { bought(false) }
@@ -80,19 +97,26 @@ final class Store: ObservableObject {
 
     @MainActor private func bought(_ on: Bool) {
         d.set(on, forKey: "jomul-all")
-        owned = founder || on
+        owned = founder || on || subUntil != nil
+    }
+
+    /// 구독이 끝나는 날을 적는다(인터넷이 없어도 그날까지는 열려 있게). nil 이면 구독이 없다.
+    @MainActor private func subscribed(_ until: Date?) {
+        d.set(until, forKey: "jomul-sub-until")
+        subUntil = until
+        owned = founder || d.bool(forKey: "jomul-all") || until != nil
     }
 
     /// 산다. 끝까지 사면 true
-    @MainActor func buy() async -> Bool {
-        if product == nil { await refresh() }
-        guard let product, !busy else { failed = self.product == nil; return false }
+    @MainActor func buy(_ plan: Plan = .lifetime) async -> Bool {
+        if products[plan.id] == nil { await refresh() }
+        guard let product = products[plan.id], !busy else { failed = products[plan.id] == nil; return false }
         busy = true; failed = false
         defer { busy = false }
         do {
             if case .success(let v) = try await product.purchase(), case .verified(let t) = v {
                 await t.finish()
-                bought(true)
+                if plan == .lifetime { bought(true) } else { await refresh() }
                 return true
             }
         } catch { failed = true }
@@ -287,21 +311,35 @@ struct Shop: View {
             WishList(skip: wished?.id)
             VStack(alignment: .leading, spacing: 8) {
                 point("gift.fill", "이웃 마을의 장난감 \(store.lockedCount)가지와 앞으로 생기는 마을까지 전부 열려요.")
-                point("checkmark.seal.fill", "한 번만 사면 돼요. 구독이 아니에요.")
+                point("checkmark.seal.fill", "평생권은 한 번만 사면 끝이에요. 다시 결제하지 않아요.")
                 point("person.3.fill", "가족 공유로 온 가족이 함께 써요.")
             }
-            Button {
-                Task { if await store.buy() { S.glass(PENTA[4], 0.5); S.glass(PENTA[7], 0.5); onDone(true) } }
-            } label: {
-                Group {
+            Button { buy(.lifetime) } label: {
+                VStack(spacing: 2) {
                     if store.busy { ProgressView() }
-                    else if let price = store.price { Text("\(price)에 열기") }
-                    else { Text("온 마을 열기") }
+                    else if let price = store.price { Text("평생권 \(price)") }
+                    else { Text("평생권으로 열기") }
+                    Text("가장 이득이에요").font(.footnote.weight(.semibold)).opacity(0.75)
                 }
-                .font(Theme.display(22)).frame(maxWidth: .infinity, minHeight: 58)
+                .font(Theme.display(22)).frame(maxWidth: .infinity, minHeight: 64)
             }
             .buttonStyle(WoodStyle(radius: 18, lip: 6))
             .disabled(store.busy)
+            // 구독 값이 스토어에서 오기 전에는 구독 단추를 보이지 않는다(빈 값 단추를 누르게 하지 않게)
+            if store.subUntil == nil, store.prices[.yearly] != nil, store.prices[.monthly] != nil {
+                HStack(spacing: 10) {
+                    plan(.yearly, "1년", store.prices[.yearly])
+                    plan(.monthly, "1달", store.prices[.monthly])
+                }
+                .disabled(store.busy)
+                Text("구독은 기간이 끝나기 24시간 전까지 끄지 않으면 같은 값으로 저절로 이어져요. App Store 계정 설정에서 언제든 끌 수 있어요.")
+                    .font(.caption).foregroundColor(.ink.opacity(0.6)).multilineTextAlignment(.center)
+                HStack(spacing: 16) {
+                    Link("이용약관", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
+                    Link("개인정보처리방침", destination: URL(string: String(localized: "https://m1zz.github.io/Jomul/privacy.html"))!)
+                }
+                .font(.caption.weight(.semibold)).foregroundColor(.ink.opacity(0.7))
+            }
             if store.failed {
                 Text("결제를 마치지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.").font(.footnote).foregroundColor(.coral).multilineTextAlignment(.center)
             }
@@ -314,6 +352,23 @@ struct Shop: View {
                 }
             }
         }
+    }
+
+    private func buy(_ p: Store.Plan) {
+        Task { if await store.buy(p) { S.glass(PENTA[4], 0.5); S.glass(PENTA[7], 0.5); onDone(true) } }
+    }
+
+    /// 구독 단추: 기간과 값
+    private func plan(_ p: Store.Plan, _ term: LocalizedStringKey, _ price: String?) -> some View {
+        Button { buy(p) } label: {
+            VStack(spacing: 2) {
+                Text(term).font(.subheadline.weight(.semibold)).opacity(0.75)
+                Text(price ?? "—").font(Theme.display(17))
+            }
+            .frame(maxWidth: .infinity, minHeight: 52)
+        }
+        .buttonStyle(WoodStyle(radius: 14, lip: 4))
+        .accessibilityLabel(Text(term) + Text(" ") + Text(price ?? ""))
     }
 
     private func point(_ icon: String, _ text: LocalizedStringKey) -> some View {

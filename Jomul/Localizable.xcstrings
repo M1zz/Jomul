@@ -4973,32 +4973,12 @@
         }
       }
     },
-    "한 번만 사면 돼요. 구독이 아니에요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buy it once. It's not a subscription."
-          }
-        }
-      }
-    },
     "가족 공유로 온 가족이 함께 써요." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Family Sharing lets the whole family use it."
-          }
-        }
-      }
-    },
-    "%@에 열기" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open for %@"
           }
         }
       }
@@ -5099,6 +5079,106 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Locked"
+          }
+        }
+      }
+    },
+    "평생권은 한 번만 사면 끝이에요. 다시 결제하지 않아요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The lifetime pass is a one-time purchase. No repeat charges."
+          }
+        }
+      }
+    },
+    "평생권 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lifetime %@"
+          }
+        }
+      }
+    },
+    "평생권으로 열기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock for life"
+          }
+        }
+      }
+    },
+    "가장 이득이에요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best value"
+          }
+        }
+      }
+    },
+    "1년" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 year"
+          }
+        }
+      }
+    },
+    "1달" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 month"
+          }
+        }
+      }
+    },
+    "구독은 기간이 끝나기 24시간 전까지 끄지 않으면 같은 값으로 저절로 이어져요. App Store 계정 설정에서 언제든 끌 수 있어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscriptions renew automatically at the same price unless turned off at least 24 hours before the period ends. You can turn them off anytime in your App Store account settings."
+          }
+        }
+      }
+    },
+    "이용약관" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terms of Use"
+          }
+        }
+      }
+    },
+    "개인정보처리방침" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        }
+      }
+    },
+    "https://m1zz.github.io/Jomul/privacy.html" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://m1zz.github.io/Jomul/en/privacy.html"
           }
         }
       }
