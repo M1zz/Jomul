@@ -169,6 +169,7 @@ final class DrumModel: ObservableObject, ToyModel {
     private var sparks = Sparks()
     private var demoT = 0.0, demoN = 0
     private var floorY = 0.0
+    private var rolls = Rolls()
 
     private func ry(_ p: Pad) -> Double { p.r * (p.kind == 2 || p.kind == 4 ? 0.6 : 0.8) }
     private func shell(_ p: Pad) -> Double { p.r * (p.kind == 0 ? 0.6 : 0.78) }
@@ -195,6 +196,7 @@ final class DrumModel: ObservableObject, ToyModel {
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
         sparks.tick(dt)
+        rolls.track(size, dt, pads.map { CGPoint(x: $0.x, y: $0.y) }, r: pads.first?.r ?? 60)
         for i in pads.indices { pads[i].kick *= pow(0.004, dt); pads[i].age += dt }
         if Ot.demo > 0 {                                         // (확인용) 차례로 두드린다
             demoT += dt
@@ -270,8 +272,9 @@ final class DrumModel: ObservableObject, ToyModel {
     func draw(_ ctx: GraphicsContext) {
         guard W > 0 else { return }
         Backdrops.plain(ctx, W, H, 0xf8e0d2)
-        for p in pads.sorted(by: { $0.y + shell($0) < $1.y + shell($1) }) {
-            if p.kind == 2 || p.kind == 4 { cymbal(ctx, p) } else { drum(ctx, p) }
+        for i in pads.indices.sorted(by: { pads[$0].y + shell(pads[$0]) < pads[$1].y + shell(pads[$1]) }) {
+            let p = pads[i], g = rolls.on(ctx, i)
+            if p.kind == 2 || p.kind == 4 { cymbal(g, p) } else { drum(g, p) }
         }
         sparks.draw(ctx)
     }

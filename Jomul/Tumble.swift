@@ -72,3 +72,46 @@ private struct Tumbling: ViewModifier {
 extension View {
     func tumbling() -> some View { modifier(Tumbling()) }
 }
+
+/// 캔버스에 그리는 장난감의 물건들도 화면이 돌 때 굴러서 제자리를 찾는다(`.tumbling()` 의 캔버스판).
+/// 모델이 틱마다 `track` 으로 물건들의 자리를 알려 주고, 그릴 때 `on(ctx, i)` 가 준 붓으로 i 번째 물건을 그리면 된다.
+struct Rolls {
+    private struct One { var dx = 0.0, dy = 0.0, a = 0.0, wait = 0.0 }
+    private var spots: [CGPoint] = []
+    private var ones: [One] = []
+    private var room = CGSize.zero
+    private var face = 0
+    private var t = 9.0
+
+    /// spots: 지금 놓인 자리들(놀이 칸 좌표), r: 물건의 반지름쯤(굴러갈 거리만큼 바퀴를 채워 돈다).
+    /// lean: 물건이 화면과 함께 돌아 눕는가. 화면이 돌아도 손에 든 기기 위에서는 같은 쪽으로 누워 있는 것(실로폰 막대)은 false
+    mutating func track(_ size: CGSize, _ dt: Double, _ now: [CGPoint], r: Double, lean: Bool = true) {
+        let o = Turn.now, f = o == .landscapeRight ? 1 : o == .portraitUpsideDown ? 2 : o == .landscapeLeft ? 3 : 0
+        defer { spots = now; room = size; face = f }
+        t += dt
+        guard room.width > 0, spots.count == now.count, (room.width > room.height) != (size.width > size.height),
+              !UIAccessibility.isReduceMotionEnabled else { return }
+        // 기기가 돈 만큼 거꾸로 돌려 보면, 있던 자리가 새 화면의 어디인지 나온다
+        let turn = ((f - face) % 4 + 4) % 4 == 3 ? -1.0 : 1.0
+        ones = now.indices.map { i in
+            let ox = spots[i].x - room.width / 2, oy = spots[i].y - room.height / 2
+            let dx = size.width / 2 + oy * turn - now[i].x, dy = size.height / 2 - ox * turn - now[i].y
+            var a = (lean ? -.pi / 2 * turn : 0) + 2 * .pi * (dx / max(r, 12) / (2 * .pi)).rounded()
+            if abs(a) < 0.1 { a = 2 * .pi * (dx < 0 ? -1 : 1) }      // 적어도 한 바퀴는 돈다
+            return One(dx: dx, dy: dy, a: a, wait: 0.1 + Double(i * 3 % 7) * 0.03)
+        }
+        t = 0
+    }
+
+    /// i 번째 물건을 그릴 붓: 구르는 동안에는 그만큼 밀리고 돌아가 있다
+    func on(_ ctx: GraphicsContext, _ i: Int) -> GraphicsContext {
+        guard t < 1.6, i < ones.count, i < spots.count else { return ctx }
+        let one = ones[i], p = clamp((t - one.wait) / 0.95, 0, 1), e = 1 - p * p * (3 - 2 * p)
+        let q = max(0, (t - one.wait) / 0.7), fall = q >= 1.6 ? 0 : exp(-5 * q) * cos(q * 6.5)   // 아래로는 떨어져 통
+        var g = ctx
+        g.translateBy(x: spots[i].x + one.dx * e, y: spots[i].y + one.dy * fall)
+        g.rotate(by: .radians(one.a * e))
+        g.translateBy(x: -spots[i].x, y: -spots[i].y)
+        return g
+    }
+}

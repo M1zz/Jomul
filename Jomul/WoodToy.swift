@@ -13,6 +13,7 @@ final class WoodModel: ObservableObject, ToyModel {
     private var last: [Int: Int] = [:]   // 손가락 → 지금 닿은 막대(-1은 빈 곳)
     private var sparks = Sparks()
     private var demoT = 0.0, demoN = 0
+    private var rolls = Rolls()
 
     private var wallY: Double { form == .pad ? H * 0.25 : (form == .tall ? H * 0.215 : H * 0.24) }
 
@@ -38,6 +39,7 @@ final class WoodModel: ObservableObject, ToyModel {
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
         sparks.tick(dt)
+        rolls.track(size, dt, bars().map { CGPoint(x: $0.midX, y: $0.midY) }, r: 60, lean: false)
         for i in 0..<8 { dip[i].step(0, dt, k: 260, c: 14); hit[i] += dt }
         if Ot.demo > 0 {                                         // (확인용) 차례로 두드린다
             demoT += dt
@@ -74,6 +76,7 @@ final class WoodModel: ObservableObject, ToyModel {
         }
         // 막대
         for i in 0..<8 {
+            let ctx = rolls.on(ctx, i)
             let d = dip[i].x, age = hit[i], jig = sin(age * 70) * exp(-age * 9) * 2.2
             let r = bs[i].offsetBy(dx: tall ? 0 : jig, dy: d * 5 + (tall ? jig : 0)), hex = Self.colors[i]
             let path = Path(roundedRect: r, cornerRadius: 15)

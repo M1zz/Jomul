@@ -171,6 +171,7 @@ final class BellsModel: ObservableObject, ToyModel {
     private let tints: [UInt32] = [0xe8604a, 0xf28a3a, 0xf5c93a, 0x4fb8a0, 0x4fa3dc, 0x9a7fd0, 0xef9fb8, 0x8fbf7a]
     private var sparks = Sparks()
     private var demoT = 0.0, demoN = 0
+    private var rolls = Rolls()
 
     // 틀과 종의 자리: 세로 전화는 두 단(3+2), 가로 전화는 한 줄, 아이패드는 두 단(4+4)에 여덟 개
     private var n: Int { form == .pad ? 8 : 5 }
@@ -189,6 +190,7 @@ final class BellsModel: ObservableObject, ToyModel {
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
         sparks.tick(dt)
+        rolls.track(size, dt, (0..<n).map { CGPoint(x: x($0), y: beamY(spot($0).row) + rope($0) + self.size($0) * 0.5) }, r: self.size(0) * 0.5)
         for i in 0..<8 { vel[i] += (-70 * ang[i] - 2.4 * vel[i]) * dt; ang[i] += vel[i] * dt; hit[i] += dt }
         if Ot.demo > 0 {                                         // (확인용) 차례로 울린다
             demoT += dt
@@ -230,7 +232,7 @@ final class BellsModel: ObservableObject, ToyModel {
         for i in 0..<n {
             let w = size(i), h = w * 1.05, y0 = rope(i), y1 = y0 + h, age = hit[i], tint = tints[i]
             if age < 0.6 { Qb.glow(ctx, x(i), beamY(spot(i).row) + y0 + h * 0.55, w * 1.15, .white, 0.55 * (1 - age / 0.6)) }
-            var g = ctx
+            var g = rolls.on(ctx, i)
             g.translateBy(x: x(i), y: beamY(spot(i).row)); g.rotate(by: .radians(ang[i]))
             var cord = Path(); cord.move(to: CGPoint(x: 0, y: -4)); cord.addLine(to: CGPoint(x: 0, y: y0 + 6))
             g.stroke(cord, with: .color(Qb.c(Qb.walnut)), style: StrokeStyle(lineWidth: 5, lineCap: .round))
