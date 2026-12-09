@@ -53,12 +53,15 @@ final class Played: ObservableObject {
 /// 어느 장난감이 몇 살부터 알맞은지 모은 "나이별 장난감".
 /// 아이는 글을 읽지 않으므로 글은 모두 부모에게 하는 말이다. 나이는 여기에서만 보인다.
 struct ParentPanel: View {
+    enum Pick { case toy(Toy), play(Play) }
     var onShop: () -> Void
+    var onOpen: (Pick) -> Void = { _ in }
     var onDone: () -> Void
     @ObservedObject private var parents = Parents.shared
     @ObservedObject private var played = Played.shared
     @ObservedObject private var store = Store.shared
     @State private var showAll = false
+    @State private var shelf: Int?   // 바로 가기에서 펼친 마을(-1 은 우리 마을)
 
     private static let bands: [(name: LocalizedStringKey, note: LocalizedStringKey)] = [
         ("18개월부터", "톡 치고 문지르면 대답하는 아기 장난감이에요. 곁에서 함께 놀아 주세요."),
@@ -71,6 +74,8 @@ struct ParentPanel: View {
         ParentCard {
             Text("부모님 화면").font(Theme.display(26)).foregroundColor(.ink).accessibilityAddTraits(.isHeader)
             favorites
+            Divider()
+            shortcuts
             Divider()
             town
             Divider()
@@ -113,6 +118,73 @@ struct ParentPanel: View {
                 Text("닫기").font(.body.weight(.semibold)).foregroundColor(.ink.opacity(0.7)).frame(maxWidth: .infinity, minHeight: 44)
             }
         }
+    }
+
+    /// 장난감 바로 가기: 마을을 고르면 그 마을의 장난감이 펼쳐지고, 누르면 그 장난감으로 바로 간다
+    @ViewBuilder private var shortcuts: some View {
+        Text("장난감 바로 가기").font(Theme.display(22)).foregroundColor(.ink).frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+        note("아이가 찾는 장난감을 눌러 바로 열어 주세요.")
+        VStack(spacing: 6) {
+            shelfRow(-1, "우리 마을") {
+                ForEach(Toy.allCases.filter { $0 != .trip }) { t in
+                    pickButton(name: t.title, locked: false, action: { onOpen(.toy(t)) }) { ToyIcon(toy: t) }
+                }
+            }
+            ForEach(Plays.villages.indices, id: \.self) { i in
+                let v = Plays.villages[i]
+                shelfRow(i, LocalizedStringKey(v.name)) {
+                    ForEach(v.all, id: \.id) { p in
+                        pickButton(name: LocalizedStringKey(p.name), locked: store.locked(p), action: { onOpen(.play(p)) }) {
+                            Canvas { ctx, size in
+                                var g = ctx; g.scaleBy(x: size.width / 100, y: size.height / 100)
+                                p.icon(g, 0)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// 마을 한 줄: 누르면 펼쳐지고 접힌다
+    private func shelfRow<Items: View>(_ i: Int, _ name: LocalizedStringKey, @ViewBuilder items: () -> Items) -> some View {
+        VStack(spacing: 8) {
+            Button {
+                S.tick(2)
+                withAnimation(.easeOut(duration: 0.2)) { shelf = shelf == i ? nil : i }
+            } label: {
+                HStack {
+                    Text(name).font(.subheadline.weight(.semibold)).foregroundColor(.ink)
+                    Spacer()
+                    Image(systemName: "chevron.down").font(.footnote.weight(.bold)).foregroundColor(.ink.opacity(0.5))
+                        .rotationEffect(.degrees(shelf == i ? 180 : 0))
+                }
+                .frame(minHeight: 40).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(shelf == i ? Text("펼침") : Text("접힘"))
+            if shelf == i {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 8) { items() }
+                    .padding(.bottom, 6)
+            }
+        }
+        .padding(.horizontal, 12)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.ink.opacity(0.05)))
+    }
+
+    private func pickButton<Icon: View>(name: LocalizedStringKey, locked: Bool, action: @escaping () -> Void, @ViewBuilder icon: () -> Icon) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                icon().frame(width: 36, height: 36).accessibilityHidden(true)
+                Text(name).font(.subheadline).foregroundColor(.ink).lineLimit(2).multilineTextAlignment(.leading)
+                if locked { Image(systemName: "lock.fill").font(.caption2).foregroundColor(.ink.opacity(0.4)).accessibilityLabel(Text("잠김")) }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     /// 온 마을: 열려 있는지, 아니면 아이가 갖고 싶어 한 장난감과 여는 단추

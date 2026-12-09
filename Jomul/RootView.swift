@@ -245,7 +245,7 @@ struct RootView: View {
         .overlay {
             switch paper {
             case .gate: ParentGate(onPass: { close(paper: .panel) }, onClose: { close(paper: nil) })
-            case .panel: ParentPanel(onShop: { close(paper: .shop(nil)) }) { close(paper: nil) }
+            case .panel: ParentPanel(onShop: { close(paper: .shop(nil)) }, onOpen: { go($0) }) { close(paper: nil) }
             case .wish(let p): WishCard(play: p, onParent: { close(paper: .shopGate(p)) }, onClose: { close(paper: nil) })
             case .shopGate(let p): ParentGate(onPass: { close(paper: .shop(p)) }, onClose: { close(paper: nil) })
             case .shop(let p): Shop(wished: p) { bought in
@@ -286,8 +286,9 @@ struct RootView: View {
     /// 악기를 연주하거나 노래·목소리를 듣는 놀이: 배경음악이 쉰다
     private static let listening: Set<String> = ["piano", "harp", "musicbox", "glasses", "hammer", "choir", "violin", "shakers", "accordion", "ocarina",
                                                  "mobile", "jack", "rattle", "freeze", "goodnight", "birthday", "phone", "whosound", "words", "count", "hall"]
-    /// 악기 마을의 악기: 합주 단추가 붙는다
-    private static let concert = Set(QiPlays.all.map { $0.id })
+    /// 악기를 연주하는 놀이: 합주 단추가 붙는다. 악기 마을의 악기 말고도, 다른 마을에 떨어져 있는 악기(망치 실로폰, 종 모빌, 딸랑이, 깜짝 상자의 손잡이 노래)도
+    /// 혼자 연주하는 곳 없이 음악회 넷이 받쳐 준다
+    private static let concert = Set(QiPlays.all.map { $0.id }).union(["hammer", "mobile", "rattle", "jack"])
     /// 지금 있는 곳의 배경음악으로 바꾼다(악기를 연주하는 곳에서는 쉰다)
     private func tuneIn() {
         // 이웃 마을의 가락은 마을 번호(Plays.villages)를 따른다. 잠든 다음 시즌 마을에서는 쉰다.
@@ -352,6 +353,16 @@ struct RootView: View {
         if wishes.resting { S.wood(196, 0.4); Haptic.buzz(5); return }
         S.wood(262, 0.5)
         withAnimation(.easeOut(duration: 0.2)) { paper = .wish(p) }
+    }
+
+    /// 부모님 화면에서 고른 장난감으로 바로 간다. 잠긴 놀이는 여는 화면으로
+    private func go(_ pick: ParentPanel.Pick) {
+        switch pick {
+        case .toy(let t): close(paper: nil); open(t)
+        case .play(let p):
+            if store.locked(p) { close(paper: .shop(p)); return }
+            close(paper: nil); box.load(p); open(.trip)
+        }
     }
 
     private func close(paper next: Paper?) {
