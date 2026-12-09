@@ -17,6 +17,7 @@ final class PancakePlay: ToyModel {
     private var stack: [Stacked] = [], tools = [Tool(), Tool()]                          // 0 반죽 주전자, 1 시럽
     private var drags: [Int: (kind: Int, p: CGPoint, start: CGPoint)] = [:]              // 5 버터, 6 열매
     private var sizzle = 0.0, pop = 0.0, pourTick = 0.0, flips = 0
+    private var rolls = Rolls()   // 화면이 돌면 접시, 버터 접시, 열매 그릇, 화덕이 굴러서 제자리를 찾는다
     private var friend = N1Friend(0), cat = N1Friend(2), phase = 0, phaseT = 0.0, wish = (n: 2, top: 0), biteT = 0.0, hintT = 0.0, served = 0
 
     // MARK: 자리
@@ -72,6 +73,7 @@ final class PancakePlay: ToyModel {
             }
         }
         let dt = clock.step(date), T = clock.T
+        rolls.track(size, dt, [plate, home(5), home(6), CGPoint(x: pan.x, y: pan.y + toss.x * 14)], r: cell * 0.5)
         sparks.tick(dt); friend.tick(dt); cat.tick(dt); phaseT += dt; toss.step(dt, k: 200, d: 12); hintT += dt
         for i in stack.indices { stack[i].land.step(dt, k: 300, d: 11); if stack[i].butter > 0 { stack[i].butter += dt } }
         if let to = knobTo { knob += (to - knob) * min(1, dt * 8); if abs(to - knob) < 0.01 { knob = to; knobTo = nil } }
@@ -196,15 +198,16 @@ final class PancakePlay: ToyModel {
         N1.fill(ctx, CGRect(x: -BLEED, y: cy, width: W + BLEED * 2, height: H - cy + BLEED), N1.c(0xead8b6))
         N1.fill(ctx, CGRect(x: -BLEED, y: cy, width: W + BLEED * 2, height: 8), N1.c(0xf7ead0)); N1.fill(ctx, CGRect(x: -BLEED, y: cy + 8, width: W + BLEED * 2, height: 5), .black.opacity(0.06))
         if phase == 1 { bubble(ctx) }
-        stove(ctx)
+        stove(rolls.on(ctx, 3))
         // 접시와 쌓인 팬케이크
-        N1.plate(ctx, plate.x, plate.y + 4, plateR * 1.15, col: N1.c(0xbfe3ee))
-        for (i, s) in stack.enumerated() { stacked(ctx, layer(i), s, top: i == stack.count - 1) }
+        let pc = rolls.on(ctx, 0)
+        N1.plate(pc, plate.x, plate.y + 4, plateR * 1.15, col: N1.c(0xbfe3ee))
+        for (i, s) in stack.enumerated() { stacked(pc, layer(i), s, top: i == stack.count - 1) }
         // 버터 접시, 열매 그릇
-        let bh = home(5), eh = home(6), c = cell
-        N1.plate(ctx, bh.x, bh.y + c * 0.2, c * 0.52, col: .white)
-        if !drags.values.contains(where: { $0.kind == 5 }) { butter(ctx, bh.x, bh.y + c * 0.06, c * 0.2, 0) }
-        var bg = ctx; bg.translateBy(x: eh.x, y: eh.y)
+        let bh = home(5), eh = home(6), c = cell, bc = rolls.on(ctx, 1)
+        N1.plate(bc, bh.x, bh.y + c * 0.2, c * 0.52, col: .white)
+        if !drags.values.contains(where: { $0.kind == 5 }) { butter(bc, bh.x, bh.y + c * 0.06, c * 0.2, 0) }
+        var bg = rolls.on(ctx, 2); bg.translateBy(x: eh.x, y: eh.y)
         bg.volume(CGRect(x: -c / 2, y: -c / 2, width: c, height: c)) { l in
             let d = Pen(g: l, k: c)
             d.e(0, 0.18, 0.46, 0.26, N1.c(0xd98a66)); d.e(0, 0.06, 0.46, 0.22, N1.c(0xeaa57f)); d.e(0, 0.05, 0.38, 0.16, N1.c(0xd98a66))

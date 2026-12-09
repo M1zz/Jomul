@@ -24,6 +24,7 @@ final class IcecreamPlay: ToyModel {
     private var coneDrag: (id: Int, p: CGPoint, start: CGPoint)?
     private var friend = N1Friend(0), next = N1Friend(1), phase = 0, phaseT = 0.0, wish: [Int] = [], wishCherry = false, hintT = 0.0
     private var coins = 0, coinPop = 9.0, served = 0
+    private var rolls = Rolls()   // 화면이 돌면 통 다섯과 체리 접시가 굴러서 제자리를 찾는다
 
     // MARK: 자리
     private var u: Double { N1.unit(W, H) }
@@ -83,6 +84,7 @@ final class IcecreamPlay: ToyModel {
             }
         }
         let dt = clock.step(date), T = clock.T
+        rolls.track(size, dt, (1...5).map { home($0) } + [home(8)], r: slot * 0.43)
         sparks.tick(dt); friend.tick(dt); phaseT += dt; conePop += dt; coinPop += dt
         sway.step(dt, k: 70, d: 4.5)
         for i in stack.indices { stack[i].land.step(dt, k: 320, d: 11) }
@@ -215,10 +217,10 @@ final class IcecreamPlay: ToyModel {
         }
         if phase == 1 { bubble(ctx) }
         // 통과 양념
-        for i in 0..<5 { tubDraw(ctx, i) }
-        let ch = home(8), cup = home(9)
-        N1.plate(ctx, ch.x, ch.y + slot * 0.16, slot * 0.4, col: N1.c(0x8fd0e8))
-        for (i, d) in [(-0.2, -0.02), (0.02, -0.12), (0.2, 0.0), (-0.06, 0.08), (0.14, 0.1)].enumerated() { cherry(ctx, ch.x + d.0 * slot, ch.y + d.1 * slot + slot * 0.1, slot * 0.13, T + Double(i)) }
+        for i in 0..<5 { tubDraw(rolls.on(ctx, i), i) }
+        let ch = home(8), cup = home(9), pg = rolls.on(ctx, 5)
+        N1.plate(pg, ch.x, ch.y + slot * 0.16, slot * 0.4, col: N1.c(0x8fd0e8))
+        for (i, d) in [(-0.2, -0.02), (0.02, -0.12), (0.2, 0.0), (-0.06, 0.08), (0.14, 0.1)].enumerated() { cherry(pg, ch.x + d.0 * slot, ch.y + d.1 * slot + slot * 0.1, slot * 0.13, T + Double(i)) }
         N1.rr(ctx, cup.x - slot * 0.24, cup.y - slot * 0.02, slot * 0.48, slot * 0.4, 9, N1.c(0xc3ced4)); N1.rr(ctx, cup.x - slot * 0.24, cup.y - slot * 0.02, slot * 0.48, 8, 4, N1.c(0xe3eaee))
         ctx.fill(ellipsePath(cup.x, cup.y + slot * 0.02, slot * 0.2, slot * 0.05), with: .color(N1.c(0x9fd8f0)))
         // 콘

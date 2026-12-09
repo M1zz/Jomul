@@ -20,6 +20,7 @@ final class ToolsPlay: ToyModel {
     private var paint: [Int] = [], inside: [Bool] = [], color = 0, brush = CGPoint.zero, brushV = 0.0, brushId: Int?, fillT = -1.0
     private var pose: [(x: Double, y: Double, a: Double)] = [], poseS = [0.92, 0.92, 0.92, 0.92, 0.92], rackWig = [9.0, 9, 9, 9, 9], potWig = [9.0, 9, 9, 9]
     private var friend = Int.random(in: 0..<N2.kinds), carX = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 물감 통 넷이 굴러서 제자리를 찾는다
 
     private var wide: Bool { W > H * 1.15 }
     private var pad: Bool { N2.pad(W, H) }
@@ -131,6 +132,7 @@ final class ToolsPlay: ToyModel {
             pose[i] = (pose[i].x + (t.x - pose[i].x) * q, pose[i].y + (t.y - pose[i].y) * q, pose[i].a + da * q)
         }
         brushV *= max(0, 1 - dt * 6)
+        rolls.track(size, dt, (0..<4).map { pot($0).p }, r: pot(0).r)
     }
 
     // MARK: 그림
@@ -281,7 +283,7 @@ final class ToolsPlay: ToyModel {
         }
         for i in 0..<4 {                                                // 물감 통
             let (p, r) = pot(i), c = Self.paints[i], sq = N2.wob(potWig[i], 0.4, 24) * 0.12, sel = i == color
-            var g = ctx; g.translateBy(x: p.x, y: p.y + r); g.scaleBy(x: 1 + sq, y: 1 - sq); g.translateBy(x: 0, y: -r)
+            var g = rolls.on(ctx, i); g.translateBy(x: p.x, y: p.y + r); g.scaleBy(x: 1 + sq, y: 1 - sq); g.translateBy(x: 0, y: -r)
             if sel, step == 4 { N2.glow(g, 0, 0, r * 1.7, T) }
             g.volume(CGRect(x: -r, y: -r, width: r * 2, height: r * 2)) { l in
                 let d = Pen(g: l, k: r)

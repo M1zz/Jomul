@@ -23,6 +23,7 @@ final class WordsPlay: ToyModel {
     private var open = [QcSpring](repeating: QcSpring(), count: M), rise = [QcSpring](repeating: QcSpring(), count: M), tag = [QcSpring](repeating: QcSpring(), count: M)
     private var trick = [Double](repeating: 9, count: M), bump = [Double](repeating: 9, count: M), press = [QcSpring](repeating: QcSpring(1), count: M)
     private var doneT = -1.0, swapIn = -1.0, rattle = 3.0
+    private var rolls = Rolls()   // 화면이 돌면 상자들이 굴러서 제 칸을 찾는다
 
     private var big: Bool { Qc.big(W, H) }
     private var wide: Bool { W > H * 1.3 && !big }
@@ -72,6 +73,7 @@ final class WordsPlay: ToyModel {
             if doneT > 3.4 { doneT = -1; want = [Bool](repeating: false, count: Self.M); swapIn = 0.7; S.knock(.wood, 0.5) }   // 다 봤다: 뚜껑을 덮고
         }
         if swapIn > 0 { swapIn -= dt; if swapIn <= 0 { swapIn = -1; deal(); for i in 0..<N { bump[i] = Double(i) * -0.07 }; S.squish(0.5) } }   // 새 물건으로
+        rolls.track(size, dt, (0..<N).map { CGPoint(x: base($0).x, y: base($0).y - bh / 2) }, r: bw / 2)
     }
 
     /// 칸막이장(틀·칸·선반)
@@ -151,7 +153,7 @@ final class WordsPlay: ToyModel {
         let T = clock.T
         Backdrops.plain(ctx, W, H, 0xdcefe6)
         cabinet(ctx)
-        for i in 0..<N { drawBox(ctx, i, T) }
+        for i in 0..<N { drawBox(rolls.on(ctx, i), i, T) }
         for i in 0..<N { drawTag(ctx, i) }
         taps.draw(ctx)
         sparks.draw(ctx)

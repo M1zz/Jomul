@@ -19,6 +19,7 @@ final class FacesPlay: ToyModel {
     private var parts: [Part] = [], next = [0, 0, 0, 0, 0, 0, 0], slotWig = [Double](repeating: 9, count: 8)
     private var body = 0, bodyIn = 1.0, bodyOut = -1.0, squash = N2.Spring(), lean = N2.Spring(), off = CGPoint.zero, bodyId: Int?, grab = CGPoint.zero
     private var lastDx = 0.0, flips = 0, flipT = 9.0, talk = 9.0, eye: CGPoint?, alive = false, idle = 0.0, dizzy = 9.0
+    private var rolls = Rolls()   // 화면이 돌면 조각 그릇 여덟이 굴러서 제자리를 찾는다
 
     private var wide: Bool { W > H * 1.15 }
     private var pad: Bool { N2.pad(W, H) }
@@ -72,6 +73,7 @@ final class FacesPlay: ToyModel {
         W = size.width; H = size.height
         if first, N2.demo > 0, N2.demo < 90 { demoFace() }
         let dt = clock.step(date); sparks.tick(dt)
+        rolls.track(size, dt, (0..<8).map { slot($0) }, r: ts / 2)
         talk += dt; flipT += dt; idle += dt; dizzy += dt
         for i in 0..<8 { slotWig[i] += dt }
         squash.step(dt, k: 260, d: 11); lean.step(dt, k: 150, d: 8)
@@ -177,7 +179,7 @@ final class FacesPlay: ToyModel {
         // 조각 그릇들
         for i in 0..<8 {
             let s = slot(i), wig = N2.wob(slotWig[i], 0.5, 22)
-            var g = ctx; g.translateBy(x: s.x, y: s.y)
+            var g = rolls.on(ctx, i); g.translateBy(x: s.x, y: s.y)
             g.volume(CGRect(x: -t / 2, y: -t / 2, width: t, height: t)) { l in
                 l.fill(ellipsePath(0, t * 0.06, t * 0.48, t * 0.44), with: .color(Color(hex: 0xc99a62))); l.fill(ellipsePath(0, 0, t * 0.48, t * 0.44), with: .color(Color(hex: 0xf3e2c0))); l.fill(ellipsePath(0, t * 0.03, t * 0.4, t * 0.35), with: .color(Color(hex: 0xe6cfa4)))
             }

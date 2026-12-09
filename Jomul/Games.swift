@@ -35,6 +35,7 @@ final class GameModel: ObservableObject, ToyModel {
     private var spots: [K] = [], hiders: [Hider] = [], rustle = [9.0, 9.0, 9.0, 9.0, 9.0]
 
     private var fixed: Int?
+    private var rolls = Rolls()   // 화면이 돌면 컵 · 밥 · 악기 · 숨는 곳이 굴러서 제자리를 찾는다
     init(mode: Int, stage: Int) { fixed = mode; load(stage) }
 
     private var u: Double { min(W, H) }
@@ -92,6 +93,12 @@ final class GameModel: ObservableObject, ToyModel {
         W = Double(size.width); H = Double(size.height)
         let now = date.timeIntervalSinceReferenceDate, dt = last == 0 ? 0 : min(0.04, now - last)
         last = now; T += dt
+        switch mode {
+        case 1: rolls.track(size, dt, (0..<3).map { cupAt($0) }, r: u * 0.14)
+        case 2: rolls.track(size, dt, tray.indices.map { trayAt($0) }, r: u * 0.055)
+        case 3: rolls.track(size, dt, (0..<5).map { noteAt($0) }, r: u * 0.08)
+        default: rolls.track(size, dt, (0..<5).map { spotAt($0) }, r: u * 0.12)
+        }
         for i in bits.indices { bits[i].t += dt; bits[i].vy += (bits[i].kind == 1 ? 0 : 500) * dt; bits[i].x += bits[i].vx * dt; bits[i].y += bits[i].vy * dt }
         bits.removeAll { $0.t > $0.life }
         if doneT >= 0 { doneT += dt; if doneT > 2.6 { doneT = -1; round += 1; newRound() } }
@@ -195,7 +202,7 @@ final class GameModel: ObservableObject, ToyModel {
         ctx.fill(Path(roundedRect: CGRect(x: W * 0.04, y: H * 0.7 - ck * 0.35, width: W * 0.92, height: ck * 0.8), cornerRadius: ck * 0.3), with: .color(.maple))
         let win = doneT >= 0
         for c in [0, 1, 2].sorted(by: { cupAt($0).y + lift[$0] * u < cupAt($1).y + lift[$1] * u }) {
-            let p = cupAt(c), gy = Double(p.y) + lift[c] * u * 0.24
+            let p = cupAt(c), gy = Double(p.y) + lift[c] * u * 0.24, ctx = rolls.on(ctx, c)
             if c == 0, lift[0] > 0.03 {
                 let hopY = win ? abs(sin(doneT * 9)) * u * 0.05 : 0
                 thing(ctx, actor, p.x, gy + ck * 0.1 - hopY, u * 0.07)
@@ -233,14 +240,14 @@ final class GameModel: ObservableObject, ToyModel {
         ctx.fill(Path(roundedRect: CGRect(x: W * 0.03, y: H * 0.9 - u * 0.11, width: W * 0.94, height: u * 0.17), cornerRadius: u * 0.05), with: .color(Color(hex: 0xb58a58)))
         ctx.fill(Path(roundedRect: CGRect(x: W * 0.03, y: H * 0.9 - u * 0.12, width: W * 0.94, height: u * 0.16), cornerRadius: u * 0.05), with: .color(.maple))
         for i in tray.indices {
-            let p = trayAt(i), fk = u * 0.055
-            ctx.fill(ellipsePath(p.x, p.y - fk * 0.3, fk * 1.25, fk * 0.5), with: .color(.white))
+            let p = trayAt(i), fk = u * 0.055, dish = rolls.on(ctx, i)
+            dish.fill(ellipsePath(p.x, p.y - fk * 0.3, fk * 1.25, fk * 0.5), with: .color(.white))
             if let f = fly, f.i == i {
                 let q = f.t, x = Double(p.x) + (W / 2 - Double(p.x)) * q, y = Double(p.y) + (ay - k * 0.9 - Double(p.y)) * q - sin(q * .pi) * u * 0.12
                 var g = ctx; g.translateBy(x: x, y: y)
                 Things.draw(g, tray[i], k: fk * (1 - q * 0.3), a: 0, on: false, t: T)
             } else {
-                var g = ctx; g.translateBy(x: p.x, y: Double(p.y) + sin(T * 3 + Double(i)) * 1.5)
+                var g = dish; g.translateBy(x: p.x, y: Double(p.y) + sin(T * 3 + Double(i)) * 1.5)
                 g.volume(CGRect(x: -fk * 1.3, y: -fk * 2.3, width: fk * 2.6, height: fk * 2.6)) { Things.draw($0, tray[i], k: fk, a: 0, on: false, t: T) }
             }
         }
@@ -255,7 +262,7 @@ final class GameModel: ObservableObject, ToyModel {
         // 받침 나무
         ctx.fill(Path(roundedRect: CGRect(x: W * 0.03, y: H * 0.8 - u * 0.01, width: W * 0.94, height: u * 0.09), cornerRadius: u * 0.03), with: .color(.beech))
         for i in 0..<5 {
-            let p = noteAt(i), k = noteK(i), target = doneT < 0 && pos < song.count && song[pos] == i
+            let p = noteAt(i), k = noteK(i), target = doneT < 0 && pos < song.count && song[pos] == i, ctx = rolls.on(ctx, i)
             if target { ctx.fill(ellipsePath(p.x, Double(p.y) - k * 0.8, k * (1.35 + 0.12 * sin(T * 6)), k * (1.35 + 0.12 * sin(T * 6))), with: .color(.white.opacity(0.75))) }
             let h = hop[i] < 0.35 ? sin(hop[i] / 0.35 * .pi) : 0
             thing(ctx, noteKind, p.x, Double(p.y) - h * k * 0.5, k, a: hop[i] < 1 ? hop[i] : 0, on: target, sx: 1 + h * 0.1, sy: 1 - h * 0.1)
@@ -265,7 +272,7 @@ final class GameModel: ObservableObject, ToyModel {
 
     private func seek(_ ctx: GraphicsContext) {
         for i in (0..<5).sorted(by: { spotAt($0).y < spotAt($1).y }) {
-            let p = spotAt(i), k = u * 0.12
+            let p = spotAt(i), k = u * 0.12, ctx = rolls.on(ctx, i)
             for (n, h) in hiders.enumerated() where h.spot == i && !h.found {
                 let side = n % 2 == 0 ? 1.0 : -1.0
                 thing(ctx, actor, Double(p.x) + side * h.peek * k * 0.85, Double(p.y) - 2, u * 0.065, flip: side > 0)

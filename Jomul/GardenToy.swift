@@ -26,6 +26,7 @@ final class GardenModel: ObservableObject, ToyModel {
     private var form = OtForm.tall
     private var sparks = Sparks()
     private var popAt = [Double](repeating: 9, count: 7)
+    private var rolls = Rolls()   // 화면이 돌면 씨앗 그릇과 물뿌리개가 굴러서 제자리를 찾는다
 
     private var ground: Double { form == .pad ? H * 0.62 : H * 0.7 }
     private var bedH: Double { form == .pad ? 92 : min(H * 0.1, 78) }
@@ -67,6 +68,7 @@ final class GardenModel: ObservableObject, ToyModel {
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
         guard dt > 0, W > 0 else { return }
+        rolls.track(size, dt, [seedTray, can], r: trayR)
         T += dt; sparks.tick(dt)
         for i in popAt.indices { popAt[i] += dt }
 
@@ -287,10 +289,10 @@ final class GardenModel: ObservableObject, ToyModel {
             ctx.fill(ellipsePath(p.x, p.y, u * 0.03, u * 0.017, p.rot), with: .color(colors[plotsTint(p.c)].opacity(clamp(1.6 - p.t, 0, 1))))
         }
         // 씨앗 그릇
-        let r = trayR, c = seedTray
-        if picked == .seed { Qe.glow(ctx, c.x, c.y, r * 1.5, .white, t: T, o: 0.85) }
-        Qb.shadow(ctx, c.x, c.y + r * 0.9, r * 1.05, o: 0.14)
-        ctx.volume(CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)) { l in
+        let r = trayR, c = seedTray, bowl = rolls.on(ctx, 0)
+        if picked == .seed { Qe.glow(bowl, c.x, c.y, r * 1.5, .white, t: T, o: 0.85) }
+        Qb.shadow(bowl, c.x, c.y + r * 0.9, r * 1.05, o: 0.14)
+        bowl.volume(CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)) { l in
             Qb.ball(l, c.x, c.y, r, Qb.oak, shine: false)
             l.fill(ellipsePath(c.x, c.y + 2, r * 0.84, r * 0.84), with: .color(Qb.dark(Qb.oak, 0.3)))
             l.fill(ellipsePath(c.x, c.y + 5, r * 0.8, r * 0.78), with: .color(Qb.c(0xf3dfbd)))
@@ -303,7 +305,7 @@ final class GardenModel: ObservableObject, ToyModel {
             ctx.fill(ellipsePath(v.p.x + 2, v.p.y - 26, 13, 10, 0.4), with: .color(Qb.c(0x3a2640, 0.15)))
             ctx.fill(ellipsePath(v.p.x, v.p.y - 30, 13, 10, 0.4), with: .color(Qb.c(0xb98d5e))); ctx.fill(ellipsePath(v.p.x - 3, v.p.y - 33, 5, 3, 0.4), with: .color(.white.opacity(0.45)))
         }
-        drawCan(ctx)
+        drawCan(carry.values.contains { $0.tool == .can } ? ctx : rolls.on(ctx, 1))   // 들고 있는 물뿌리개는 구르지 않는다
         sparks.draw(ctx)
     }
 

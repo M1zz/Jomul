@@ -55,6 +55,7 @@ final class FarmModel: ObservableObject, ToyModel {
     private var hearts: [Heart] = [], bits: [Crumb] = [], flying: [Flying] = []
     private var W = 0.0, H = 0.0, T = 0.0
     private var lastDate: Date?
+    private var rolls = Rolls()   // 화면이 돌면 먹이 넷과 화살표 단추가 굴러서 제자리를 찾는다
 
     // MARK: 자리
 
@@ -110,6 +111,7 @@ final class FarmModel: ObservableObject, ToyModel {
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
         guard dt > 0, W > 0 else { return }
+        rolls.track(size, dt, (0..<4).map { foodHome($0) } + [arrow(-1), arrow(1)], r: fs)
         if let n = Int(ProcessInfo.processInfo.environment["JOMUL_FARM_EAT"] ?? "") { eating = menus[cur][0]; bites = 4 - n; chew = -30 }   // (확인용) n입 베어 문 채로 멈춰 둔다
         if T == 0, ProcessInfo.processInfo.environment["JOMUL_FARM_GIFT"] != nil {   // (확인용) 선물 상자를 바로 내놓는다
             gift = Gift(kind: giftsOf[cur][0], x: midX + s * 1.9, y: ground - 200); gift?.fromX = midX
@@ -322,7 +324,7 @@ final class FarmModel: ObservableObject, ToyModel {
         }
         // 양옆 화살표 단추
         for d in [-1.0, 1.0] where unlocked > 1 {
-            let c = arrow(d), r = arrowR, q = arrowR / 24
+            let c = arrow(d), r = arrowR, q = arrowR / 24, ctx = rolls.on(ctx, d < 0 ? 4 : 5)
             ctx.fill(ellipsePath(c.x, c.y + 4, r, r), with: .color(Color(hex: 0x8a6238)))
             ctx.fill(ellipsePath(c.x, c.y, r, r), with: .color(.maple))
             ctx.stroke(ellipsePath(c.x, c.y, r - 1, r - 1), with: .color(.white.opacity(0.5)), lineWidth: 1.5)
@@ -339,7 +341,7 @@ final class FarmModel: ObservableObject, ToyModel {
         ctx.fill(Path(roundedRect: box, cornerRadius: 16), with: .color(.maple))
         let menu = menus[shown]
         for i in 0..<4 {
-            let p = foodHome(i)
+            let p = foodHome(i), ctx = rolls.on(ctx, i)
             ctx.fill(ellipsePath(p.x, p.y + fsz * 0.75, fsz * 0.9, fsz * 0.2), with: .color(Color(hex: 0x4a2d12, opacity: 0.15)))
             drawFood(ctx, menu[i], x: p.x, y: p.y, size: fsz)
         }

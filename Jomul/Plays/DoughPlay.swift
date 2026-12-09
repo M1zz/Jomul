@@ -13,6 +13,7 @@ final class DoughPlay: ToyModel {
     private static let cutterTint: [Color] = [.mustard, .coral, .sky, .plum]
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
+    private var rolls = Rolls()                              // 화면이 돌면 틀 넷과 통 넷이 굴러서 제자리를 찾는다
     private var u: Double { Qe.unit(W, H) }
     private var rad = [Double](repeating: 0.42, count: 40)   // 가운데에서 가장자리까지(R의 배수), 방향마다 하나
     private var color = Int.random(in: 0..<4), cutter = 0
@@ -65,6 +66,7 @@ final class DoughPlay: ToyModel {
             if Qe.demo >= 2 { doneT = 0.5 }
         }
         let dt = clock.step(date); sparks.tick(dt)
+        rolls.track(size, dt, (0..<8).map { let q = tool($0 % 4, pot: $0 >= 4); return CGPoint(x: q.x, y: q.y) }, r: br)
         shake += dt; stampT += dt; plop += dt
         for i in 0..<4 { tapCut[i] += dt; tapPot[i] += dt }
         for i in dents.indices { dents[i].t += dt }
@@ -185,7 +187,7 @@ final class DoughPlay: ToyModel {
             ctx.fill(shape(cutter, cx, cy, cs * (1.05 + sin(T * 3.2) * 0.08)), with: .color(.white.opacity(0.3 + 0.12 * sin(T * 3.2))))
         }
         // 모양 틀과 찰흙 통
-        for i in 0..<4 { drawCutter(ctx, i); drawPot(ctx, i) }
+        for i in 0..<4 { drawCutter(rolls.on(ctx, i), i); drawPot(rolls.on(ctx, i + 4), i) }
         if stampT < 0.32 {   // 틀이 꾹 내려찍힌다
             let e = stampT / 0.32, k = cs * (1.5 - Qe.back(min(1, e * 2)) * 0.42)
             var g = ctx

@@ -30,6 +30,7 @@ final class PourPlay: ToyModel {
     private var drops: [Drop] = []
     private var tapRun = 0.0, tapAcc = 0.0, tapFingers: Set<Int> = [], knob = 0.0, knobTap = 9.0
     private var wheelA = 0.0, wheelV = 0.0, wheelStep = 0, gurgle = 0.0, played = false
+    private var rolls = Rolls()   // 화면이 돌면 선반 위 그릇들이 굴러서 제자리를 찾는다
 
     private func amount(_ kind: Int) -> Double { kind == 2 ? 0.07 : 0.02 }     // 방울 하나가 채우는 높이(깔때기는 얕다)
     private func emit(_ x: Double, _ y: Double, _ vx: Double, _ vy: Double, _ src: Int) {
@@ -50,6 +51,7 @@ final class PourPlay: ToyModel {
             if Qe.demo == 2 { cups[0].level = 1; cups[0].held = -99; cups[0].tx = wheel.x - cw * 0.5; cups[0].ty = wheel.y - wr - ch * 1.0; cups[0].x = cups[0].tx; cups[0].y = cups[0].ty; played = true }   // 물레방아에 붓는 중
         }
         if Qe.demo == 2 { cups[0].level = max(cups[0].level, 0.5) }
+        rolls.track(size, dt, cups.map { CGPoint(x: $0.x, y: $0.y) }, r: cw * 0.5)
         let grav = H * 2.2
         knobTap += dt
         // 수도꼭지
@@ -207,8 +209,8 @@ final class PourPlay: ToyModel {
         drawTub(ctx)
         drawTap(ctx)
         drawWheel(ctx)
-        for i in cups.indices where cups[i].held == nil { drawCup(ctx, cups[i]) }
-        for i in cups.indices where cups[i].held != nil { drawCup(ctx, cups[i]) }
+        for i in cups.indices where cups[i].held == nil { drawCup(rolls.on(ctx, i), cups[i]) }
+        for i in cups.indices where cups[i].held != nil { drawCup(rolls.on(ctx, i), cups[i]) }
         var rain = Path(), glint = Path()
         for d in drops { rain.addEllipse(in: CGRect(x: d.x - 3.5, y: d.y - 7, width: 7, height: 13)); glint.addEllipse(in: CGRect(x: d.x - 2, y: d.y - 4.5, width: 2.2, height: 4)) }
         ctx.fill(rain, with: .color(Self.water.opacity(0.92))); ctx.fill(glint, with: .color(.white.opacity(0.7)))

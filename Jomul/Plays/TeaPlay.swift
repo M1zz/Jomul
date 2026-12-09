@@ -18,6 +18,7 @@ final class TeaPlay: ToyModel {
     private var drags: [Int: Drag] = [:], flies: [Fly] = []
     private var pot = CGPoint.zero, tilt = N1Spring(), pouring = -1, pourTick = 0.0, auto: (cup: Int, t: Double)?, lid = 9.0
     private var spoon = CGPoint.zero, stirring = -1, cakes = [0.0, 0.0, 0.0, 0.0], clinkT = 9.0, doneT = -1.0, steamT = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 잔 받침 셋 · 설탕 그릇 · 과자 접시 · 숟가락 자리가 굴러서 제자리를 찾는다
 
     // MARK: 자리
     private var u: Double { N1.unit(W, H) }
@@ -121,6 +122,8 @@ final class TeaPlay: ToyModel {
         if doneT < 0, cups.allSatisfy({ $0.sips >= 3 && $0.sip < 0 }) { doneT = 0; Cheer.win(&sparks, W / 2, tableY - k); for i in 0..<3 { guests[i].cheer(1.2) }; N1.tune([(4, 0.5), (7, 0.62), (9, 0.74)], kind: 1, v: 0.3) }
         if doneT >= 0 { doneT += dt; if doneT > 3 { doneT = -1; for i in 0..<3 { cups[i].sips = 0; cups[i].asked = false; cups[i].empty = 0 }; let ks = Array(0...6).shuffled(); for i in 0..<3 { guests[i] = N1Friend(ks[i]) } } }
         _ = T
+        let plates = (0..<3).map { saucer($0) }.map { CGPoint(x: $0.x, y: $0.y + cw * 0.3) }, ch = cakeHome
+        rolls.track(size, dt, plates + [sugarHome, CGPoint(x: ch.x, y: ch.y + ps * 0.16), spoonHome], r: cw * 0.7)
     }
     private func land(_ fl: Fly) {
         let i = fl.to
@@ -149,28 +152,29 @@ final class TeaPlay: ToyModel {
         }
         cloth(ctx)
         for i in 0..<3 {                                                 // 잔 받침
-            let s = saucer(i)
+            let s = saucer(i), ctx = rolls.on(ctx, i)
             N1.plate(ctx, s.x, s.y + cw * 0.3, cw * 0.72, col: .white)
             ctx.stroke(ellipsePath(s.x, s.y + cw * 0.3, cw * 0.6, cw * 0.17), with: .color(Self.band[i].opacity(0.7)), lineWidth: 3)
             if cups[i].asked, cups[i].sip < 0, pouring != i { N1.glow(ctx, s.x, s.y, cw * 0.9, t: T, col: .white) }
         }
         // 설탕 그릇, 과자 접시, 숟가락 자리
         let sg = sugarHome, ch = cakeHome, sp = spoonHome
-        N1.shadow(ctx, sg.x, sg.y + cw * 0.36, cw * 0.56)
-        var b = ctx; b.translateBy(x: sg.x, y: sg.y)
+        let bowl = rolls.on(ctx, 3), dish = rolls.on(ctx, 4), mat = rolls.on(ctx, 5)
+        N1.shadow(bowl, sg.x, sg.y + cw * 0.36, cw * 0.56)
+        var b = bowl; b.translateBy(x: sg.x, y: sg.y)
         b.volume(CGRect(x: -cw, y: -cw, width: cw * 2, height: cw * 2)) { l in
             let d = Pen(g: l, k: cw)
             for (x, y, r) in [(-0.2, -0.16, 0.2), (0.14, -0.2, -0.3), (0.0, -0.3, 0.1), (0.24, -0.1, 0.5), (-0.1, -0.1, -0.2)] { let q = d.turned(x, y, r); q.r(-0.11, -0.11, 0.22, 0.22, 0.05, .white); q.r(-0.11, 0.04, 0.22, 0.07, 0.03, N1.c(0xe6ecf0)) }
             d.p([(-0.5, -0.1), (0.5, -0.1), (0.36, 0.34), (-0.36, 0.34)], N1.c(0x8fc7e0)); d.r(-0.54, -0.16, 1.08, 0.14, 0.07, N1.c(0xb4dcee)); d.r(-0.3, 0.3, 0.6, 0.08, 0.04, N1.c(0x6fa9c4))
             for x in [-0.25, 0.0, 0.25] { d.e(x, 0.1, 0.05, 0.05, .white.opacity(0.8)) }
         }
-        N1.plate(ctx, ch.x, ch.y + ps * 0.16, ps * 0.56, col: N1.c(0xfdf3f0))
-        ctx.stroke(ellipsePath(ch.x, ch.y + ps * 0.16, ps * 0.46, ps * 0.13), with: .color(N1.c(0xf3b6bd, 0.8)), lineWidth: 3)
-        for j in 0..<4 where cakes[j] > 0 && !drags.values.contains(where: { $0.kind == 3 && $0.n == j }) { let c = cake(j); treat(ctx, j, c.x, c.y, cw * 0.3 * N1.pop(cakes[j], 0.3), T) }
-        N1.rr(ctx, sp.x - cw * 0.5, sp.y - cw * 0.24, cw, cw * 0.48, 8, N1.c(0xfdf3f0)); N1.rr(ctx, sp.x - cw * 0.5, sp.y - cw * 0.24, cw, 7, 3, N1.c(0xf3b6bd, 0.7))
+        N1.plate(dish, ch.x, ch.y + ps * 0.16, ps * 0.56, col: N1.c(0xfdf3f0))
+        dish.stroke(ellipsePath(ch.x, ch.y + ps * 0.16, ps * 0.46, ps * 0.13), with: .color(N1.c(0xf3b6bd, 0.8)), lineWidth: 3)
+        for j in 0..<4 where cakes[j] > 0 && !drags.values.contains(where: { $0.kind == 3 && $0.n == j }) { let c = cake(j); treat(dish, j, c.x, c.y, cw * 0.3 * N1.pop(cakes[j], 0.3), T) }
+        N1.rr(mat, sp.x - cw * 0.5, sp.y - cw * 0.24, cw, cw * 0.48, 8, N1.c(0xfdf3f0)); N1.rr(mat, sp.x - cw * 0.5, sp.y - cw * 0.24, cw, 7, 3, N1.c(0xf3b6bd, 0.7))
         // 찻잔(들린 잔은 나중에)
         let lifted = Set(drags.values.filter { $0.kind == 4 }.map { $0.n })
-        for i in 0..<3 where !lifted.contains(i) { cupDraw(ctx, i) }
+        for i in 0..<3 where !lifted.contains(i) { cupDraw(cups[i].sip < 0 ? rolls.on(ctx, i) : ctx, i) }   // 받침에 놓인 잔은 받침과 함께 구른다
         for i in 0..<3 where cups[i].asked && cups[i].sip < 0 {           // 더 주세요
             let f = face(i), br = k * 0.48, c = CGPoint(x: f.x + k * 0.3, y: max(H * 0.1 + br, f.y - k - br))
             N1.bubble(ctx, c.x, c.y, br, tail: f, t: T + Double(i))

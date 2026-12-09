@@ -19,6 +19,7 @@ final class SandboxPlay: ToyModel {
     private var tools = [Tool](repeating: Tool(), count: 8), shapes: [Shape] = [], decos: [Deco] = [], blobs: [Blob] = []
     private var level = 0.0, levelShow = N2.Spring(), dug = 0.0, grain = 0.0, pour = 0.0, nextDeco = [0, 3]
     private var fingers: [Int: CGPoint] = [:], pats: [(p: CGPoint, t: Double)] = [], won = false
+    private var rolls = Rolls()   // 화면이 돌면 도구·틀·바구니가 굴러서 제자리를 찾는다
 
     private var wide: Bool { W > H * 1.15 }
     private var pad: Bool { N2.pad(W, H) }
@@ -66,6 +67,7 @@ final class SandboxPlay: ToyModel {
             }
         }
         let dt = clock.step(date); sparks.tick(dt)
+        rolls.track(size, dt, tools.map { CGPoint(x: $0.x, y: $0.y) }, r: ts * 0.4)
         grain += dt; levelShow.to = level; levelShow.step(dt, k: 220, d: 12)
         for i in pats.indices { pats[i].t += dt }; pats.removeAll { $0.t > 0.5 }
         for i in shapes.indices { shapes[i].pop += dt; shapes[i].wig += dt }
@@ -214,6 +216,7 @@ final class SandboxPlay: ToyModel {
         for s in shapes { let p = pt(s.fx, s.fy); items.append((p.y, { [self] in sandShape(ctx, s, p) })) }
         for i in tools.indices where tools[i].placed && tools[i].held == nil {
             let tl = tools[i]
+            let ctx = rolls.on(ctx, i)
             items.append((tl.y + 1, { [self] in
                 let e = min(1, tl.flip / 0.28), k = t * 0.5
                 N2.shadow(ctx, tl.x, tl.y + 4, k * 0.9, 0.16)
@@ -236,6 +239,7 @@ final class SandboxPlay: ToyModel {
         for i in tools.indices where !tools[i].placed || tools[i].held != nil {
             let tl = tools[i], k = t * (i == 0 || i == 2 ? 0.4 : 0.36), lift = tl.held != nil ? 1.0 : 0
             if i == 3 || i == 7 { continue }
+            let ctx = rolls.on(ctx, i)
             N2.shadow(ctx, tl.x, (lift > 0 ? tl.y + t * 0.5 : slot(i).y + t * 0.36), k * (1 - lift * 0.25), 0.13)
             var g = ctx; g.translateBy(x: tl.x, y: tl.y + (i == 0 || i == 2 || i == 4 || i == 5 ? (i == 0 ? -k * 0.1 : k * 0.55) : k * 0.75))
             g.rotate(by: .radians(tl.a + N2.wob(tl.wig, 0.5, 22) * 0.16 + (i == 1 && level >= 4 && lift == 0 ? sin(T * 6) * 0.04 : 0))); g.scaleBy(x: 1 + lift * 0.1, y: 1 + lift * 0.1)
@@ -244,6 +248,7 @@ final class SandboxPlay: ToyModel {
         }
         for (j, i) in [3, 7].enumerated() {                             // 조개·깃발 바구니
             let s = slot(i), k = t * 0.4
+            let ctx = rolls.on(ctx, i)
             ctx.volume(CGRect(x: s.x - k, y: s.y - k, width: k * 2, height: k * 2)) { l in let d = Pen(g: l, k: k).turned(s.x / k, s.y / k + 0.5, 0); d.e(0, 0, 0.95, 0.3, Color(hex: 0xb58a58)); d.p([(-0.95, 0), (0.95, 0), (0.75, 0.42), (-0.75, 0.42)], Color(hex: 0xc99a62)); d.e(0, 0, 0.8, 0.2, Color(hex: 0x8a6238)) }
             var g = ctx; g.translateBy(x: s.x, y: s.y + k * 0.5 - abs(sin(T * 1.6 + Double(j))) * 3); g.rotate(by: .radians(N2.wob(tools[i].wig, 0.5, 22) * 0.2))
             g.volume(CGRect(x: -k, y: -k * 1.6, width: k * 2, height: k * 1.6)) { l in decoArt(l, nextDeco[j], k * (j == 0 ? 0.8 : 0.72), T) }

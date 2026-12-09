@@ -27,6 +27,7 @@ final class RoutineModel: ObservableObject, ToyModel {
     /// 골라 둔 도구: 쟁반에서 톡 누르면 손에 들고, 다시 누르면 내려놓는다. 든 채로 곰을 문지르면 된다(끌어다 써도 된다).
     private var picked: Int?
     private var trayTaps: [Int: (start: CGPoint, was: Bool)] = [:]
+    private var rolls = Rolls()   // 화면이 돌면 화살표 단추와 도구 · 물건이 굴러서 제자리를 찾는다
     private static let env = ProcessInfo.processInfo.environment
 
     // MARK: 자리 잡기
@@ -157,6 +158,7 @@ final class RoutineModel: ObservableObject, ToyModel {
         }
         let now = date.timeIntervalSinceReferenceDate, dt = last == 0 ? 0 : min(0.04, now - last)
         last = now; T += dt; chew += dt; cheer += dt
+        rolls.track(size, dt, [arrow(-1), arrow(1)] + pieces.map { CGPoint(x: $0.x, y: $0.y) }, r: clamp(trayH * 0.34, 28, 46))
         if Self.env["JOMUL_HOME_STEP"] == nil { giggle += dt }
         sparks.tick(dt)
         for i in pieces.indices {
@@ -249,7 +251,7 @@ final class RoutineModel: ObservableObject, ToyModel {
         ctx.fill(Path(roundedRect: CGRect(x: tx, y: ty + 4, width: trayW, height: trayH - 16), cornerRadius: 22), with: .color(.maple))
         ctx.fill(Path(roundedRect: CGRect(x: tx + 8, y: ty + 9, width: trayW - 16, height: 5), cornerRadius: 2.5), with: .color(.white.opacity(0.35)))
         for s in [-1.0, 1.0] {
-            let c = arrow(s)
+            let c = arrow(s), ctx = rolls.on(ctx, s < 0 ? 0 : 1)
             ctx.fill(ellipsePath(c.x, c.y + 3, 24, 24), with: .color(C(0xb58a58))); ctx.fill(ellipsePath(c.x, c.y, 24, 24), with: .color(.cream))
             var ch = Path(); ch.move(to: CGPoint(x: c.x - s * 4, y: c.y - 9)); ch.addLine(to: CGPoint(x: c.x + s * 6, y: c.y)); ch.addLine(to: CGPoint(x: c.x - s * 4, y: c.y + 9))
             ctx.stroke(ch, with: .color(.ink.opacity(0.75)), style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))
@@ -273,7 +275,7 @@ final class RoutineModel: ObservableObject, ToyModel {
                 ctx.fill(ellipsePath(p.hx, p.hy, r, r), with: .radialGradient(Gradient(colors: [.white.opacity(0.85), .white.opacity(0)]), center: CGPoint(x: p.hx, y: p.hy), startRadius: r * 0.35, endRadius: r))
             }
             let dim = scrubs && i != phase && doneT < 0
-            var c = ctx
+            var c = held ? ctx : rolls.on(ctx, i + 2)             // 손에 든 것은 구르지 않는다
             c.translateBy(x: p.x, y: p.y)
             if dim { c.opacity = 0.35 }
             if !held, !dim, doneT < 0 { c.translateBy(x: 0, y: -abs(sin(T * 3 + Double(i) * 0.9)) * (act == .tidy ? 5 : 3)) }

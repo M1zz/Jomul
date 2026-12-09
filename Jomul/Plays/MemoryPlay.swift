@@ -12,6 +12,7 @@ final class MemoryPlay: ToyModel {
     private var u: Double { Qe.unit(W, H) }
     private var cards: [Card] = []
     private var open: [Int] = [], waitT = 0.0, round = 0, doneT = -1.0, born = 0.0, big = false
+    private var rolls = Rolls()   // 화면이 돌면 카드가 굴러서 제자리를 찾는다(열두 장은 그대로 둔다)
 
     init() { deal() }
     private func deal() {
@@ -44,6 +45,7 @@ final class MemoryPlay: ToyModel {
         W = Double(size.width); H = Double(size.height)
         if pad != big { big = pad; deal() }
         let dt = clock.step(date); sparks.tick(dt); born += dt
+        rolls.track(size, dt, cards.count > 10 ? [] : cards.indices.map { CGPoint(x: frame($0).midX, y: frame($0).midY) }, r: Double(frame(0).width) / 2)
         for i in cards.indices {
             cards[i].hop += dt; cards[i].wig += dt; cards[i].no += dt
             let d = cards[i].to - cards[i].f
@@ -155,8 +157,8 @@ final class MemoryPlay: ToyModel {
         let T = clock.T
         drawMat(ctx)
         if open.isEmpty, doneT < 0, born > 1.2, !cards.contains(where: { $0.matched }) { let r = frame(0); Qe.glow(ctx, r.midX, r.midY, Double(r.width) * 0.85, .white, t: T, o: 0.5) }   // 첫 장을 눌러 보라는 귀띔
-        for i in cards.indices where cards[i].f <= 0.001 || cards[i].f >= 0.999 { drawCard(ctx, i, lifted: false) }
-        for i in cards.indices where cards[i].f > 0.001 && cards[i].f < 0.999 { drawCard(ctx, i, lifted: true) }   // 뒤집히는 카드는 맨 위에
+        for i in cards.indices where cards[i].f <= 0.001 || cards[i].f >= 0.999 { drawCard(rolls.on(ctx, i), i, lifted: false) }
+        for i in cards.indices where cards[i].f > 0.001 && cards[i].f < 0.999 { drawCard(rolls.on(ctx, i), i, lifted: true) }   // 뒤집히는 카드는 맨 위에
         sparks.draw(ctx)
     }
 }

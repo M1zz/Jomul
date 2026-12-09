@@ -16,6 +16,7 @@ final class GoodnightPlay: ToyModel {
     private var houses: [House] = []
     private var phase = 0, pt = 0.0, note = 0     // 0 저녁(놀이), 1 밤(자장가), 2 아침
     private var night = 0.0, moon = 0.0, dawn = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 집들이 굴러서 제자리를 찾는다
 
     private func newRound() {
         let n = big ? 6 : (W > H ? Int.random(in: 4...5) : 4)
@@ -46,6 +47,7 @@ final class GoodnightPlay: ToyModel {
         W = size.width; H = size.height
         if houses.isEmpty || (turned && phase == 0 && houses.allSatisfy { $0.lit }) { houses = []; newRound() }
         let dt = clock.step(date); sparks.tick(dt); pt += dt
+        rolls.track(size, dt, houses.indices.map { i -> CGPoint in let g = geo(i); return CGPoint(x: g.x, y: g.base - g.h / 2) }, r: houses.isEmpty ? 60 : geo(0).w / 2)
         for i in houses.indices {
             houses[i].peek += dt; houses[i].hop += dt; houses[i].born += dt
             houses[i].light += ((houses[i].lit ? 1 : 0) - houses[i].light) * min(1, dt * 3)
@@ -102,11 +104,11 @@ final class GoodnightPlay: ToyModel {
         if dawn > 0.01 { ctx.fill(Path(all), with: .color(Qd.C(0x9fd4f0, dawn))) }
         if night > 0.01 { ctx.fill(Path(all), with: .color(Qd.C(0x4a4a8c, night))) }
         ctx.fill(Path(CGRect(x: -BLEED, y: rowB - u * 0.03, width: W + BLEED * 2, height: H + BLEED)), with: .color(Qd.C(0x74ac84)))
-        for i in houses.indices { drawHouse(ctx, i, T) }
+        for i in houses.indices { drawHouse(rolls.on(ctx, i), i, T) }
         // 어둠을 덮고, 그 위에 빛나는 것들: 창, 달, 지붕 위의 별
         ctx.fill(Path(all), with: .color(Qd.C(0x141c3a, 0.55 * night)))
         Qd.moon(ctx, W * (twoRows ? 0.5 : 0.5), H * (0.36 - 0.19 * Qd.ease(moon)), r: u * 0.085, t: T, o: moon)
-        for i in houses.indices { drawWindow(ctx, i, T) }
+        for i in houses.indices { drawWindow(rolls.on(ctx, i), i, T) }
         sparks.draw(ctx)
     }
 

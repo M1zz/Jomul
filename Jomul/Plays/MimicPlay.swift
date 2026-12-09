@@ -21,6 +21,7 @@ final class MimicPlay: ToyModel {
     private var expr = -1, t = 0.0, from = Pose(), blend = 9.0, idle = 0.0, idleNext = 5.0
     private var pressT = [Double](repeating: 9, count: 8), held: [Int: Int] = [:]
     private var gaze = QbGaze()
+    private var rolls = Rolls()   // 화면이 돌면 얼굴 단추 여덟이 굴러서 제자리를 찾는다
     private let demo = Int(ProcessInfo.processInfo.environment["JOMUL_DEMO"] ?? "") ?? 0
     private var demoDone = false
 
@@ -160,6 +161,7 @@ final class MimicPlay: ToyModel {
         W = size.width; H = size.height
         guard W > 0 else { return }
         let dt = clock.step(date); sparks.tick(dt); gaze.tick(dt); blend += dt
+        rolls.track(size, dt, (0..<8).map { btn($0) }, r: btnR)
         for i in 0..<8 { pressT[i] += dt }
         if demo > 0, !demoDone, clock.T > 0.3 {                              // (확인용) 1…8 표정, 11…18 그 표정의 뒷부분, 21…27 만졌을 때·긁적, 9·10 한눈에 보는 표
             demoDone = true
@@ -423,6 +425,7 @@ final class MimicPlay: ToyModel {
         for b in board { ctx.volume(b) { l in N2.plank(l, b, rad: min(34, btnR * 0.8), Qb.beech, thick: 6, grain: 0.5) } }
         let r = btnR
         for i in 0..<8 {
+            let ctx = rolls.on(ctx, i)
             let c = btn(i), col = Self.paints[i], down = held.values.contains(i) || pressT[i] < 0.14, on = expr == i
             let dy = down ? 5.0 : 0.0, pop = 1 + N2.wob(pressT[i] - 0.14, 0.4, 20) * 0.08 + (on ? sin(T * 5) * 0.02 : 0)
             if on { N2.glow(ctx, c.x, c.y, r * 1.5, T, Qb.c(0xfffbe0)) }

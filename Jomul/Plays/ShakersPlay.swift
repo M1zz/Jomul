@@ -16,6 +16,7 @@ final class ShakersPlay: ToyModel {
     private var hit = 9.0, hitAt = CGPoint.zero, jig = [QdSpring](repeating: QdSpring(), count: 6), jingleT = 9.0
     private var fingers: [Int: Int] = [:]                                   // 손가락 → 0·1 마라카스, 2 탬버린
     private var idle = 0.0, placed = CGSize.zero
+    private var rolls = Rolls()   // 화면이 돌면 탬버린과 마라카스 둘(받침째)이 굴러서 제자리를 찾는다
     private let motion = CMMotionManager()
 
     init() {
@@ -59,6 +60,7 @@ final class ShakersPlay: ToyModel {
         guard W > 0 else { return }
         if size != placed { placed = size; place() }
         let dt = clock.step(date); sparks.tick(dt)
+        rolls.track(size, dt, [tHome] + (0..<2).map { CGPoint(x: mHome($0).x, y: mHome($0).y + len * 0.5) }, r: R * 0.6)
         hit += dt; jingleT += dt; idle += dt
         guard dt > 0 else { return }
         var dev = CGPoint.zero                                             // 기기를 흔든 가속도(px/s²)
@@ -243,12 +245,13 @@ final class ShakersPlay: ToyModel {
         // 마라카스 받침
         for i in 0..<2 {
             let h = mHome(i), base = CGRect(x: h.x - hr * 0.75, y: fy - hr * 0.2, width: hr * 1.5, height: hr * 0.45)
+            let ctx = rolls.on(ctx, i + 1)
             Qe.shadow(ctx, h.x, base.maxY + 3, hr * 0.9, o: 0.1)
             Qe.wood(ctx, base, radius: hr * 0.14, .beech, under: 5)
             ctx.fill(ellipsePath(h.x, base.minY + hr * 0.1, hr * 0.3, hr * 0.08), with: .color(Qi.C(0x8a6238)))
         }
-        tambourine(ctx, T)
-        for i in 0..<2 { maraca(ctx, i, T) }
+        tambourine(rolls.on(ctx, 0), T)
+        for i in 0..<2 { maraca(rolls.on(ctx, i + 1), i, T) }
         sparks.draw(ctx)
     }
 }

@@ -20,6 +20,8 @@ final class FreezePlay: ToyModel {
     private var tickle = [Double](repeating: 9, count: 6), hop = [Double](repeating: 9, count: 6)
     private var drumS = QcSpring(1), metro = QcSpring(1), pulse = 9.0, weight = QcSpring(0.5)
 
+    private var rolls = Rolls()   // 화면이 돌면 북·똑딱이·친구들이 굴러서 제자리를 찾는다
+
     private var playing: Bool { !held.isEmpty }
     private var big: Bool { Qc.big(W, H) }
     private var wide: Bool { W > H * 1.15 && !big }
@@ -65,6 +67,7 @@ final class FreezePlay: ToyModel {
         if first, Qc.demo == 1 { ph = 2.3; step = 5 }           // (확인용) 1: 춤추는 중, 2: 얼음
         if first, Qc.demo == 2 { ph = 2.3; freeze(); cold = 1; freezeT = 0.5; tickle[1] = 0.2 }
         let dt = clock.step(date); sparks.tick(dt); taps.tick(dt)
+        rolls.track(size, dt, [button, CGPoint(x: dial.x, y: dial.y - dr * 1.25)] + (0..<n).map { CGPoint(x: spot($0).x, y: spot($0).y - k * 0.6) }, r: br)
         freezeT += dt; pulse += dt
         for i in 0..<6 { tickle[i] += dt; hop[i] += dt }
         let on = playing || Qc.demo == 1
@@ -81,11 +84,13 @@ final class FreezePlay: ToyModel {
         let k = k, b = ph, f = b - floor(b), on = playing || Qc.demo == 1
         let order = (0..<n).sorted { spot($0).y < spot($1).y }
         for i in order {                                                 // 발밑 색 동그라미
+            let ctx = rolls.on(ctx, i + 2)
             let p = spot(i), lit = on && Int(b * 2) % n == i, c = frozen ? Color(hex: 0xbfe6f5) : Qc.c(Self.spot[i])
             ctx.fill(ellipsePath(p.x, p.y + k * 0.05, k * 1.25, k * 0.36), with: .color(c.opacity(lit ? 0.85 : 0.5)))
             ctx.stroke(ellipsePath(p.x, p.y + k * 0.05, k * 1.05, k * 0.28), with: .color(.white.opacity(lit ? 0.6 : 0.3)), lineWidth: 2.5)
         }
         for i in order {
+            let ctx = rolls.on(ctx, i + 2)
             let p = spot(i), q = k * Self.scale[i]
             var x = 0.0, y = 0.0, rot = 0.0, sx = 1.0, sy = 1.0, a = 0.0, flip = false
             switch i % 4 {                                               // 저마다 다른 춤(얼면 ph가 멈춰 그 자세로 굳는다)
@@ -169,8 +174,8 @@ final class FreezePlay: ToyModel {
         drawDancers(ctx, T)
         if cold > 0.02 { ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .color(Color(hex: 0x8fd0ee, opacity: 0.16 * cold))) }   // 얼면 화면이 파랗게 식는다
         taps.draw(ctx)
-        drawDrum(ctx, T)
-        drawMetro(ctx, T)
+        drawDrum(rolls.on(ctx, 0), T)
+        drawMetro(rolls.on(ctx, 1), T)
         sparks.draw(ctx)
     }
 

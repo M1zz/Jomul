@@ -17,6 +17,7 @@ final class BirthdayPlay: ToyModel {
 
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0, started = false
+    private var rolls = Rolls()                                           // 화면이 돌면 단지 · 장식 · 초 · 성냥이 굴러서 제자리를 찾는다
     private var amt = [Double](repeating: 0, count: 12), col = [Int](repeating: 0, count: 12), frosted = false
     private var dots: [(x: Double, c: Int, pop: Double)] = [], decor: [Decor] = [], candles: [Candle] = []
     private var tool = 0, toolPop = [Double](repeating: 9, count: 10), led = 0, carries: [Int: Carry] = [:], grain = 0.0
@@ -78,6 +79,7 @@ final class BirthdayPlay: ToyModel {
             }
         }
         let dt = clock.step(date)
+        rolls.track(size, dt, (0..<10).map { item($0) }, r: cellW * 0.41)
         sparks.tick(dt); modeT += dt; drop.step(dt, k: 200, d: 10)
         for i in 0..<10 { toolPop[i] += dt }
         for i in dots.indices { dots[i].pop += dt }
@@ -181,7 +183,7 @@ final class BirthdayPlay: ToyModel {
         guard W > 0, started else { return }
         let T = clock.T, ty = tableY, k = k
         Backdrops.plain(ctx, W, H, 0xdfeefa, floor: 0xfff3f0, floorY: ty / H)   // 벽과 식탁보
-        for i in 0..<10 { itemDraw(ctx, i) }
+        for i in 0..<10 { itemDraw(rolls.on(ctx, i), i) }
         stand(ctx)
         if mode == 3, modeT > 1.3 {                                         // 잘려서 조각조각 날아간다
             for i in 0..<count {

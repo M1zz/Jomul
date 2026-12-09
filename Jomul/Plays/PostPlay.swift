@@ -14,6 +14,7 @@ final class PostPlay: ToyModel {
     private var houses: [House] = [], slots: [Item?] = [nil, nil, nil], queue: [(Int, Bool)] = [], flies: [Fly] = []
     private var drags: [Int: Int] = [:], fingers: [Int: CGPoint] = [:]
     private var left = 0, round = 0, winT = -1.0, confT = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 집 네 채가 굴러서 제자리를 찾는다
     private let tints: [UInt32] = [Qb.coral, Qb.sky, Qb.mustard, Qb.sage]
     private let walls: [UInt32] = [0xfbf0dc, 0xf8e0d2, 0xe3eef2, 0xf4ecc6]
     private let roofs: [UInt32] = [0xb5653f, 0x8a6a8f, 0xc9705a, 0x6f8fb8]
@@ -65,6 +66,7 @@ final class PostPlay: ToyModel {
             if Qe.demo == 2 { for i in 0..<4 { houses[i].outT = 99; houses[i].reads = true; houses[i].flagUp = true }; queue = []; winT = 0.1; pal.cheer() }   // (확인용) 다 배달했다
         }
         sparks.tick(dt); pal.tick(dt)
+        rolls.track(size, dt, (0..<4).map { CGPoint(x: hp($0).x, y: hp($0).y - hw * 0.45) }, r: hw * 0.5)
         if let f = fingers.values.first { pal.watch(f.x, f.y, from: palAt.x, palAt.y, k: palK) }
         if winT >= 0 {
             winT += dt; confT += dt
@@ -168,7 +170,7 @@ final class PostPlay: ToyModel {
         Backdrops.plain(ctx, W, H, 0xbfe3f2, floor: 0xa6dfae, floorY: (hp(0).y - hw * 0.06) / H)
         // 손에 든 편지와 같은 색 집이 은은히 빛난다
         if let it = slots.compactMap({ $0 }).first(where: { $0.held }), let i = houses.firstIndex(where: { $0.c == it.c }) { Qe.glow(ctx, hp(i).x, hp(i).y - hw * 0.5, hw * 1.0, Color(hex: tints[it.c]), t: T, o: 0.4) }
-        for (i, h) in houses.enumerated() { drawHouse(ctx, i, h) }
+        for (i, h) in houses.enumerated() { drawHouse(rolls.on(ctx, i), i, h) }
         // 우체부와 편지 쟁반
         pal.draw(ctx, palAt.x, palAt.y, k: palK, armL: winT >= 0 ? 2.6 : 0.42, armR: winT >= 0 ? 2.6 : 0.9)
         let bg = ctx.pen(palAt.x + palK * 0.55, palAt.y - palK * 0.9 - pal.hop * palK, k: palK)        // 우체부 가방

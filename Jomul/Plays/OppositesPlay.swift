@@ -18,6 +18,7 @@ final class OppositesPlay: ToyModel {
     private var walk = 0.0, dist = 0.0, beat = 0.0, hit = 9.0, hitSide = 1.0, hop = 9.0, poke = 9.0, look = CGPoint.zero
     private var chip = [QcSpring(1), QcSpring(1), QcSpring(1)], knob = QcSpring(1), drumS = QcSpring(1), swap = QcSpring(1)
     private var rings: [(t: Double, size: Double)] = []
+    private var rolls = Rolls()   // 화면이 돌면 놀이 단추 셋, 밀대 끝 그림 둘, 손잡이가 굴러서 제자리를 찾는다
 
     private var v: Double { vals[mode] }
     private var big: Bool { Qc.big(W, H) }
@@ -69,6 +70,7 @@ final class OppositesPlay: ToyModel {
         self.size.step(vals[0], dt, k: 140, c: 11); knob.step(grabs.isEmpty ? 1 : 1.14, dt, k: 300, c: 14); drumS.step(1, dt, k: 300, c: 10); swap.step(1, dt, k: 200, c: 12)
         for i in 0..<3 { chip[i].step(1, dt, k: 380, c: 13) }
         look.x *= 1 - min(1, dt * 1.2); look.y *= 1 - min(1, dt * 1.2)
+        rolls.track(size, dt, (0..<3).map(chipAt) + [endIcon(false), endIcon(true), at(v)], r: kr)
         for i in rings.indices { rings[i].t += dt }
         rings.removeAll { $0.t > 0.9 }
         if mode == 1 {                                                   // 제자리걸음: 빠르기는 밀대 그대로
@@ -213,6 +215,7 @@ final class OppositesPlay: ToyModel {
         var fill = ctx; fill.clip(to: wide ? Path(CGRect(x: a.x - pad, y: h.y, width: pad * 2, height: a.y - h.y + 20)) : Path(CGRect(x: a.x - 20, y: a.y - pad, width: h.x - a.x + 20, height: pad * 2)))
         fill.fill(groove, with: .color(Qc.c(tint))); fill.stroke(groove, with: .color(Qc.c(tint)), style: StrokeStyle(lineWidth: 4, lineJoin: .round))
         for (i, p) in [lo, hi].enumerated() {                            // 끝 그림
+            let ctx = rolls.on(ctx, 3 + i)
             let on = i == 0 ? v < 0.2 : v > 0.8, s = ir * (i == 0 ? 0.92 : 1.0) * (on ? 1.08 + sin(T * 5) * 0.03 : 1)
             ctx.fill(ellipsePath(p.x, p.y, ir, ir), with: .color(Color(hex: 0xfffdf6, opacity: on ? 0.95 : 0.6)))
             if on { ctx.stroke(ellipsePath(p.x, p.y, ir, ir), with: .color(Qc.c(tint)), lineWidth: 3) }
@@ -220,8 +223,9 @@ final class OppositesPlay: ToyModel {
             Self.icon(Pen(g: g, k: s * 0.78), mode, i, t: T)
         }
         let r = hr * knob.x                                              // 손잡이
-        Qc.contact(ctx, h.x, h.y + r * (0.9 + (knob.x - 1) * 2), r * 1.15, 0.3)
-        ctx.volume(CGRect(x: h.x - r, y: h.y - r, width: r * 2, height: r * 2)) { l in
+        let kc = rolls.on(ctx, 5)
+        Qc.contact(kc, h.x, h.y + r * (0.9 + (knob.x - 1) * 2), r * 1.15, 0.3)
+        kc.volume(CGRect(x: h.x - r, y: h.y - r, width: r * 2, height: r * 2)) { l in
             l.fill(ellipsePath(h.x, h.y + r * 0.1, r, r), with: .color(Qc.tone(tint, 0.72)))
             l.fill(ellipsePath(h.x, h.y, r, r * 0.96), with: .color(Qc.c(tint)))
             l.fill(ellipsePath(h.x, h.y - r * 0.04, r * 0.7, r * 0.66), with: .color(Qc.tone(tint, 1.2)))
@@ -242,6 +246,7 @@ final class OppositesPlay: ToyModel {
         Qc.grain(ctx, rect.insetBy(dx: 8, dy: 6), n: wide ? 7 : 3, seed: 5, o: 0.06)
         for m in 0..<3 {
             let c = chipAt(m), on = m == mode, r = kr * chip[m].x * (on ? 1.08 : 0.94)
+            let ctx = rolls.on(ctx, m)
             Qc.contact(ctx, c.x, c.y + r * 0.95, r * 1.1, on ? 0.28 : 0.18)
             ctx.volume(CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2.2)) { l in
                 l.fill(ellipsePath(c.x, c.y + r * 0.12, r, r), with: .color(on ? Qc.tone(Self.tint[m], 0.72) : Color(hex: 0xb58a58)))

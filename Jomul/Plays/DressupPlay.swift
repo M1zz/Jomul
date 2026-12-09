@@ -19,6 +19,7 @@ final class DressupPlay: ToyModel {
     private var spinT = 9.0, heroT = 9.0, nodT = 9.0, camT = 9.0, giggle = 9.0, flash = 0.0, beat = 0.0, fx = 0.0, hopT = 9.0
     private var photo: (worn: [Int], scene: Int)?, photoAge = 9.0
     private var press = [9.0, 9.0], look = CGPoint.zero, started = false
+    private var rolls = Rolls()   // 화면이 돌면 단추 둘과 서랍 속 옷 다섯 벌이 굴러서 제자리를 찾는다
 
     // MARK: 자리
     private var tall: Bool { H > W * 1.05 }
@@ -77,6 +78,7 @@ final class DressupPlay: ToyModel {
             prevScene = scene
         }
         let dt = clock.step(date), T = clock.T
+        rolls.track(size, dt, [button(0), button(1)] + (0..<5).map { cellAt($0) }, r: 33)
         sparks.tick(dt); tabAge += dt; photoAge += dt; giggle += dt; hopT += dt
         fade = min(1, fade + dt * 2.2); flash = max(0, flash - dt * 2.6)
         for i in 0..<2 { press[i] += dt }
@@ -186,7 +188,7 @@ final class DressupPlay: ToyModel {
         doll(ctx, f.x, f.y, k: k, worn: worn, pose: p)
         precipitation(ctx)
         chest(ctx)
-        for i in 0..<2 { knob(ctx, i) }
+        for i in 0..<2 { knob(rolls.on(ctx, i), i) }
         for fl in flies {
             let e = N1.ease(fl.t), x = fl.a.x + (fl.b.x - fl.a.x) * e, y = fl.a.y + (fl.b.y - fl.a.y) * e - sin(e * .pi) * 30
             piece(ctx, fl.slot, fl.item, at: CGPoint(x: x, y: y), size: fl.s0 + (fl.s1 - fl.s0) * e, tilt: 0)
@@ -244,7 +246,7 @@ final class DressupPlay: ToyModel {
             let away = worn[tab] == i || drags.values.contains { $0.slot == tab && $0.item == i } || flies.contains { $0.slot == tab && $0.item == i }
             guard !away else { continue }
             let sc = N1.pop(tabAge - Double(i) * 0.05, 0.28), bob = sin(T * 1.6 + Double(i) * 1.3) * 1.5
-            if sc > 0.02 { piece(ctx, tab, i, at: CGPoint(x: c.x, y: c.y + bob), size: s * 0.84 * sc, tilt: sin(T * 1.1 + Double(i)) * 0.03) }
+            if sc > 0.02 { piece(rolls.on(ctx, i + 2), tab, i, at: CGPoint(x: c.x, y: c.y + bob), size: s * 0.84 * sc, tilt: sin(T * 1.1 + Double(i)) * 0.03) }
         }
     }
     /// 둥근 나무 단추 둘: 0 날씨 바꾸기, 1 사진기

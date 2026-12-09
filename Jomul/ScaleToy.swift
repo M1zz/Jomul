@@ -19,6 +19,7 @@ final class ScaleModel: ObservableObject, ToyModel {
     private let G = 2400.0
     private var sparks = Sparks()
     private var level = 0.0, cheered = false, demoT = 0.0, demoN = 0
+    private var rolls = Rolls()   // 화면이 돌면 바닥에 놓인 토막이 굴러서 제자리를 찾는다
 
     private var cx: Double { W / 2 }
     private var floor: Double { form == .pad ? H * 0.76 : H * 0.8 }
@@ -75,6 +76,7 @@ final class ScaleModel: ObservableObject, ToyModel {
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
         guard dt > 0, W > 0 else { return }
+        rolls.track(size, dt, items.map { CGPoint(x: $0.t.x, y: $0.t.y) }, r: u * 0.5)
         sparks.tick(dt)
         for i in items.indices {
             items[i].land += dt
@@ -204,6 +206,7 @@ final class ScaleModel: ObservableObject, ToyModel {
                 let top = items[i].place == .held || items[i].place == .falling
                 if top != (pass == 1) { continue }
                 let it = items[i], h = half(i), sq = Qe.squash(it.land, amp: 0.14)
+                let ctx = it.place == .table ? rolls.on(ctx, i) : ctx   // 접시 위 · 손에 든 것은 구르지 않는다
                 if it.place == .table { Qb.shadow(ctx, it.t.x, floor + 2, h * 0.95, o: 0.12) }
                 var g = ctx
                 g.translateBy(x: it.t.x, y: it.t.y + h - it.lift * 10); g.scaleBy(x: (1 - sq) * (1 + it.lift * 0.1), y: (1 + sq) * (1 + it.lift * 0.1)); g.rotate(by: .radians(it.lift * 0.06))

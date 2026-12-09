@@ -8,6 +8,7 @@ final class BeePathPlay: ToyModel {
     private static let spots: [(Double, Double)] = [(0.17, 0.4), (0.5, 0.5), (0.22, 0.68), (0.76, 0.66), (0.47, 0.86), (0.84, 0.92)]
     private static let petals: [Color] = [Color(hex: 0xf7a1b6), .coral, .plum, .sky, Color(hex: 0xfdf8ea), Color(hex: 0xf28a3a)]
     private var clock = Clock(), sparks = Sparks()
+    private var rolls = Rolls()                          // 화면이 돌면 꽃 · 벌집 · 꿀단지가 굴러서 제자리를 찾는다
     private var W = 0.0, H = 0.0
     private var u: Double { Qe.unit(W, H) }
     private var k: Double { clamp(u * 0.09, 32, 56) }
@@ -32,6 +33,7 @@ final class BeePathPlay: ToyModel {
         W = Double(size.width); H = Double(size.height)
         let dt = clock.step(date); sparks.tick(dt); wig += dt; hiveHop += dt
         if fresh { bee = CGPoint(x: W * 0.22, y: H * 0.27); path = []; flying = false; pencil = nil }
+        rolls.track(size, dt, flowers.map { CGPoint(x: $0.fx * W, y: $0.fy * H - k * 0.65) } + [hive, jarAt], r: k)
         if !demoed {
             demoed = true
             if Qe.demo == 1 {                                   // (확인용) 꽃 둘을 지나 벌집으로 가는 길을 긋는 중
@@ -109,11 +111,12 @@ final class BeePathPlay: ToyModel {
         Backdrops.plain(ctx, W, H, 0xc3e8b2)
         // 그루터기 위의 꿀단지, 벌집
         let h = hive, hop = hiveHop < 0.5 ? hiveHop / 0.5 : 0, j = jarAt, jw = clamp(s * 0.13, 50, 74), jh = jw * 1.25
-        Qe.shadow(ctx, j.x, j.y + jw * 0.34, jw * 0.9, o: 0.1)
-        Qe.wood(ctx, CGRect(x: j.x - jw * 0.72, y: j.y - jw * 0.04, width: jw * 1.44, height: jw * 0.36), radius: jw * 0.12, Color(hex: 0xc99a62), under: 5)
-        ctx.fill(ellipsePath(j.x, j.y - jw * 0.02, jw * 0.72, jw * 0.14), with: .color(Color(hex: 0xe6cba3))); ctx.stroke(ellipsePath(j.x, j.y - jw * 0.02, jw * 0.4, jw * 0.075), with: .color(Color(hex: 0xc99a62)), lineWidth: 2.5)
+        let jc = rolls.on(ctx, 7), hc = rolls.on(ctx, 6)
+        Qe.shadow(jc, j.x, j.y + jw * 0.34, jw * 0.9, o: 0.1)
+        Qe.wood(jc, CGRect(x: j.x - jw * 0.72, y: j.y - jw * 0.04, width: jw * 1.44, height: jw * 0.36), radius: jw * 0.12, Color(hex: 0xc99a62), under: 5)
+        jc.fill(ellipsePath(j.x, j.y - jw * 0.02, jw * 0.72, jw * 0.14), with: .color(Color(hex: 0xe6cba3))); jc.stroke(ellipsePath(j.x, j.y - jw * 0.02, jw * 0.4, jw * 0.075), with: .color(Color(hex: 0xc99a62)), lineWidth: 2.5)
         let glass = CGRect(x: j.x - jw / 2, y: j.y - jh, width: jw, height: jh)
-        ctx.volume(glass.insetBy(dx: -6, dy: -10)) { l in
+        jc.volume(glass.insetBy(dx: -6, dy: -10)) { l in
             l.fill(Path(roundedRect: glass, cornerRadius: jw * 0.26), with: .color(Color(hex: 0xfdfaf2, opacity: 0.9)))
             var c = l; c.clip(to: Path(roundedRect: glass.insetBy(dx: 4, dy: 4), cornerRadius: jw * 0.2))
             let lv = jarShown / 6 * (jh - 8), top = j.y - 4 - lv + sin(T * 3) * 1.5
@@ -123,10 +126,11 @@ final class BeePathPlay: ToyModel {
             Qe.solid(l, Path(roundedRect: CGRect(x: j.x - jw * 0.58, y: j.y - jh - jw * 0.14, width: jw * 1.16, height: jw * 0.28), cornerRadius: jw * 0.1), .coral, under: 4)
             l.fill(ellipsePath(j.x - jw * 0.3, j.y - jh * 0.6, jw * 0.06, jh * 0.22), with: .color(.white.opacity(0.7)))
         }
-        if load > 0, doneT < 0 { Qe.glow(ctx, h.x, h.y - k * 1.1, k * 2.2, .mustard, t: T, o: 0.7) }
-        ctx.thing(.hive, h.x, h.y, k: k * 1.25, t: T, a: hop, sy: 1 + sin(hop * .pi) * 0.1)
+        if load > 0, doneT < 0 { Qe.glow(hc, h.x, h.y - k * 1.1, k * 2.2, .mustard, t: T, o: 0.7) }
+        hc.thing(.hive, h.x, h.y, k: k * 1.25, t: T, a: hop, sy: 1 + sin(hop * .pi) * 0.1)
         // 꽃: 꽃가루가 있으면 봉오리, 벌이 지나가면 활짝 웃는다
         for (i, f) in flowers.enumerated() {
+            let ctx = rolls.on(ctx, i)
             let fx = f.fx * W, fy = f.fy * H, d = ctx.pen(fx, fy, k: k), sw = sin(T * 1.5 + Double(i)) * 0.06, o = 0.62 + f.open * 0.38 + (f.pop < 0.4 ? sin(f.pop / 0.4 * .pi) * 0.3 : 0)
             Qe.shadow(ctx, fx, fy, k * 0.55, o: 0.1)
             d.l([(0, 0), (sw * 0.5, -0.7), (sw, -1.3)], Color(hex: 0x4aa873), 0.13); d.e(0.3, -0.5, 0.3, 0.13, Color(hex: 0x5fbf7a), -0.5); d.e(-0.3, -0.75, 0.3, 0.13, Color(hex: 0x6fc98a), 0.5)

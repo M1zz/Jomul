@@ -27,6 +27,7 @@ final class TugPlay: ToyModel {
     private var pos = 0.0, vel = 0.0
     private var kick = [9.0, 9.0], idle = [9.0, 9.0], flash = [0.0, 0.0], auto = [0.0, 0.0], press = [QbSpring(), QbSpring()]
     private var doneT = -1.0, winner = 0, round = 0, confT = 0.0, demoed = false
+    private var rolls = Rolls()   // 화면이 돌면 북 단추 둘이 굴러서 제자리를 찾는다
 
     init() { pick() }
     private func pick() { let p = Self.pool.shuffled(); teams = [Array(p[0..<3]), Array(p[3..<6])] }
@@ -44,6 +45,7 @@ final class TugPlay: ToyModel {
     func tick(_ date: Date, _ size: CGSize) {
         W = Double(size.width); H = Double(size.height)
         let dt = clock.step(date); sparks.tick(dt)
+        rolls.track(size, dt, (0..<2).map { CGPoint(x: padAt($0).x, y: padAt($0).y) }, r: padR)
         if !demoed {
             demoed = true
             if Qe.demo == 1 { pos = 0.62; vel = 0.5; kick[1] = 0.1; flash[1] = 1; idle = [0, 0] }      // (확인용) 오른쪽이 당기는 중
@@ -149,7 +151,7 @@ final class TugPlay: ToyModel {
         let fy = ry + (1 - strain) * k * 0.12, d = ctx.pen(cx, fy, k: k), sway = sin(T * 3) * 0.08 - vel * 0.15
         Qe.solid(d.g, d.path([(-0.36, 0.08), (0.36, 0.08), (sway, 1.1)]), .coral, under: k * 0.06); d.e(sway * 0.4, 0.42, 0.11, 0.11, Color(hex: 0xfdf3e2))
         Qb.ball(ctx, cx, fy, k * 0.2, Qb.mustard)
-        for side in 0..<2 { drawPad(ctx, side) }
+        for side in 0..<2 { drawPad(rolls.on(ctx, side), side) }
         sparks.draw(ctx)
     }
 }

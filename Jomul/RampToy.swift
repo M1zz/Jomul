@@ -20,6 +20,7 @@ final class RampModel: ObservableObject, ToyModel {
     private var form = OtForm.tall
     private var sparks = Sparks()
     private var T = 0.0, hitAge = 9.0, idle = 0.0, demoT = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 선반의 공 셋이 굴러서 제자리를 찾는다
 
     // 길 전체 너비: 아이패드에서도 손에 맞게 묶고 가운데에 놓는다
     private var span: Double { min(W * 0.94, 840) }
@@ -64,6 +65,7 @@ final class RampModel: ObservableObject, ToyModel {
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
         guard dt > 0, W > 0 else { return }
+        rolls.track(size, dt, balls.map { CGPoint(x: $0.x, y: $0.y) }, r: u)
         T += dt; hitAge += dt; idle += dt; sparks.tick(dt)
         if Ot.demo > 0 {                                         // (확인용) 쇠구슬을 비탈 꼭대기에 놓는다
             let was = demoT; demoT += dt
@@ -198,6 +200,7 @@ final class RampModel: ObservableObject, ToyModel {
         // 공(칠한 점이 돌아서 구르는 게 보인다)
         for (i, b) in balls.enumerated() {
             let r = r(i), up = held.values.contains(i)
+            let ctx = up || active == i ? ctx : rolls.on(ctx, i)   // 길 위 · 손에 든 공은 구르지 않는다
             if !up, b.y > floorY - r * 2.5 { Qb.shadow(ctx, b.x, floorY + 3, r * 0.9, o: 0.1) }
             Ot.thing(ctx, b.mat, round: true, x: b.x, y: b.y - (up ? 8 : 0), half: r * (up ? 1.1 : 1), angle: b.rot)
             if b.mat != .iron { ctx.fill(ellipsePath(b.x + cos(b.rot) * r * 0.55, b.y - (up ? 8 : 0) + sin(b.rot) * r * 0.55, r * 0.16, r * 0.16), with: .color(.coral)) }

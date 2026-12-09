@@ -14,6 +14,7 @@ final class SalonPlay: ToyModel {
     private var strands: [Strand] = [], pieces: [Piece] = [], bows: [Bow] = []
     private var tool = 0, dye = 0, bowC = 0, fingers: [Int: CGPoint] = [:]
     private var snip = 9.0, pick = 9.0, humT = 0.0, mirrorT = -1.0, poke = 9.0, giggle = 9.0, demoed = false
+    private var rolls = Rolls()   // 화면이 돌면 도구 넷과 거울 단추가 굴러서 제자리를 찾는다
     private let dyes: [Color] = [.coral, .mustard, .sky, .sage, .plum, Color(hex: 0xf29cb8)]
     private let naturals: [Color] = [Color(hex: 0x9a5a2e), Color(hex: 0x6a4a3a), Color(hex: 0xd9862e), Color(hex: 0xc9644f)]
 
@@ -99,6 +100,7 @@ final class SalonPlay: ToyModel {
             if Qe.demo == 2 { for i in strands.indices { strands[i].len *= i % 2 == 0 ? 0.5 : 0.8; strands[i].c = dyes[i / 6 % dyes.count] }; bows = [Bow(x: 0.55, y: -0.85, c: .coral, t: 1)]; mirrorT = 0 }
         }
         let dt = clock.step(date); sparks.tick(dt); gaze.tick(dt)
+        rolls.track(size, dt, (0..<4).map { CGPoint(x: toolP($0).x, y: toolP($0).y) } + [mirror], r: ts)
         snip += dt; pick += dt; poke += dt; giggle += dt
         if let f = fingers.values.first { gaze.at(f, from: CGPoint(x: cx, y: cy), reach: R * 3) }
         let blow = tool == 2 ? fingers.values.first : nil
@@ -225,7 +227,7 @@ final class SalonPlay: ToyModel {
                 l.fill(ellipsePath(cx - R * 1.5 * g, my - R * 1.6 * g, R * 0.24 * g, R * 0.9 * g, 0.55), with: .color(.white.opacity(0.6)))
             }
             for j in 0..<10 { let a = Double(j) / 10 * TAU + 0.3; Qb.ball(ctx, cx + cos(a) * R * 2.86 * g, my + sin(a) * R * 3.16 * g, R * 0.13, sin(T * 6 + Double(j) * 1.9) > 0 ? 0xfff3b8 : 0xf5c93a) }
-        } else { drawMirror(ctx) }
+        } else { drawMirror(rolls.on(ctx, 4)) }
         // 손님
         let hop = looking ? abs(sin(mirrorT * 6)) * R * 0.12 : 0
         Qe.shadow(ctx, cx, cy + R * 3.3, R * 1.3)
@@ -253,7 +255,7 @@ final class SalonPlay: ToyModel {
             let sel = tool == i, p = toolP(i)
             if sel, !fingers.isEmpty { continue }
             let up = sel ? ts * 0.14 : 0.0, wig = sel ? Qg.wob(pick, 0.3, speed: 20, fade: 6) : 0
-            var c = ctx
+            var c = rolls.on(ctx, i)
             c.translateBy(x: p.x, y: p.y - up + sin(T * 1.6 + Double(i)) * 1.2); c.rotate(by: .radians(wig))
             c.volume(CGRect(x: -ts, y: -ts, width: ts * 2, height: ts * 2)) { l in drawTool(l, i, 0, 0, ts * 0.8) }
         }

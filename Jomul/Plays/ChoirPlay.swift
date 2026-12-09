@@ -14,6 +14,7 @@ final class ChoirPlay: ToyModel {
 
     private var clock = Clock(), sparks = Sparks(), notes = QiNotes()
     private var W = 0.0, H = 0.0
+    private var rolls = Rolls()                                             // 화면이 돌면 연잎의 개구리들과 지휘자가 굴러서 제자리를 찾는다
     private var singers: [Singer] = []
     private var fingers: [Int: Int] = [:], pts: [Int: CGPoint] = [:]
     private var rings: [Ring] = []
@@ -49,6 +50,7 @@ final class ChoirPlay: ToyModel {
         guard W > 0 else { return }
         if singers.count != n { singers = [Singer](repeating: Singer(), count: n); fingers = [:] }
         let dt = clock.step(date); sparks.tick(dt); notes.tick(dt)
+        rolls.track(size, dt, (0..<n).map { seat($0) } + [CGPoint(x: toad.x, y: toad.y)], r: radius(n / 2))
         idle += dt; toadT += dt; joyT += dt
         for i in rings.indices { rings[i].t += dt }
         rings.removeAll { $0.t > 1.3 }
@@ -165,6 +167,7 @@ final class ChoirPlay: ToyModel {
         // 연잎과 개구리(먼 것부터)
         let nearest = pts.values.first
         for i in (0..<n).sorted(by: { seat($0).y < seat($1).y }) {
+            let ctx = rolls.on(ctx, i)
             let s = singers[i], r = radius(i), c = seat(i), b = body(i), puff = clamp(s.puff.x, 0, 1.25), on = s.sing > 0
             padArt(ctx, c, r * 1.32, 0.6 + Qi.rnd(i, 0.33) * 2.2, abs(Qi.wob(s.bob, speed: 16, fade: 5)) * 5, T)
             if puff > 0.03 { Qd.glow(ctx, b.x, b.y, r * 2.1, tint(i), 0.32 * min(1, puff)) }
@@ -176,30 +179,31 @@ final class ChoirPlay: ToyModel {
                           look: N2.look(b, target, reach: 240), shut: on ? 0 : N2.blink(T, Double(i) + 1), joy: finale)
         }
         // 그루터기와 두꺼비 지휘자
+        let tc = rolls.on(ctx, n)
         let t = toad, tr = t.r, beatT = round >= 0 ? round : T * 0.25
         let hopA = Qi.wob(toadT, speed: 18, fade: 6), ty = t.y - abs(hopA) * tr * 0.25
-        ctx.fill(ellipsePath(t.x, t.y + tr * 1.25, tr * 1.75, tr * 0.5), with: .color(Qi.C(0x10203f, 0.3)))
+        tc.fill(ellipsePath(t.x, t.y + tr * 1.25, tr * 1.75, tr * 0.5), with: .color(Qi.C(0x10203f, 0.3)))
         let stump = CGRect(x: t.x - tr * 1.3, y: t.y + tr * 0.75, width: tr * 2.6, height: tr * 0.9)
-        ctx.volume(stump) { l in
+        tc.volume(stump) { l in
             l.fill(Path(roundedRect: stump, cornerRadius: tr * 0.3), with: .color(Qi.C(0x6f5644)))
             for q in [-0.7, -0.1, 0.5] { l.fill(Path(roundedRect: CGRect(x: t.x + q * tr, y: stump.minY + tr * 0.3, width: tr * 0.1, height: tr * 0.45), cornerRadius: tr * 0.05), with: .color(Qi.C(0x55402f))) }
             l.fill(ellipsePath(t.x, stump.minY + tr * 0.1, tr * 1.36, tr * 0.34), with: .color(Qi.C(0xb89468)))
             l.stroke(ellipsePath(t.x, stump.minY + tr * 0.1, tr * 0.8, tr * 0.19), with: .color(Qi.C(0x9a7850, 0.7)), lineWidth: max(2, tr * 0.05))
             l.fill(ellipsePath(t.x - tr * 1.0, stump.minY + tr * 0.5, tr * 0.36, tr * 0.2), with: .color(Qi.C(0x5fb294)))
         }
-        if idle > 6, round < 0 { Qd.glow(ctx, t.x, ty, tr * 2.4, Qi.C(0xfff3a8), 0.28 + 0.14 * sin(T * 3)) }     // 한동안 조용하면 지휘자가 은은히 빛난다
+        if idle > 6, round < 0 { Qd.glow(tc, t.x, ty, tr * 2.4, Qi.C(0xfff3a8), 0.28 + 0.14 * sin(T * 3)) }     // 한동안 조용하면 지휘자가 은은히 빛난다
         let wave = round >= 0 ? max(0.01, (round - 0.62) / 0.36 * .pi / 11 * 2) : 0.01 + T * 0.1
-        FrogsPlay.art(ctx, t.x, ty, tr, skin: 2, sx: 1 + hopA * 0.1, sy: 1 - hopA * 0.14, puff: 0.2 + 0.15 * sin(T * 1.2), open: round >= 0.62 ? 0.3 : 0,
+        FrogsPlay.art(tc, t.x, ty, tr, skin: 2, sx: 1 + hopA * 0.1, sy: 1 - hopA * 0.14, puff: 0.2 + 0.15 * sin(T * 1.2), open: round >= 0.62 ? 0.3 : 0,
                       wave: wave, look: N2.look(CGPoint(x: t.x, y: ty), nearest, reach: 260), shut: N2.blink(T, 7), joy: joyT < 1.6)
-        let d = ctx.pen(t.x, ty, k: tr), wart = Qb.dark(FrogsPlay.skins[2].0, 0.25)
+        let d = tc.pen(t.x, ty, k: tr), wart = Qb.dark(FrogsPlay.skins[2].0, 0.25)
         for (wx, wy, ws) in [(-0.62, 0.3, 0.07), (0.66, 0.36, 0.06), (-0.4, -0.08, 0.05), (0.3, -0.02, 0.045)] { d.e(wx, wy, ws, ws * 0.8, wart) }
         d.p([(0, 0.52), (-0.34, 0.36), (-0.34, 0.7)], .coral); d.p([(0, 0.52), (0.34, 0.36), (0.34, 0.7)], .coral); d.e(0, 0.52, 0.1, 0.1, Qi.C(0xc9483a))   // 나비넥타이
         // 지휘봉: 오른손에서 뻗는다(박마다 까딱)
         let a = sin(wave * 11 + 1) * 0.14, hand = CGPoint(x: t.x + (1.2 + a) * tr, y: ty - 0.44 * tr)
         let ba = -1.05 + sin(beatT / 0.36 * .pi) * (round >= 0 ? 0.5 : 0.12) - (toadT < 0.2 && round >= 0 && round < 0.62 ? 0.5 : 0)
         let tip = CGPoint(x: hand.x + cos(ba) * tr * 1.25, y: hand.y + sin(ba) * tr * 1.25)
-        ctx.stroke(Path { $0.move(to: hand); $0.addLine(to: tip) }, with: .color(Qi.C(0xfffaf0)), style: StrokeStyle(lineWidth: max(3.5, tr * 0.1), lineCap: .round))
-        Qd.glow(ctx, tip.x, tip.y, tr * 0.45, Qi.C(0xfff3a8), 0.7); ctx.fill(ellipsePath(tip.x, tip.y, tr * 0.1, tr * 0.1), with: .color(.white))
+        tc.stroke(Path { $0.move(to: hand); $0.addLine(to: tip) }, with: .color(Qi.C(0xfffaf0)), style: StrokeStyle(lineWidth: max(3.5, tr * 0.1), lineCap: .round))
+        Qd.glow(tc, tip.x, tip.y, tr * 0.45, Qi.C(0xfff3a8), 0.7); tc.fill(ellipsePath(tip.x, tip.y, tr * 0.1, tr * 0.1), with: .color(.white))
         notes.draw(ctx); sparks.draw(ctx)
     }
 }

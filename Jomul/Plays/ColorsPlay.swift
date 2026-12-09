@@ -27,6 +27,7 @@ final class ColorsPlay: ToyModel {
 
     private var clock = Clock(), sparks = Sparks(), taps = QcTaps()
     private var W = 0.0, H = 0.0
+    private var rolls = Rolls()                                           // 화면이 돌면 물감 병 셋과 그릇이 굴러서 제자리를 찾는다
     private var u: Double { Qc.unit(W, H) }
     private var mask = 0, cur = ColorsPlay.white, spin = 0.0, spinV = 0.0, blend = 1.0, ring = 9.0
     private var drags: [Int: Drag] = [:], flies: [Fly] = []
@@ -70,6 +71,7 @@ final class ColorsPlay: ToyModel {
         W = Double(size.width); H = Double(size.height)
         if first, Qc.demo > 0 { mask = 3; cur = Self.mixes[3]; pop.x = 1; variant = 1; if Qc.demo == 2 { painted = true; doneT = -99 }; if Qc.demo == 3 { blend = 0.2; mask = 5 } }   // (확인용)
         let dt = clock.step(date); sparks.tick(dt); taps.tick(dt)
+        rolls.track(size, dt, (0..<3).map { pot($0) } + [bowl], r: pr)
         hop += dt; ring += dt; poke += dt
         if Qc.demo == 3 { blend = 0.25 } else { blend = min(1, blend + dt / 1.5) }
         for i in 0..<3 { potPress[i].step(1, dt, k: 380, c: 13) }
@@ -263,8 +265,8 @@ final class ColorsPlay: ToyModel {
         drawGallery(ctx, T)
         drawEasel(ctx)
         taps.draw(ctx, r: 26)
-        drawBowl(ctx)
-        for i in 0..<3 { drawPot(ctx, i, T) }
+        drawBowl(rolls.on(ctx, 3))
+        for i in 0..<3 { drawPot(rolls.on(ctx, i), i, T) }
         if mask != 0 {                                                   // 색을 기다리는 그림
             let id = mask * 2 + variant, e = paintT >= 0 ? paintT : 0
             let go = Qc.smooth(min(1, e / 0.42)) * (1 - Qc.smooth((e - 0.62) / 0.38)), under = e > 0.42 && e < 0.62    // 가서 → 잠겼다 → 돌아온다

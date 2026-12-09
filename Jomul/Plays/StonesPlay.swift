@@ -17,6 +17,7 @@ final class StonesPlay: ToyModel {
     private var ripples: [Ripple] = []
     private var round = 0, pos = 0, from = -1, to = -1, hopT = 1.0, stage = 0, doneT = -1.0
     private var demoT = -0.7, demoAt = -1, hintT = 9.0, idle = 0.0, croak = 9.0
+    private var rolls = Rolls()   // 화면이 돌면 돌들이 굴러서 제자리를 찾는다
 
     init() { newRound() }
     private func newRound() {
@@ -72,6 +73,7 @@ final class StonesPlay: ToyModel {
             let i = demoT < 0 ? -1 : Int(demoT / 0.5)
             if i != demoAt, i >= 0, i < stones.count { demoAt = i; S.bell(note(i), 0.45); bobs[i] = 0 }
         } else { demoAt = -1; if idle > 5, stage == 0 { demoT = Double(pos) * 0.5; idle = 0 } }
+        rolls.track(size, dt, stones.indices.map { anchor($0) }, r: r)
     }
 
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {
@@ -141,6 +143,7 @@ final class StonesPlay: ToyModel {
         // 돌
         let hint = hintT < 1.4 && stage == 0 && pos < stones.count
         for i in stones.indices {
+            let ctx = rolls.on(ctx, i)
             let p = anchor(i), on = to == i && hopT >= 1
             let dip = (bobs[i] < 0.5 ? sin(bobs[i] / 0.5 * .pi) * r * 0.14 : 0) + (on ? r * 0.06 : 0) + sin(T * 1.6 + Double(i)) * r * 0.03
             let lit = demoAt == i || (hint && i == pos && sin(hintT * 12) > -0.3), next = i == pos && stage == 0 && demoAt < 0 && hopT >= 1

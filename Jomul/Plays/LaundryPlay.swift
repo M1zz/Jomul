@@ -11,6 +11,7 @@ final class LaundryPlay: ToyModel {
     private var W = 0.0, H = 0.0
     private var items: [Item] = [], drags: [Int: Int] = [:], fingers: [Int: CGPoint] = [:]
     private var winT = -1.0, round = 0, placed = false, confT = 0.0, basketT = 9.0
+    private var rolls = Rolls()   // 화면이 돌면 바구니와 걸상이 굴러서 제자리를 찾는다
 
     private var wide: Bool { Qg.wide(W, H) }
     private var pad: Bool { Qe.pad(W, H) }
@@ -42,6 +43,7 @@ final class LaundryPlay: ToyModel {
             if Qe.demo == 2 { for i in items.indices { items[i].state = 4; items[i].order = i; items[i].wet = 0 }; winT = 0.1 }   // (확인용) 다 갰다
         }
         let dt = clock.step(date); sparks.tick(dt)
+        rolls.track(size, dt, [basket, CGPoint(x: Double(pile.x), y: Double(pile.y) + g * 0.5)], r: g * 1.5)
         basketT += dt
         if winT >= 0 {
             winT += dt; confT += dt
@@ -153,17 +155,18 @@ final class LaundryPlay: ToyModel {
             if dry { Qg.twinkle(ctx, it.x + g * 0.7, it.y + g * 0.35, g * 0.24, .white, t: T + Double(i)); Qg.twinkle(ctx, it.x - g * 0.6, it.y + g * 1.2, g * 0.17, .white, t: T * 1.3 + Double(i)) }
         }
         // 걸상과 갠 빨래
-        let pl = pile, px = Double(pl.x), py = Double(pl.y)
-        Qe.shadow(ctx, px, py + g * 1.02, g * 1.5, o: 0.09)
-        for s in [-1.0, 1.0] { ctx.fill(Path(roundedRect: CGRect(x: px + s * g * 0.95 - g * 0.12, y: py + g * 0.2, width: g * 0.24, height: g * 0.82), cornerRadius: g * 0.08), with: .color(Color(hex: 0xb58a58))) }
-        Qe.wood(ctx, CGRect(x: px - g * 1.4, y: py, width: g * 2.8, height: g * 0.3), radius: g * 0.13, .beech, under: 5)
+        let pl = pile, px = Double(pl.x), py = Double(pl.y), sg = rolls.on(ctx, 1)
+        Qe.shadow(sg, px, py + g * 1.02, g * 1.5, o: 0.09)
+        for s in [-1.0, 1.0] { sg.fill(Path(roundedRect: CGRect(x: px + s * g * 0.95 - g * 0.12, y: py + g * 0.2, width: g * 0.24, height: g * 0.82), cornerRadius: g * 0.08), with: .color(Color(hex: 0xb58a58))) }
+        Qe.wood(sg, CGRect(x: px - g * 1.4, y: py, width: g * 2.8, height: g * 0.3), radius: g * 0.13, .beech, under: 5)
         for it in items.filter({ $0.state == 4 }).sorted(by: { $0.order < $1.order }) {
-            ctx.volume(CGRect(x: it.x - g, y: it.y - g, width: g * 2, height: g)) { l in folded(l, it, it.x, it.y, s: 1 + Qg.wob(it.t, 0.2, speed: 18, fade: 6)) }
+            sg.volume(CGRect(x: it.x - g, y: it.y - g, width: g * 2, height: g)) { l in folded(l, it, it.x, it.y, s: 1 + Qg.wob(it.t, 0.2, speed: 18, fade: 6)) }
         }
         // 바구니: 뒤, 빨래, 앞
         let bq = 1 + Qg.wob(basketT, 0.06, speed: 18, fade: 6)
-        var bg = ctx; bg.translateBy(x: Double(basket.x), y: Double(basket.y) + g * 0.85); bg.scaleBy(x: 2 - bq, y: bq); bg.translateBy(x: -Double(basket.x), y: -Double(basket.y) - g * 0.85)
-        Qe.shadow(ctx, Double(basket.x), Double(basket.y) + g * 0.86, g * 2.2, o: 0.1)
+        let bc = rolls.on(ctx, 0)
+        var bg = bc; bg.translateBy(x: Double(basket.x), y: Double(basket.y) + g * 0.85); bg.scaleBy(x: 2 - bq, y: bq); bg.translateBy(x: -Double(basket.x), y: -Double(basket.y) - g * 0.85)
+        Qe.shadow(bc, Double(basket.x), Double(basket.y) + g * 0.86, g * 2.2, o: 0.1)
         let b = bg.pen(Double(basket.x), Double(basket.y), k: g)
         b.e(0, -0.6, 2.2, 0.36, Color(hex: 0x9a744a))
         for (i, it) in items.enumerated() where it.state == 0 { garment(bg, it, it.x, it.y, ang: (Double(i) - 2) * 0.12 + sin(T * 1.2 + Double(i)) * 0.02) }

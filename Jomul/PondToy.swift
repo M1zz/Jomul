@@ -34,6 +34,7 @@ final class PondModel: ObservableObject, ToyModel {
     private var trail: [Int: CGPoint] = [:]
     private var W = 0.0, H = 0.0, T = 0.0, ready = false
     private var lastDate: Date?
+    private var rolls = Rolls()   // 화면이 돌면 그릇 둘과 연잎이 굴러서 제자리를 찾는다
 
     private func layout(_ size: CGSize) {
         let w = Double(size.width), h = Double(size.height)
@@ -82,6 +83,7 @@ final class PondModel: ObservableObject, ToyModel {
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
         guard dt > 0, ready else { return }
+        rolls.track(size, dt, [stoneTray, foodTray] + pads.map { CGPoint(x: $0.x, y: $0.y) }, r: trayR)
         T += dt; sparks.tick(dt)
         if Ot.demo > 0, T > 1.2, T < 1.25, ripples.isEmpty { plink(pads[0].x + 60, pads[0].y + 30, 1); feed(W * 0.55, wy0 + (wy1 - wy0) * 0.5) }
         let pr = u * 0.11, m = 40.0
@@ -194,11 +196,11 @@ final class PondModel: ObservableObject, ToyModel {
         }
         ctx = whole
         // 그릇이 놓인 모래 자리
-        for c in [stoneTray, foodTray] { ctx.fill(ellipsePath(c.x, c.y + (pad ? 4 : 2), trayR * (pad ? 1.3 : 1.22), trayR * (pad ? 1.2 : 1.18)), with: .color(Qb.c(0xf0dcae))) }
+        for (i, c) in [stoneTray, foodTray].enumerated() { rolls.on(ctx, i).fill(ellipsePath(c.x, c.y + (pad ? 4 : 2), trayR * (pad ? 1.3 : 1.22), trayR * (pad ? 1.2 : 1.18)), with: .color(Qb.c(0xf0dcae))) }
         // 연잎
         for (n, p) in pads.enumerated() {
             let r = pr * p.k, bob = 1 + sin(T * 1.3 + p.ph) * 0.02
-            var g = ctx
+            var g = rolls.on(ctx, n + 2)
             g.translateBy(x: p.x, y: p.y); g.rotate(by: .radians(p.rot + sin(T * 0.5 + p.ph) * 0.06)); g.scaleBy(x: bob, y: bob)
             func leaf(_ cx: Double, _ cy: Double, _ rr: Double) -> Path {
                 var l = Path()
@@ -248,7 +250,8 @@ final class PondModel: ObservableObject, ToyModel {
     func drawShore(_ ctx: GraphicsContext) {
         guard ready else { return }
         let r = trayR
-        for (c, isStone) in [(stoneTray, true), (foodTray, false)] {
+        for (i, (c, isStone)) in [(stoneTray, true), (foodTray, false)].enumerated() {
+            let ctx = rolls.on(ctx, i)
             Qb.shadow(ctx, c.x, c.y + r * 0.92, r * 1.05, o: 0.16)
             ctx.volume(CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)) { l in
                 Qb.ball(l, c.x, c.y, r, Qb.oak, shine: false)

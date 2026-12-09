@@ -13,6 +13,7 @@ final class WhoSoundPlay: ToyModel {
     private var wig = [Double](repeating: 9, count: 4), press = [QcSpring](repeating: QcSpring(1), count: 4)
     private var enter = [QcSpring](repeating: QcSpring(1), count: 4), enterTo = [Double](repeating: 1, count: 4), enterIn = [Double](repeating: 0, count: 4)
     private var vane = QcSpring(), vaneSpin = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 그림패들이 굴러서 제자리를 찾는다
 
     private var big: Bool { Qc.big(W, H) }
     private var wide: Bool { W > H * 1.15 && !big }                                                  // 낮고 넓은 화면(전화 가로)
@@ -75,6 +76,7 @@ final class WhoSoundPlay: ToyModel {
             }
         }
         if swapIn > 0 { swapIn -= dt; if swapIn <= 0 { swapIn = -1; round += 1; newRound() } }
+        rolls.track(size, dt, (0..<nc).map { card($0) }, r: cs / 2)
     }
 
     /// 동물 얼굴(가운데가 원점, 머리 반지름이 1쯤). talk이면 입을 벌린다. look은 눈이 향하는 쪽(-1…1), shut이면 눈을 감는다.
@@ -197,6 +199,7 @@ final class WhoSoundPlay: ToyModel {
         Backdrops.plain(ctx, W, H, 0xe6f4f8, floor: 0x9bd6a6, floorY: hz / H)
         drawBarn(ctx, T)
         for i in 0..<cards.count {                                       // 나무 그림패
+            let ctx = rolls.on(ctx, i)
             let c = card(i), right = cards[i] == answer, e = enter[i].x
             if e > 0.98 { continue }
             let bounce = found && right ? abs(sin(T * 5)) * cs * 0.1 : 0

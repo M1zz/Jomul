@@ -14,6 +14,7 @@ final class ColoringPlay: ToyModel {
 
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
+    private var rolls = Rolls()                    // 화면이 돌면 물감 여섯이 굴러서 제자리를 찾는다
     private var pic = 0, fills: [Fill] = []          // fills의 마지막 하나는 종이 바탕
     private var sel = 0, selT = 9.0, idleT = 0.0, hop = 9.0
     private var wait = 0.0, doneT = -1.0, swapT = -1.0, alive = 0.0, spin = 0.0, autoT = 0.0
@@ -56,6 +57,7 @@ final class ColoringPlay: ToyModel {
         let fresh = W == 0
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt)
+        rolls.track(size, dt, (0..<6).map { pot($0) }, r: potR)
         if fresh {
             let d = Qa.demo
             load(d >= 10 ? d % 10 % Self.pics.count : d > 0 ? 0 : Int.random(in: 0..<Self.pics.count))
@@ -232,6 +234,7 @@ final class ColoringPlay: ToyModel {
         // 물감 쟁반: 고른 물감은 통 튀어 올라 고리를 두른다
         Backdrops.tray(ctx, tray, radius: 26)
         for j in 0..<6 {
+            let ctx = rolls.on(ctx, j)
             let on = j == sel, c = pot(j), nudge = on && idleT > 4 ? sin(T * 5) * 0.04 : 0
             let r = potR * (on ? 1.14 : 0.94) * (1 + (on ? Qa.jelly(selT, 0.5, 20) * 0.22 : 0) + nudge)
             let y = c.y - (on ? potR * 0.08 + abs(Qa.jelly(selT, 0.45, 12)) * potR * 0.4 : 0)

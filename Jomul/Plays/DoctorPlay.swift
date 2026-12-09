@@ -6,6 +6,7 @@ import SwiftUI
 final class DoctorPlay: ToyModel {
     private var clock = Clock(), sparks = Sparks(), gaze = QbGaze()
     private var W = 0.0, H = 0.0
+    private var rolls = Rolls()                                // 화면이 돌면 쟁반의 도구 넷이 굴러서 제자리를 찾는다
     private var u: Double { Qe.unit(W, H) }
     private var kind = 0, fur: UInt32 = 0xd9a066, started = false
     private var tool: Int?, finger: (id: Int, x: Double, y: Double)?
@@ -56,6 +57,7 @@ final class DoctorPlay: ToyModel {
             if Qe.demo == 2 { done = [true, true, true, true]; for i in ouch.indices { ouch[i].fixed = true }; winT = 0.2; joy = 0 }  // (확인용) 다 나았다
         }
         let dt = clock.step(date); sparks.tick(dt); gaze.tick(dt)
+        rolls.track(size, dt, (0..<4).map { CGPoint(x: toolP($0).x, y: toolP($0).y) }, r: ts)
         pulse += dt; wobble += dt; pick += dt; roundT += dt; joy += dt
         for i in ouch.indices { ouch[i].t += dt }
         if let f = finger { gaze.at(CGPoint(x: f.x, y: f.y - ts), from: CGPoint(x: px, y: py - k * 2), reach: k * 3) }
@@ -228,6 +230,7 @@ final class DoctorPlay: ToyModel {
         let r = CGRect(x: p0.x - seat * 1.3, y: p0.y - seat * 1.25, width: p3.x - p0.x + seat * 2.6, height: p3.y - p0.y + seat * 2.5)
         Qg.tray(ctx, r, seats: (0..<4).map { toolP($0) }, seat: seat, on: tool, t: T)
         for i in 0..<4 {
+            let ctx = rolls.on(ctx, i)
             let sel = tool == i, p = toolP(i)
             if sel, finger != nil { continue }
             let wig = pickI == i ? Qg.wob(pick, 0.3, speed: 22, fade: 5) : 0, locked = i == 3 && !ready

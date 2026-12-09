@@ -16,6 +16,7 @@ final class GearsModel: ObservableObject, ToyModel {
     private var board = CGRect.zero
     private var lastDate: Date?
     private var sparks = Sparks()
+    private var rolls = Rolls()   // 화면이 돌면 톱니 넷이 굴러서 제자리를 찾는다
 
     private func r(_ i: Int) -> Double { Double(teeth[i]) * m }
 
@@ -54,6 +55,7 @@ final class GearsModel: ObservableObject, ToyModel {
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
         guard dt > 0 else { return }
+        rolls.track(size, dt, (0..<4).map { CGPoint(x: cx[$0], y: cy[$0]) }, r: r(1))
         T += dt; sparks.tick(dt)
         if Ot.demo > 0, T > 0.5, T < 0.6 { w = 9 }               // (확인용) 휙 돌린다
         if holds.isEmpty { a += w * dt; w *= pow(0.3, dt) }
@@ -100,7 +102,7 @@ final class GearsModel: ObservableObject, ToyModel {
             Qb.ball(ctx, board.minX + 22 + (board.width - 44) * sx, board.minY + 22 + (board.height - 44) * sy, 7, 0xb9c0c8, shine: false)
         }
         for i in 0..<4 {
-            let rad = r(i), ang = c[i] + k[i] * a, tint = tints[i], path = gearPath(i, ang)
+            let rad = r(i), ang = c[i] + k[i] * a, tint = tints[i], path = gearPath(i, ang), ctx = rolls.on(ctx, i)
             ctx.fill(path.offsetBy(dx: 4, dy: 8), with: .color(Qb.c(0x3a2640, 0.18)))
             ctx.fill(path.offsetBy(dx: 0, dy: 4), with: .color(Qb.dark(tint, 0.34)))
             ctx.fill(path, with: .color(Qb.c(tint)))

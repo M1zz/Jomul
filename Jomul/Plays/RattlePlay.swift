@@ -20,6 +20,7 @@ final class RattlePlay: ToyModel {
     private var R: Double { min(W * 0.2, H * 0.2, 100) }          // 머리 반지름(아이패드에서도 손에 쥘 만한 크기)
     private var n: Int { big ? 3 : 2 }                            // 넓은 화면에는 딸랑이 셋
     private var rattles: [Rattle] = []
+    private var rolls = Rolls()   // 화면이 돌면 딸랑이가 받침째 굴러서 제자리를 찾는다
     private let demo = ProcessInfo.processInfo.environment["JOMUL_DEMO"] != nil
 
     private var matY: Double { H * (big ? 0.82 : W > H ? 0.9 : 0.87) }           // 받침이 놓인 높이
@@ -44,6 +45,7 @@ final class RattlePlay: ToyModel {
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt)
         if fresh { place() }
+        rolls.track(size, dt, (0..<n).map { CGPoint(x: home($0).x, y: home($0).y + R * 0.8) }, r: R)
         guard dt > 0 else { return }
         if demo, clock.T > 0.6, !rattles.isEmpty {                           // (확인용) 왼쪽 딸랑이를 들고 흔든다
             let h = home(0), T = clock.T
@@ -109,10 +111,10 @@ final class RattlePlay: ToyModel {
         guard W > 0, rattles.count == n else { return }
         Backdrops.plain(ctx, W, H, 0xfbe6cf)
         // 받침
-        for i in rattles.indices { drawStand(ctx, i, back: true) }
-        for i in rattles.indices where rattles[i].held == nil { drawRattle(ctx, i) }
-        for i in rattles.indices { drawStand(ctx, i, back: false) }
-        for i in rattles.indices where rattles[i].held != nil { drawRattle(ctx, i) }
+        for i in rattles.indices { drawStand(rolls.on(ctx, i), i, back: true) }
+        for i in rattles.indices where rattles[i].held == nil { drawRattle(rolls.on(ctx, i), i) }
+        for i in rattles.indices { drawStand(rolls.on(ctx, i), i, back: false) }
+        for i in rattles.indices where rattles[i].held != nil { drawRattle(rolls.on(ctx, i), i) }
         sparks.draw(ctx)
     }
 

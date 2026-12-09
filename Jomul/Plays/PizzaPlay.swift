@@ -20,6 +20,7 @@ final class PizzaPlay: ToyModel {
     private var cuts: [Double] = [], cutAge = 9.0, stroke: (id: Int, last: CGPoint, travel: Double, near: Bool, dx: Double, dy: Double)?, autoCut = 9.0, gap = N1Spring()
     private var slices = [Slice](repeating: Slice(), count: 6)
     private var friends: [N1Friend] = [], favs: [Int] = [], fed: [Int] = [], round = 0
+    private var rolls = Rolls()   // 화면이 돌면 냄비, 치즈 통, 고명 그릇, 칼바퀴가 굴러서 제자리를 찾는다
 
     // MARK: 자리
     private var u: Double { N1.unit(W, H) }
@@ -82,6 +83,7 @@ final class PizzaPlay: ToyModel {
             }
         }
         let dt = clock.step(date), T = clock.T
+        rolls.track(size, dt, (0..<7).map(item), r: cell * 0.5)
         sparks.tick(dt); phaseT += dt; cutAge += dt; autoCut += dt
         for i in 0..<7 { toolPop[i] += dt }
         for i in friends.indices { friends[i].tick(dt) }
@@ -193,7 +195,7 @@ final class PizzaPlay: ToyModel {
         N1.fill(ctx, CGRect(x: -BLEED, y: cy, width: W + BLEED * 2, height: H - cy + BLEED), N1.c(0xe2c08e))
         N1.fill(ctx, CGRect(x: -BLEED, y: cy, width: W + BLEED * 2, height: 8), N1.c(0xf2dab0)); N1.fill(ctx, CGRect(x: -BLEED, y: cy + 8, width: W + BLEED * 2, height: 5), .black.opacity(0.06))
         if slideS > 0.6 { oven(ctx, front: true) }
-        for i in 0..<7 { itemDraw(ctx, i) }
+        for i in 0..<7 { itemDraw(rolls.on(ctx, i), i) }
         peel(ctx)
         if phase < 5 { pie(ctx, pizzaAt, sx: scale.x, sy: scale.y, slice: nil) }
         else {

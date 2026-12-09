@@ -27,6 +27,7 @@ final class StarsPlay: ToyModel {
     private var done: [Bool] = [], pulse: [Double] = []
     private var hold: [Int: Int] = [:], finger: [Int: CGPoint] = [:], lastTap: Int?
     private var doneT = -1.0, born = 0.0, demoT = 0.0
+    private var rolls = Rolls()   // 화면이 돌면 별들이 굴러서 제자리를 찾는다
 
     init() { newRound() }
     private func newRound() {
@@ -61,6 +62,7 @@ final class StarsPlay: ToyModel {
             let left = done.indices.filter { !done[$0] }
             if demoT > 0.5, left.count > (Qd.demo == 1 ? shape.edges.count / 2 : 0), let e = left.first { demoT = 0; connect(shape.edges[e].0, shape.edges[e].1) }
         }
+        rolls.track(size, dt, shape.pts.indices.map { pos($0) }, r: sr)
     }
 
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {
@@ -120,6 +122,7 @@ final class StarsPlay: ToyModel {
             }
             for i in shape.pts.indices {
                 let ar = arrive(i); guard ar > 0 else { continue }
+                let ctx = rolls.on(ctx, i)
                 let p = pos(i), held = hold.values.contains(i), pop = pulse[i] < 0.45 ? sin(pulse[i] / 0.45 * .pi) * 0.45 * (1 - pulse[i] / 0.45 * 0.5) : 0
                 let lit = shape.edges.enumerated().contains { done[$0.offset] && ($0.element.0 == i || $0.element.1 == i) }
                 let land = ar < 1 ? 1 + sin(ar * .pi) * 0.3 : 1

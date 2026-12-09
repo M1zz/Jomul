@@ -22,6 +22,7 @@ final class ClickModel: ObservableObject, ToyModel {
     private var bead = QbSpring(), idx = 0, beadHeld = false
     private var sparks = Sparks()
     private var demoN = 0
+    private var rolls = Rolls()   // 화면이 돌면 다섯 칸이 굴러서 제자리를 찾는다
 
     private var benchY: Double { form == .pad ? H * 0.8 : (form == .tall ? H * 0.9 : H * 0.88) }
 
@@ -51,6 +52,7 @@ final class ClickModel: ObservableObject, ToyModel {
         let dt = min(lastDate.map { date.timeIntervalSince($0) } ?? 1 / 60, 1 / 30)
         lastDate = date
         guard dt > 0, W > 0 else { return }
+        rolls.track(size, dt, cells.map { CGPoint(x: $0.midX, y: $0.midY) }, r: Double(min(cells[1].width, cells[1].height)) / 2)
         T += dt; sparks.tick(dt); popAge += dt; dingAge += dt
         for i in 0..<3 { lever[i].step(on[i] ? 1 : 0, dt, k: 420, c: 22); lit[i] += ((on[i] ? 1 : 0) - lit[i]) * min(1, dt * 14) }
         depth.step(held ? 1 : 0, dt, k: 520, c: 20)
@@ -137,8 +139,8 @@ final class ClickModel: ObservableObject, ToyModel {
         ctx.fill(Path(roundedRect: board.offsetBy(dx: 0, dy: 8), cornerRadius: 30), with: .color(Qb.c(0x3a2640, 0.16)))
         Qe.wood(ctx, board, radius: 30, Color(hex: 0xddb987), under: 7)
         let tints: [UInt32] = [0xfdf3da, 0xfbe1da, 0xdcefe8, 0xfff0c2, 0xdde9f7]
-        for i in 0..<5 { plate(ctx, cells[i], tints[i]) }
-        drawSwitches(ctx); drawDome(ctx); drawDial(ctx); drawBell(ctx); drawBead(ctx)
+        for i in 0..<5 { plate(rolls.on(ctx, i), cells[i], tints[i]) }
+        drawSwitches(rolls.on(ctx, 0)); drawDome(rolls.on(ctx, 1)); drawDial(rolls.on(ctx, 2)); drawBell(rolls.on(ctx, 3)); drawBead(rolls.on(ctx, 4))
         sparks.draw(ctx)
     }
 

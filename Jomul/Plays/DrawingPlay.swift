@@ -8,6 +8,7 @@ final class DrawingPlay: ToyModel {
     private struct Finger { var kind: Int; var sid = 0; var last: CGPoint; var travel = 0.0 }   // kind: 0 그리기, 1 도장, 2 지우개 막대
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
+    private var rolls = Rolls()                    // 화면이 돌면 도구 단추 다섯이 굴러서 제자리를 찾는다
     private var big: Bool { Qd.big(W, H) }
     private var strokes: [Stroke] = [], nextId = 1, seeded = false, seedFor = CGRect.zero, seedT = 0.0
     private var tool = 0, toolT = 9.0              // 0 자석 펜, 1 동그라미, 2 별, 3 하트, 4 네모
@@ -40,6 +41,7 @@ final class DrawingPlay: ToyModel {
     func tick(_ date: Date, _ size: CGSize) {
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt); toolT += dt; slideT += dt
+        rolls.track(size, dt, (0..<5).map { CGPoint(x: toolAt($0).x, y: toolAt($0).y) }, r: toolAt(0).r)
         knobV *= exp(-6 * dt)
         for i in stamps.indices { stamps[i].t += dt }
         stamps.removeAll { $0.t > 0.5 }
@@ -183,7 +185,7 @@ final class DrawingPlay: ToyModel {
         // 도구: 펜과 도장 넷
         for j in 0..<5 {
             let t = toolAt(j), on = j == tool
-            Qd.button(ctx, t.x, t.y, r: t.r * (on ? 1.06 : 0.96), since: on ? toolT : 9, t: T, on: on) { d in
+            Qd.button(rolls.on(ctx, j), t.x, t.y, r: t.r * (on ? 1.06 : 0.96), since: on ? toolT : 9, t: T, on: on) { d in
                 switch j {
                 case 1: d.e(0, 0, 0.58, 0.58, dark); d.e(0, 0, 0.36, 0.36, Qd.C(0xf7ead0))
                 case 2: d.star(0, 0, 0.66, dark)

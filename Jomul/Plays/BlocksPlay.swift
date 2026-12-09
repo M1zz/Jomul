@@ -10,6 +10,7 @@ final class BlocksPlay: ToyModel {
 
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0
+    private var rolls = Rolls()                              // 화면이 돌면 선반의 블록 넷과 큰 공이 굴러서 제자리를 찾는다
     private var big: Bool { Qb.big(W, H) }
     private var b: Double { min(W * 0.148, H * 0.15, 96) }   // 블록 한 칸(아이패드에서도 손에 쥘 만한 크기)
     private var floorY: Double { H * 0.8 }
@@ -80,6 +81,7 @@ final class BlocksPlay: ToyModel {
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt); cheerT += dt; ballT += dt; ballIn += dt
         for k in 0..<4 { shelfPop[k].step(1, dt, k: 240, c: 12) }
+        rolls.track(size, dt, (0..<4).map { shelfSpot($0) } + [CGPoint(x: ballHome.x, y: ballHome.y - ballR)], r: b * 0.5)
         if demo > 0 { runDemo() }
         let grav = H * 2.6
         for i in blocks.indices {
@@ -178,12 +180,12 @@ final class BlocksPlay: ToyModel {
         Qb.shelf(ctx, x: sx, y: shelfY, w: sw, th: max(8, b * 0.17))
         for k in 0..<4 {
             let s = shelfSpot(k), (w, h) = dims(k)
-            drawBlock(ctx, k, Self.paints[shelfC[k] % 6], s.x, s.y, sin(T * 1.6 + Double(k) * 1.7) * 0.02, sq: shelfPop[k].x, w: w, h: h)
+            drawBlock(rolls.on(ctx, k), k, Self.paints[shelfC[k] % 6], s.x, s.y, sin(T * 1.6 + Double(k) * 1.7) * 0.02, sq: shelfPop[k].x, w: w, h: h)
         }
         // 놓인 블록, 구르는 공, 손에 든 블록
         for k in blocks where k.state != 0 { drawBlock(ctx, k) }
         if let x = ballX { let br = b * 0.5; Qb.shadow(ctx, x, floorY, br * 0.9); drawBall(ctx, x, floorY - br, br, x / br, 1, 1) }
-        drawHomeBall(ctx, T)
+        drawHomeBall(rolls.on(ctx, 4), T)
         for k in blocks where k.state == 0 {                           // 놓으면 닿을 자리에 그림자가 먼저 진다
             let (w, h) = dims(k.kind), top = landing(k.x, w, below: k.y + h / 2, skip: k.id)
             ctx.fill(Path(roundedRect: CGRect(x: k.x - w * 0.46, y: top - b * 0.045, width: w * 0.92, height: b * 0.09), cornerRadius: b * 0.045), with: .color(Qb.c(0x3a2640, 0.2)))

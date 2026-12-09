@@ -15,6 +15,7 @@ final class MarketPlay: ToyModel {
     private var scanFlash = 9.0, keyAge = [Double](repeating: 9, count: 7), drawer = N1Spring(), isOpen = false
     private var coins: [Coin] = [], phase = 0, phaseT = 0.0, endT = -1.0, bagFly = -1.0
     private var friend = N1Friend(2), wish: [Int] = [], served = 0
+    private var rolls = Rolls()   // 화면이 돌면 선반의 먹을거리가 굴러서 제자리를 찾는다
 
     // MARK: 자리
     private var u: Double { N1.unit(W, H) }
@@ -84,6 +85,7 @@ final class MarketPlay: ToyModel {
             }
         }
         let dt = clock.step(date)
+        rolls.track(size, dt, (0..<kinds).map { shelf($0) }, r: q)
         sparks.tick(dt); friend.tick(dt); phaseT += dt; scanFlash += dt; tallyAge += dt
         drawer.step(dt, k: 260, d: 13); bagBump.step(dt, k: 300, d: 11)
         for i in 0..<8 { shelfPop[i] += dt }
@@ -176,7 +178,7 @@ final class MarketPlay: ToyModel {
             N1.wood(ctx, r, radius: 12, col: N1.c(0xe7c592), edge: 5)
             for row in 0..<3 { N1.rr(ctx, r.minX + 6, shelf(row * 2).y + q + 1, r.width - 12, 8, 3, N1.c(0xc9a06c)) }
         }
-        for i in 0..<kinds { let s = shelf(i); grocery(ctx, i, s.x, s.y + sin(T * 1.4 + Double(i)) * 1.2, q * 0.92 * N1.pop(shelfPop[i], 0.3), 0) }
+        for i in 0..<kinds { let s = shelf(i); grocery(rolls.on(ctx, i), i, s.x, s.y + sin(T * 1.4 + Double(i)) * 1.2, q * 0.92 * N1.pop(shelfPop[i], 0.3), 0) }
         if !tall { counter(ctx) }
         if coins.contains(where: { $0.finger != nil }) == false, phase == 1, tally.isEmpty == false, endT < 0, T.truncatingRemainder(dividingBy: 6) > 4.6 { let r = key(6); N1.glow(ctx, r.midX, r.midY, r.height * 0.7, t: T, col: .white) }
         friend.draw(ctx, seat.x + slide, cy, k: k, t: T)

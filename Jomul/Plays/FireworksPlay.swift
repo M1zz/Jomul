@@ -20,12 +20,14 @@ final class FireworksPlay: ToyModel {
     private var glow = 0.0, flash = 0.0, flashC = Color.white, cheered = false, shots = 0, idle = 0.0, demoT = 0.0
     private var away = [Double](repeating: 9, count: 8)                  // 땅의 폭죽이 떠난 뒤 지난 시간(다시 돋아난다)
     private var nPad: Int { big ? 5 : 3 }
+    private var rolls = Rolls()   // 화면이 돌면 땅의 폭죽이 굴러서 제자리를 찾는다
     private var pk: Double { clamp(u * 0.075, 26, 42) }
     private func pad(_ i: Int) -> CGPoint { CGPoint(x: W * (0.5 + (Double(i) - Double(nPad - 1) / 2) * (big ? 0.135 : 0.26)), y: H * 0.965) }
 
     func tick(_ date: Date, _ size: CGSize) {
         W = Double(size.width); H = Double(size.height)
         let dt = clock.step(date); sparks.tick(dt); idle += dt
+        rolls.track(size, dt, (0..<nPad).map { pad($0) }, r: pk)
         for i in away.indices { away[i] += dt }
         glow = max(0, glow - dt * 0.22); flash = max(0, flash - dt * 2.5)
         if glow < 0.3 { cheered = false }
@@ -65,7 +67,7 @@ final class FireworksPlay: ToyModel {
         }
         switch r.shape {
         case 4:   // 토성: 속이 찬 공에 비스듬한 고리
-            for j in 0..<26 { let a = Double.random(in: 0...TAU), q = Double.random(in: 0.05...0.34); put(cos(a) * q, sin(a) * q, 0, life: 1.4, r: 3.4) }
+            for _ in 0..<26 { let a = Double.random(in: 0...TAU), q = Double.random(in: 0.05...0.34); put(cos(a) * q, sin(a) * q, 0, life: 1.4, r: 3.4) }
             for j in 0..<40 {
                 let a = Double(j) / 40 * TAU, ex = cos(a), ey = sin(a) * 0.3
                 put(ex * cos(-0.4) - ey * sin(-0.4), ex * sin(-0.4) + ey * cos(-0.4), 1, life: 1.7, r: 3.8)
@@ -173,6 +175,7 @@ final class FireworksPlay: ToyModel {
         }
         // 땅에서 기다리는 폭죽(여기서 위로 튕기라는 눈짓): 떠나면 잠시 뒤 다시 돋아난다
         for i in 0..<nPad {
+            let ctx = rolls.on(ctx, i)
             let p = pad(i), back = clamp((away[i] - 1.2) / 0.4, 0, 1), sc = back < 1 ? back * (1 + sin(back * .pi) * 0.25) : 1
             ctx.fill(Path(roundedRect: CGRect(x: p.x - pk * 0.6, y: p.y - pk * 0.12, width: pk * 1.2, height: pk * 0.24), cornerRadius: pk * 0.1), with: .color(Qd.C(0x8a6238)))
             ctx.fill(Path(roundedRect: CGRect(x: p.x - pk * 0.6, y: p.y - pk * 0.12, width: pk * 1.2, height: pk * 0.09), cornerRadius: pk * 0.045), with: .color(Qd.C(0xb58a58)))

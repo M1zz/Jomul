@@ -9,6 +9,7 @@ final class BabydollPlay: ToyModel {
 
     private var clock = Clock(), sparks = Sparks()
     private var W = 0.0, H = 0.0, started = false
+    private var rolls = Rolls()                                           // 화면이 돌면 도구 셋이 굴러서 제자리를 찾는다
     private var tools = [Tool(), Tool(), Tool()]                          // 0 젖병, 1 딸랑이, 2 이불
     private var order = [0, 1, 2, 3, 4], done = Set<Int>(), needAge = 0.0  // 0 젖병, 1 트림, 2 딸랑이(울음), 3 이불, 4 재우기
     private var milk = 1.0, gulp = 0.0, feeding = false, pats = 0, patT = 9.0, burpT = 9.0
@@ -90,6 +91,7 @@ final class BabydollPlay: ToyModel {
         // 울음(딸랑이를 바랄 때)
         if crying { cryT -= dt; if cryT <= 0 { cryT = 1.7; S.boing(PENTA[6], 0.22); S.boing(PENTA[4], 0.16); for s in [-1.0, 1.0] { sparks.add(3, mouth.x + s * hk * 0.36, mouth.y - hk * 0.3, vx: s * 30, vy: -20, life: 0.7, c: N1.c(0x9fd8f0), size: 0.8) } } }
         toolsTick(dt)
+        rolls.track(size, dt, (0..<3).map { home($0) }, r: cell * 0.5)
         _ = T
     }
     private func toolsTick(_ dt: Double) {
@@ -166,7 +168,7 @@ final class BabydollPlay: ToyModel {
         }
         if night > 0.01 { ctx.fill(Path(CGRect(x: -BLEED, y: -BLEED, width: W + BLEED * 2, height: H + BLEED * 2)), with: .color(N1.c(0x1f2a4d, 0.36 * night))) }
         if asleep < 0 { bubble(ctx) }
-        for i in [2, 1, 0] { toolDraw(ctx, i) }
+        for i in [2, 1, 0] { toolDraw(tools[i].finger != nil || tools[i].auto > 0 ? ctx : rolls.on(ctx, i), i) }   // 손에 든 도구는 구르지 않는다
         sparks.draw(ctx)
     }
     /// 요람 안의 아기 곰(요람 좌표, 단위 cw)

@@ -15,6 +15,7 @@ final class GlassesPlay: ToyModel {
     private var squash = [QdSpring](repeating: QdSpring(), count: 6)
     private var spoon = 0, spoonT = 9.0, spX = QdSpring(), spY = QdSpring(), placed = false, demoT = 0.0, demoN = 0
     private var fingers: [Int: (i: Int, y: Double, drag: Bool)] = [:]
+    private var rolls = Rolls()   // 화면이 돌면 컵 여섯이 굴러서 제자리를 찾는다
     private var rows: Int { !big && H > W * 1.2 ? 2 : 1 }
     private var cols: Int { 6 / rows }
     private var slot: Double { min(W / Double(cols), big ? 142 : 160) }              // 아이패드에서도 컵은 손 크기 그대로
@@ -34,6 +35,7 @@ final class GlassesPlay: ToyModel {
     func tick(_ date: Date, _ size: CGSize) {
         W = size.width; H = size.height
         let dt = clock.step(date); sparks.tick(dt); spoonT += dt
+        rolls.track(size, dt, (0..<6).map { CGPoint(x: geo($0).x, y: geo($0).y - gh / 2) }, r: gw / 2)
         for i in 0..<6 { ring[i] += dt; wob[i] *= exp(-2.2 * dt); squash[i].step(0, dt, k: 260, c: 11) }
         let h = spoonHome(spoon)
         if !placed { placed = true; spX.x = h.x; spY.x = h.y }
@@ -78,6 +80,7 @@ final class GlassesPlay: ToyModel {
         Backdrops.plain(ctx, W, H, 0xe9f3f1)
         let dragging = Set(fingers.values.filter { $0.drag }.map { $0.i })
         for i in 0..<6 {
+            let ctx = rolls.on(ctx, i)
             let g = geo(i), tint = Color(hex: Self.tints[i]), sq = clamp(squash[i].x, -0.2, 0.2)
             // 컵받침
             ctx.fill(ellipsePath(g.x, g.y + 5, w * 0.56, w * 0.11), with: .color(.black.opacity(0.12)))
