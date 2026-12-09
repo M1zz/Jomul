@@ -59,7 +59,7 @@ final class TiltModel: ObservableObject, ToyModel {
     /// 기기가 느끼는 중력을 화면 방향에 맞춰 돌린다
     private func readGravity() {
         frame += 1
-        if frame % 30 == 1, let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene { orientation = scene.interfaceOrientation }
+        if frame % 30 == 1 { orientation = Turn.now }
         guard let m = motion.deviceMotion else { gx = 0; gy = 0.5; return }   // 센서가 없으면(시뮬레이터) 아래로
         let ax = m.gravity.x + m.userAcceleration.x * 1.5, ay = m.gravity.y + m.userAcceleration.y * 1.5
         switch orientation {

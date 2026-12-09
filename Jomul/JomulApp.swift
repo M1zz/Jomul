@@ -9,7 +9,7 @@ struct JomulApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            Turned { RootView() }
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)
         }

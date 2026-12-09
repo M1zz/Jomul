@@ -78,14 +78,20 @@ struct PageSwipe: UIViewRepresentable {
         override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
             guard let p = g as? UIPanGestureRecognizer else { return true }
             let v = p.velocity(in: p.view)
-            return abs(v.x) > abs(v.y) * 1.2
+            return Turn.now.isLandscape && Turn.own ? abs(v.y) > abs(v.x) * 1.2 : abs(v.x) > abs(v.y) * 1.2
         }
 
         @objc private func pan(_ g: UIPanGestureRecognizer) {
-            let x = g.translation(in: g.view).x
+            // 아이폰은 창이 늘 세로다. 그림이 누워 있으면 '옆으로'는 창의 위아래다
+            let t = g.translation(in: g.view), v = g.velocity(in: g.view)
+            let side: (CGPoint) -> CGFloat = { p in
+                guard Turn.own else { return p.x }
+                switch Turn.now { case .landscapeRight: return p.y; case .landscapeLeft: return -p.y; default: return p.x }
+            }
+            let x = side(t)
             switch g.state {
             case .began, .changed: onChange?(x)
-            case .ended: onEnd?(x, g.velocity(in: g.view).x)
+            case .ended: onEnd?(x, side(v))
             case .cancelled, .failed: onEnd?(0, 0)
             default: break
             }

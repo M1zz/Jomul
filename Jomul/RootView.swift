@@ -264,10 +264,14 @@ struct RootView: View {
             // (확인용) JOMUL_BAND=1 이면 악기 화면에서 합주를 켠 채로 시작
             if Self.env["JOMUL_BAND"] != nil, let t = playing, Band.parts.contains(t) { Band.shared.start(t) }
             if let turn = Self.env["JOMUL_LANDSCAPE"], let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
-                // 2 면 잠시 뒤에 가로로 돌렸다가 다시 세로로 돌린다(도는 모습을 찍을 때)
-                let wait = turn == "2" ? 3.0 : 0
-                DispatchQueue.main.asyncAfter(deadline: .now() + wait) { scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) }
-                if turn == "2" { DispatchQueue.main.asyncAfter(deadline: .now() + 6) { scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) } }
+                // 2 면 잠시 뒤에 가로로 돌렸다가 다시 세로로 돌린다(도는 모습을 찍을 때). 3 이면 반대쪽 가로로
+                let wait = turn == "1" ? 0 : 3.0, side: UIInterfaceOrientation = turn == "3" ? .landscapeLeft : .landscapeRight
+                let go: (UIInterfaceOrientation) -> Void = { o in
+                    if Turn.own { Turn.shared.face(o) }
+                    else { scene.requestGeometryUpdate(.iOS(interfaceOrientations: o == .portrait ? .portrait : o == .landscapeLeft ? .landscapeLeft : .landscapeRight)) }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + wait) { go(side) }
+                if turn != "1" { DispatchQueue.main.asyncAfter(deadline: .now() + 6) { go(.portrait) } }
             }
         }
         .defersSystemGestures(on: isOpen ? .all : [])   // 놀이 중에는 화면 끝에서 끌어도 시스템 손짓이 바로 나오지 않는다
@@ -452,8 +456,7 @@ struct RootView: View {
 
     /// 손잡이가 놓이는 자리와, 장난감이 화면 끝·손잡이를 비키려고 들여야 하는 여백(화면 전체 기준)
     private static func keepout(_ ins: EdgeInsets) -> (inset: EdgeInsets, ori: UIInterfaceOrientation, cut: CGFloat, wraps: Bool) {
-        let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
-        let ori = scene?.interfaceOrientation ?? .portrait
+        let ori = Turn.now
         let cut = ori.isPortrait ? ins.top : max(ins.leading, ins.trailing)
         let wraps = UIDevice.current.userInterfaceIdiom == .phone && cut >= 44
         // 네 가장자리 모두 세이프 에리어에서 조금 더 안쪽: 둥근 모서리·홈 막대·노치에 장난감이 걸리지 않는다
