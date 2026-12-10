@@ -2,6 +2,18 @@
 
 DeployBar 가 이 파일을 읽어 App Store 의 '이 버전의 새로운 기능' 에 올린다.
 
+## 2026.50.5
+
+### 앱스토어 (한국어)
+
+부모님 화면에서 개발자를 응원할 수 있어요
+더 안정적이고 매끄럽게 다듬었어요
+
+### App Store (en, en)
+
+Cheer on the developer from the parents screen
+Smoother and more reliable overall
+
 ## 2026.50.4
 
 ### 앱스토어 (한국어)
