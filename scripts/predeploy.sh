@@ -43,12 +43,22 @@ DEST="platform=iOS Simulator,id=$DEST_ID"
 
 # 이 앱에는 테스트 타겟이 없다. 워닝까지 오류로 보고 빌드가 깨끗한지만 확인한다.
 echo "🔨 빌드 확인 ($SCHEME)"
+# 명령줄의 SWIFT_TREAT_WARNINGS_AS_ERRORS 는 패키지(LeeoKit)에도 걸려, Xcode 가 패키지에 주는
+# -suppress-warnings 와 부딪혀 빌드가 깨진다. 그래서 빌드는 그대로 하고, 이 레포 파일의 워닝만 실패로 본다.
+BUILD_LOG="$(mktemp)"
 xcodebuild build \
   "$PROJECT_FLAG" "$PROJECT" \
   -scheme "$SCHEME" \
   -destination "$DEST" \
-  SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
-  -quiet
+  -quiet 2>&1 | tee "$BUILD_LOG"
+if grep -q '\*\* BUILD FAILED \*\*\|: error:' "$BUILD_LOG"; then
+  echo "❌ 빌드 실패"; exit 1
+fi
+OWN_WARNINGS="$(grep -E "^$ROOT/.*: warning:" "$BUILD_LOG" | grep -v '/SourcePackages/' | sort -u)"
+if [ -n "$OWN_WARNINGS" ]; then
+  echo "$OWN_WARNINGS"
+  echo "❌ 이 앱 코드에 워닝이 있습니다 — 고친 뒤 배포하세요"; exit 1
+fi
 
 echo ""
 echo "✅ 게이트 통과 — 배포 가능"
