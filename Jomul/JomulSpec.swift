@@ -33,6 +33,75 @@ enum JomulTip {
     ]))
 }
 
+/// 온 마을 열기 1개월 · 1년 구독 선물. 받는 사람에게 그 구독의 무료 기간이 App Store 오퍼 코드로 간다.
+/// 값은 같은 구독보다 20% 싸다(2026-12-15 결정). 묶음 열쇠는 저절로 "<번들>#<구독 상품 ID>" 다.
+/// ⚠️ 선물 상품은 `Store.Plan` 에 넣지 않는다 — 넣으면 선물을 산 사람이 열린다.
+@MainActor
+enum JomulGift {
+    static let gifts: [LeeoGiftStore] = [
+        ("com.leeo.jomul.gift.monthly", Store.monthlyID, LeeoGiftTerm.month),
+        ("com.leeo.jomul.gift.yearly", Store.yearlyID, .year),
+    ].map { productID, grants, term in
+        LeeoGiftStore(config: LeeoGiftConfig(productID: productID, grantsProductID: grants,
+                                             containerIdentifier: "iCloud.com.Ysoup.FeedbackHub",
+                                             sellsGifts: true, term: term))
+    }
+
+    /// 선물 상품을 불러오고, 결제는 됐는데 코드를 못 받은 선물을 마저 처리한다.
+    static func start() async {
+        for gift in gifts {
+            await gift.loadProduct()
+            await gift.resumePending()
+            await gift.refresh()
+        }
+    }
+}
+
+/// 부모님 화면의 선물하기 줄. 1개월 · 1년 중 골라 선물하는 화면(`LeeoGiftPickerView`)이 시트로 뜬다.
+/// ⚠️ 상품이 App Store 에서 와야 줄이 선다. 이미 보냈거나 결제만 되고 코드를 못 받은 선물이 있으면 늘 선다.
+/// ⚠️ 상품은 적힌 순서대로 오므로 첫 선물과 마지막 선물을 지켜본다. 문구는 모두 LeeoKit 카탈로그(`LeeoGiftText`)에 있다.
+struct GiftRow: View {
+    @ObservedObject private var first = JomulGift.gifts[0]
+    @ObservedObject private var last = JomulGift.gifts[JomulGift.gifts.count - 1]
+    @State private var open = false
+    @State private var showSupport = false
+
+    private var senders: [LeeoGiftStore] {
+        JomulGift.gifts.filter { $0.isAvailable || $0.pendingCount > 0 || !$0.sentGifts.isEmpty }
+    }
+
+    var body: some View {
+        let senders = self.senders
+        if !senders.isEmpty {
+            Button { S.tick(2); open = true } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "gift.fill").foregroundColor(.coral).frame(width: 24)
+                    Text(LeeoGiftText.sendEntry).font(.body.weight(.semibold)).foregroundColor(.ink)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundColor(.ink.opacity(0.4))
+                }
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $open) {
+                NavigationStack {
+                    LeeoGiftPickerView<JomulSpec>(gifts: senders, showsRedeemLink: false,
+                                                  onContactSupport: { showSupport = true })
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button { open = false } label: { Text("닫기") } } }
+                        .sheet(isPresented: $showSupport) {
+                            NavigationStack {
+                                LeeoFeedbackView<JomulSpec>(initialType: .bug,
+                                                            extraInfo: JomulGift.gifts.flatMap(\.supportLines),
+                                                            initialCategory: .purchase)
+                            }
+                        }
+                }
+            }
+        }
+    }
+}
+
 /// 부모님 화면의 '개발자 응원하기' 줄. 누르면 LeeoKit 의 팁 화면이 시트로 뜬다. 팔 팁이 없으면 줄도 없다.
 struct TipRow: View {
     @ObservedObject private var tipJar = JomulTip.tipJar
