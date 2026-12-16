@@ -1,0 +1,238 @@
+{
+  "date": "2026-12-16",
+  "commit": "28425e7",
+  "verdict": "needs-human",
+  "passed": 18,
+  "failed": 1,
+  "bugs": [],
+  "suspects": [
+    {
+      "id": "S1",
+      "title": "부모 확인에서 틀린 답을 고르면 부모님 화면 버튼이 안내 없이 한동안(3초~16초 넘게, 들쭉날쭉) 반응하지 않는다",
+      "severity": "medium",
+      "locale": "ko",
+      "test": "QACoreTests/testParentGate"
+    },
+    {
+      "id": "S2",
+      "title": "놀이 화면 속 물건(당근·건반·화살표)이 접근성에 잡히지 않고, 놀이가 열려도 뒤쪽 마을 버튼이 계층에 남는다",
+      "severity": "low",
+      "locale": "ko,en-US",
+      "test": "QACoreTests"
+    }
+  ],
+  "notChecked": [
+    "잠긴 장난감·평생권/구독 결제 화면(이 기기는 온 마을이 열림)",
+    "첫 실행 때 목장 하나로 시작해 자라는 것",
+    "입김으로 비눗방울·촛불 불기(마이크)",
+    "악기·동물 소리와 영어 음성",
+    "날마다 바뀌는 수레 장난감",
+    "나머지 이웃 마을 10곳의 장난감",
+    "작업실·연못·텃밭·말랑 젤리 안의 놀이 결과",
+    "가로 화면·아이패드",
+    "개발자 응원하기·Pro 선물하기(결제)"
+  ],
+  "device": "iPhone 16 Plus (실기기 00008140-001143310113001C)",
+  "locales": [
+    "ko",
+    "en-US"
+  ],
+  "failures": [
+    {
+      "feature": "부모 확인",
+      "what": "틀린 답을 누른 뒤 15초 기다려 부모님 화면 버튼을 눌렀는데 확인 창이 다시 열리지 않았다",
+      "test": "QACoreTests/testParentGate",
+      "locale": "ko"
+    }
+  ],
+  "checks": [
+    {
+      "area": "핵심 기능",
+      "feature": "목장에서 먹이 주기",
+      "what": "목장을 열어 당근을 토끼에게 끌어다 주고 화살표로 다음 동물로 넘긴 뒤 닫았더니 화면이 반응하고 마을로 돌아왔다",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QACoreTests/testFarmFeedSwipeAndClose"
+    },
+    {
+      "area": "핵심 기능",
+      "feature": "음악회 악기 연주",
+      "what": "음악회에 기타·북·실로폰·종 4개가 보이고 실로폰 건반을 두드리면 반응하고 합주 버튼이 바뀌었다",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QACoreTests/testConcertXylophoneAndBand"
+    },
+    {
+      "area": "핵심 기능",
+      "feature": "우리 집 하루 일",
+      "what": "우리 집을 열어 다음 화살표를 누르니 다음 일로 넘어갔다",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QACoreTests/testHomeRoutineNext"
+    },
+    {
+      "area": "핵심 기능",
+      "feature": "성의 아침·낮·저녁·밤",
+      "what": "성을 열어 해를 누르니 시간이 바뀌어 화면이 달라졌다",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QACoreTests/testCastleTimeOfDay"
+    },
+    {
+      "area": "핵심 기능",
+      "feature": "이웃 마을 가기",
+      "what": "다음 마을 버튼으로 장난감 방에 가서 망치 통통을 열어 말뚝을 치고 닫은 뒤 이전 마을로 돌아왔다",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QACoreTests/testNeighborVillageToy"
+    },
+    {
+      "area": "핵심 기능",
+      "feature": "옆으로 쓸어 이웃 마을",
+      "what": "마을 화면을 옆으로 쓸었더니 장난감 방이 나왔다",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QACoreTests/testSwipeToNeighbor"
+    },
+    {
+      "area": "핵심 기능",
+      "feature": "부모 확인",
+      "what": "틀린 답을 누르니 창이 안내 없이 닫혔고 15초 뒤 부모님 화면 버튼을 눌러도 다시 열리지 않았다",
+      "result": "fail",
+      "locale": "ko",
+      "test": "QACoreTests/testParentGate"
+    },
+    {
+      "area": "핵심 기능",
+      "feature": "부모님 화면에서 장난감 바로 열기",
+      "what": "부모 확인을 지나 우리 마을을 펼치고 냠냠 목장을 누르니 부모님 화면이 닫히고 목장이 열렸다",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QACoreTests/testParentShortcutOpensToy"
+    },
+    {
+      "area": "핵심 기능",
+      "feature": "소리 켜고 끄기",
+      "what": "소리 버튼을 누르니 꺼짐으로, 다시 누르니 켜짐으로 바뀌었다",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QACoreTests/testSoundToggle"
+    },
+    {
+      "area": "저장",
+      "feature": "소리 설정",
+      "what": "소리를 끄고 앱을 강제로 껐다 켰더니 꺼진 채였다",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QASaveTests/testSoundOffPersists"
+    },
+    {
+      "area": "저장",
+      "feature": "놀이 시간 기록",
+      "what": "퐁당 연못에서 75초 놀고 강제로 껐다 켰더니 부모님 화면 합계가 55분에서 56분이 되고 모두 보기에 퐁당 연못이 있었다",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QASaveTests/testPlayTimeRecordedAfterRelaunch"
+    },
+    {
+      "area": "저장",
+      "feature": "마을 전부 열어 두기",
+      "what": "스위치를 켜고 강제로 껐다 켰더니 켜진 채였고 이웃 마을이 2곳에서 11곳으로 늘었다(시험 뒤 원래대로 끔)",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QASaveTests/testOpenAllVillagesSwitchPersists"
+    },
+    {
+      "area": "다국어",
+      "feature": "한국어 화면 글",
+      "what": "마을·목장·이웃 마을·부모 확인·부모님 화면 전체에서 번역 키가 그대로 보이는 곳이 없었다",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QALocaleTests/testKoreanNoRawKeys"
+    },
+    {
+      "area": "다국어",
+      "feature": "영어 화면 글",
+      "what": "같은 화면들을 영어로 켜서 1,983개 글자를 봤더니 한글·번역 키가 하나도 없었다",
+      "result": "pass",
+      "locale": "en-US",
+      "test": "QALocaleTests/testEnglishNoKoreanOrKeys"
+    },
+    {
+      "area": "다국어",
+      "feature": "영어 화면 배치",
+      "what": "영어 스크린샷 9장을 눈으로 봤더니 잘리거나 겹친 글자가 없었다",
+      "result": "pass",
+      "locale": "en-US"
+    },
+    {
+      "area": "버튼",
+      "feature": "우리 마을 장난감",
+      "what": "우리 마을의 장난감 9개를 하나씩 열고 닫았더니 모두 열렸고 앱이 꺼지거나 막힌 화면이 없었다",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QAButtonTests/testHomeVillageToysOpenAndClose"
+    },
+    {
+      "area": "버튼",
+      "feature": "장난감 방 장난감",
+      "what": "장난감 방의 장난감 10개를 하나씩 열고 닫았더니 모두 열리고 돌아왔다",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QAButtonTests/testToyRoomToysOpenAndClose"
+    },
+    {
+      "area": "버튼",
+      "feature": "해와 달",
+      "what": "마을의 해를 누르니 마을의 낮밤이 바뀌었고 다시 눌러도 마을이 그대로 있었다",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QAButtonTests/testSunTogglesVillage"
+    },
+    {
+      "area": "버튼",
+      "feature": "부모님 화면 버튼",
+      "what": "모두 보기를 누르니 10줄이 30줄로 늘고, 마을 칸이 펼쳐지고, 닫기로 닫혔다",
+      "result": "pass",
+      "locale": "ko",
+      "test": "QAButtonTests/testParentsScreenButtons"
+    },
+    {
+      "area": "버튼",
+      "feature": "개발자 응원하기 · Pro 선물하기",
+      "what": "결제로 이어지는 버튼이라 있는지만 보고 누르지 않았다",
+      "result": "skip",
+      "locale": "ko"
+    },
+    {
+      "area": "핵심 기능",
+      "feature": "잠긴 장난감과 결제 화면",
+      "what": "이 기기는 온 마을이 열려 있어 자물쇠·평생권/구독 결제 화면이 부모 확인 뒤에만 열리는지 볼 수 없었다",
+      "result": "skip"
+    },
+    {
+      "area": "핵심 기능",
+      "feature": "처음 실행 때 목장 하나로 시작",
+      "what": "이 기기는 이미 마을이 다 자라 있어 볼 수 없었다",
+      "result": "skip"
+    },
+    {
+      "area": "핵심 기능",
+      "feature": "입김으로 비눗방울·촛불 불기",
+      "what": "마이크에 부는 것은 시험으로 할 수 없다",
+      "result": "skip"
+    },
+    {
+      "area": "핵심 기능",
+      "feature": "악기·동물 소리",
+      "what": "실제로 소리가 나는지는 시험이 듣지 못한다",
+      "result": "skip"
+    },
+    {
+      "area": "버튼",
+      "feature": "나머지 이웃 마을 10곳의 장난감",
+      "what": "시간이 모자라 장난감 방만 하나씩 열어 봤다",
+      "result": "skip"
+    }
+  ]
+}
