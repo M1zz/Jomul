@@ -7,23 +7,53 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		52958A55204BD72C1CB0D18D /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 51112F07C45CA0AD9AF76BD5 /* Foundation.framework */; };
 		7A0000000000000000000031 /* LeeoKit in Frameworks */ = {isa = PBXBuildFile; productRef = 7A0000000000000000000032 /* LeeoKit */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		1683EDA65A1E94A27878FCEB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7A0000000000000000000009 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7A0000000000000000000006;
+			remoteInfo = Jomul;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		0B08AB9B934D4C9508E0F025 /* JomulUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JomulUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		51112F07C45CA0AD9AF76BD5 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		7A0000000000000000000001 /* Jomul.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Jomul.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		7A0000000000000000000020 /* Config/Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Version.xcconfig; sourceTree = "<group>"; };
+		7A0000000000000000000020 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Version.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		4E7FA90D2636A0111E8A7145 /* JomulUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = JomulUITests;
+			sourceTree = "<group>";
+		};
 		7A0000000000000000000002 /* Jomul */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = Jomul;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		5827C6456D78E9ACD1272432 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				52958A55204BD72C1CB0D18D /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7A0000000000000000000003 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -35,12 +65,22 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		4C16A2ABB98701C669255856 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				51112F07C45CA0AD9AF76BD5 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
 		7A0000000000000000000004 = {
 			isa = PBXGroup;
 			children = (
 				7A0000000000000000000002 /* Jomul */,
-				7A0000000000000000000020 /* Config/Version.xcconfig */,
+				7A0000000000000000000020 /* Version.xcconfig */,
 				7A0000000000000000000005 /* Products */,
+				D3797D5D13A9AA1AC2DA9122 /* Frameworks */,
+				4E7FA90D2636A0111E8A7145 /* JomulUITests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -48,8 +88,17 @@
 			isa = PBXGroup;
 			children = (
 				7A0000000000000000000001 /* Jomul.app */,
+				0B08AB9B934D4C9508E0F025 /* JomulUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		D3797D5D13A9AA1AC2DA9122 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				4C16A2ABB98701C669255856 /* iOS */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -77,6 +126,27 @@
 			productName = Jomul;
 			productReference = 7A0000000000000000000001 /* Jomul.app */;
 			productType = "com.apple.product-type.application";
+		};
+		DBB990B207F31689E09480F5 /* JomulUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8EB53640BBE8659A9B52BED4 /* Build configuration list for PBXNativeTarget "JomulUITests" */;
+			buildPhases = (
+				BFAED84E641D458C543995BC /* Sources */,
+				5827C6456D78E9ACD1272432 /* Frameworks */,
+				CA9C193D64249E72322634B5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				27086227182D715AD8A32A66 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4E7FA90D2636A0111E8A7145 /* JomulUITests */,
+			);
+			name = JomulUITests;
+			productName = JomulUITests;
+			productReference = 0B08AB9B934D4C9508E0F025 /* JomulUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
 
@@ -112,12 +182,20 @@
 			projectRoot = "";
 			targets = (
 				7A0000000000000000000006 /* Jomul */,
+				DBB990B207F31689E09480F5 /* JomulUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		7A0000000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CA9C193D64249E72322634B5 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -134,9 +212,60 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BFAED84E641D458C543995BC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		27086227182D715AD8A32A66 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = Jomul;
+			target = 7A0000000000000000000006 /* Jomul */;
+			targetProxy = 1683EDA65A1E94A27878FCEB /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		397432F6865D4C5E2D4A55E1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.leeo.jomul.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Jomul;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		4C4377B1D3866F19B4E31F64 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.leeo.jomul.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Jomul;
+			};
+			name = Debug;
+		};
 		7A000000000000000000000D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -233,7 +362,7 @@
 		};
 		7A000000000000000000000F /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 7A0000000000000000000020 /* Config/Version.xcconfig */;
+			baseConfigurationReference = 7A0000000000000000000020 /* Version.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Jomul.entitlements;
@@ -263,7 +392,7 @@
 		};
 		7A0000000000000000000010 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 7A0000000000000000000020 /* Config/Version.xcconfig */;
+			baseConfigurationReference = 7A0000000000000000000020 /* Version.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Jomul.entitlements;
@@ -308,6 +437,15 @@
 			buildConfigurations = (
 				7A000000000000000000000F /* Debug */,
 				7A0000000000000000000010 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8EB53640BBE8659A9B52BED4 /* Build configuration list for PBXNativeTarget "JomulUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				397432F6865D4C5E2D4A55E1 /* Release */,
+				4C4377B1D3866F19B4E31F64 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
