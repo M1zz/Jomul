@@ -1,12 +1,13 @@
 import SwiftUI
 
 /// 피자 만들기(나무 피자 놀이 세트): 주걱 위의 도우를 문지르면 토마토소스가 발리고, 치즈 통을 위에서 끌면 치즈가 솔솔 내리고,
-/// 그릇을 톡 눌러 고른 뒤 피자를 누르면(또는 끌어다 놓으면) 고명이 올라간다. 주걱 손잡이를 잡고 화덕으로 밀어 넣으면
+/// 그릇을 톡 누르면 고명이 하나씩 올라간다(끌어다 놓아도 된다). 주걱 손잡이를 누르거나 화덕으로 밀어 넣으면
 /// 치즈가 보글보글 녹고 땡 하고 종이 울리며 나온다. 칼바퀴를 쓱쓱 세 번 굴리면 여섯 조각. 조각을 친구들에게 끌어다 주면 냠냠.
+/// 굽는 동안 화덕을 누르면 불이 화르르 일고, 조각을 당기면 치즈가 쭈욱 늘어나다 툭 끊어진다.
 /// 친구마다 좋아하는 고명이 풍선에 보이지만, 어떤 피자든 맛있게 먹는다.
 final class PizzaPlay: ToyModel {
     private struct Top { var kind: Int; var x: Double, y: Double, rot: Double; var pop = N1Spring() }
-    private struct Slice { var gone = false; var off = CGPoint.zero; var finger: Int?; var start = CGPoint.zero; var to = -1; var t = 0.0; var from = CGPoint.zero }
+    private struct Slice { var gone = false, snapped = false; var off = CGPoint.zero; var finger: Int?; var start = CGPoint.zero; var to = -1; var t = 0.0; var from = CGPoint.zero }
     private struct Carry { var tool: Int; var p: CGPoint, start: CGPoint; var moved = false; var last: CGPoint }
 
     private var clock = Clock(), sparks = Sparks()
@@ -14,12 +15,13 @@ final class PizzaPlay: ToyModel {
     private var phase = 0, phaseT = 0.0                               // 0 만들기, 1 들어감, 2 굽기, 3 나옴, 4 자르기, 5 나누기, 6 끝
     private var blobs: [CGPoint] = [], grid = Set<Int>(), sauceFull = false
     private var shreds: [(x: Double, y: Double, r: Double)] = [], tops: [Top] = []
-    private var tool = 0, toolPop = [Double](repeating: 9, count: 7), led = 0
+    private var tool = 0, toolPop = [Double](repeating: 9, count: 7)
     private var carries: [Int: Carry] = [:], grain = 0.0
     private var slideS = 0.0, slideDrag: (id: Int, start: CGPoint)?, bake = 0.0, drop = N1Spring()
-    private var cuts: [Double] = [], cutAge = 9.0, stroke: (id: Int, last: CGPoint, travel: Double, near: Bool, dx: Double, dy: Double)?, autoCut = 9.0, gap = N1Spring()
+    private var cuts: [Double] = [], cutAge = 9.0, stroke: (id: Int, last: CGPoint, travel: Double, near: Bool, done: Bool, dx: Double, dy: Double)?, autoCut = 9.0, gap = N1Spring()
     private var slices = [Slice](repeating: Slice(), count: 6)
     private var friends: [N1Friend] = [], favs: [Int] = [], fed: [Int] = [], round = 0
+    private var guide = N1Guide(), blaze = 0.0, arrive = 0.0                        // blaze: 화덕을 눌러 일어난 불
     private var rolls = Rolls()   // 화면이 돌면 냄비, 치즈 통, 고명 그릇, 칼바퀴가 굴러서 제자리를 찾는다
 
     // MARK: 자리
@@ -38,7 +40,10 @@ final class PizzaPlay: ToyModel {
         let x0 = home.x + ovenW / 2 + k * 1.3, x1 = W - k * 1.3 - (pad ? W * 0.04 : 0)
         return CGPoint(x: x0 + (x1 - x0) * (count > 1 ? Double(i) / Double(count - 1) : 0.5), y: counterY)
     }
-    private func face(_ i: Int) -> CGPoint { CGPoint(x: seat(i).x, y: counterY - k * 1.42) }
+    /// 걸어 들어오고(0→1) 다 먹으면 걸어 나간다(1→0). 왼쪽 친구는 왼쪽으로, 오른쪽 친구는 오른쪽으로
+    private func here(_ i: Int) -> Double { let d = Double(i) * 0.15; return phase == 6 ? 1 - N1.ease((phaseT - 2.2 - d) / 1.0) : N1.ease((arrive - d) / 0.8) }
+    private func spotX(_ i: Int) -> Double { let x = seat(i).x; return x + (1 - here(i)) * (x < home.x ? -(x + k * 2.2) : W - x + k * 2.2) }
+    private func face(_ i: Int) -> CGPoint { CGPoint(x: spotX(i), y: counterY - k * 1.42) }
     /// 0 소스 냄비, 1 치즈 통, 2…5 고명 그릇, 6 칼바퀴
     private func item(_ i: Int) -> CGPoint {
         if tall {
@@ -61,10 +66,41 @@ final class PizzaPlay: ToyModel {
     private var scale: (x: Double, y: Double) { let e = N1.ease(slideS); return (1 - e * 0.56, 1 - e * 0.76) }
     private func onPizza(_ p: CGPoint, _ f: Double = 1) -> Bool { slideS < 0.05 && hypot(p.x - home.x, p.y - home.y) < PR * f }
 
+    /// 구울 만한 피자인가(빈 도우만 굽지 않게)
+    private var ready: Bool { sauceFull || shreds.count >= 30 || !tops.isEmpty }
+    private var eater: Int { (0..<count).min { fed[$0] < fed[$1] } ?? 0 }      // 덜 먹은 친구
+    /// 톡 눌렀을 때 저절로 올라갈 자리: 소스는 아직 안 발린 곳, 나머지는 가운데부터 골고루
+    private func spot(_ t: Int) -> CGPoint {
+        func at(_ n: Int, _ of: Int) -> CGPoint { let a = Double(n) * 2.4, q = ((Double(n % of) + 0.5) / Double(of)).squareRoot() * 0.62; return CGPoint(x: cos(a) * q, y: sin(a) * q) }
+        func key(_ p: CGPoint) -> Int { Int(((p.x + 1) * 4.5).rounded(.down)) * 16 + Int(((p.y + 1) * 4.5).rounded(.down)) }
+        let c = t == 0 ? (0..<24).map { at($0, 24) }.first { !grid.contains(key($0)) } ?? .zero : at(t == 1 ? shreds.count / 8 : tops.count, 12)
+        return CGPoint(x: home.x + c.x * PR, y: home.y + c.y * PR)
+    }
+    /// 다음에 할 손놀림: 소스 → 치즈 → 고명 몇 개 → 화덕 → 자르기 → 나누기
+    private var nextMove: N1Guide.Move? {
+        switch phase {
+        case 0:
+            if !sauceFull { return tool == 0 ? .rub(home, PR * 0.5) : .tap(item(0)) }
+            if shreds.count < 30 { return tool == 1 ? .rub(home, PR * 0.5) : .tap(item(1)) }
+            if tops.count < 5 { return .tap(item(2 + favs[tops.count % count])) }
+            return .drag(grip, mouth)
+        case 4:
+            let a = nextCut * .pi / 180, d = CGPoint(x: cos(a) * PR * 0.9, y: sin(a) * PR * 0.9)
+            return .drag(CGPoint(x: home.x - d.x, y: home.y - d.y), CGPoint(x: home.x + d.x, y: home.y + d.y))
+        case 5:
+            guard let i = slices.firstIndex(where: { !$0.gone && $0.to < 0 }) else { return nil }
+            let a = (60.0 + 60 * Double(i)) * .pi / 180
+            return .drag(CGPoint(x: home.x + cos(a) * PR * 0.6, y: home.y + sin(a) * PR * 0.6), face(eater))
+        default: return nil
+        }
+    }
+    /// 조각이 제자리에서 얼마나 당겨졌나(1이면 치즈가 끊어진다)
+    private func pull(_ i: Int) -> Double { let c = sliceAt(i); return hypot(c.x - home.x, c.y - home.y) / (PR * 1.5) }
+
     // MARK: 흐름
     private func reset() {
-        phase = 0; phaseT = 0; blobs = []; grid = []; sauceFull = false; shreds = []; tops = []; tool = 0; led = 0
-        slideS = 0; bake = 0; cuts = []; slices = [Slice](repeating: Slice(), count: 6); gap = N1Spring(); drop.x = 1; drop.v = 0; toolPop[0] = 0
+        phase = 0; phaseT = 0; blobs = []; grid = []; sauceFull = false; shreds = []; tops = []; tool = 0
+        arrive = 0; slideS = 0; bake = 0; cuts = []; slices = [Slice](repeating: Slice(), count: 6); gap = N1Spring(); drop.x = 1; drop.v = 0; toolPop[0] = 0
         var kinds = Array(0...6).shuffled()
         friends = (0..<4).map { _ in N1Friend(kinds.removeLast()) }
         favs = (0..<4).map { ($0 + round) % 4 }; fed = [0, 0, 0, 0]; round += 1
@@ -77,14 +113,14 @@ final class PizzaPlay: ToyModel {
                 sauceFull = true
                 for j in 0..<60 { let a = Double(j) * 2.4, q = (Double(j) / 60).squareRoot() * 0.72; shreds.append((cos(a) * q, sin(a) * q, Double(j))) }
                 for j in 0..<12 { let a = Double(j) * 2.1, q = 0.2 + Double(j % 3) * 0.24; tops.append(Top(kind: j % 4, x: cos(a) * q, y: sin(a) * q, rot: a)) }
-                tool = 3
+                tool = 3; arrive = 9
                 if N1.demo == 2 { phase = 2; slideS = 1; phaseT = 2.2; bake = 0.5 }
                 if N1.demo >= 3 { phase = 5; bake = 1; cuts = [90, 30, 150]; gap.to = 1; slices[1].gone = true; slices[4].off = CGPoint(x: PR * 0.5, y: -PR * 0.9); slices[4].finger = -1 }
             }
         }
         let dt = clock.step(date), T = clock.T
         rolls.track(size, dt, (0..<7).map(item), r: cell * 0.5)
-        sparks.tick(dt); phaseT += dt; cutAge += dt; autoCut += dt
+        sparks.tick(dt); guide.tick(dt); arrive += dt; blaze = max(0, blaze - dt * 2); phaseT += dt; cutAge += dt; autoCut += dt
         for i in 0..<7 { toolPop[i] += dt }
         for i in friends.indices { friends[i].tick(dt) }
         for i in tops.indices { tops[i].pop.step(dt, k: 320, d: 12) }
@@ -113,6 +149,11 @@ final class PizzaPlay: ToyModel {
             if Int(T * 2.5) != Int((T - dt) * 2.5) { sparks.add(6, home.x + Double.random(in: -0.6...0.6) * PR, home.y - PR * 0.3, vy: -40, life: 1.2, size: 0.8) }
             if autoCut < 0.3, autoCut + dt >= 0.3 { addCut(nil) }
         case 5:
+            for i in 0..<6 where !slices[i].snapped && !shreds.isEmpty && pull(i) >= 1 {       // 치즈가 툭
+                slices[i].snapped = true; S.boing(PENTA[6], 0.6); Haptic.buzz(9); drop.kick(1.5)
+                let c = sliceAt(i)
+                for _ in 0..<6 { sparks.add(4, (c.x + home.x) / 2, (c.y + home.y) / 2, vx: Double.random(in: -90...90), vy: -60, life: 0.5, c: N1.c(0xfbd35e), size: 0.9) }
+            }
             for i in 0..<6 where slices[i].to >= 0 && !slices[i].gone {
                 slices[i].t += dt * 3
                 if slices[i].t >= 1 { slices[i].gone = true; eat(i) }
@@ -120,7 +161,11 @@ final class PizzaPlay: ToyModel {
             if slices.allSatisfy({ $0.gone }) { phase = 6; phaseT = 0 }
         default:
             if phaseT > 1.3, phaseT - dt <= 1.3 { Cheer.win(&sparks, home.x, home.y - PR * 0.4); for i in 0..<count { friends[i].cheer(1.1) } }
-            if phaseT > 3.8 { reset() }
+            if phaseT > 2.0, phaseT - dt <= 2.0 {                        // 잘 먹었어, 안녕!
+                for i in 0..<count { friends[i].wave = 2; friends[i].joy = 2; sparks.hearts(face(i).x, face(i).y - k) }
+                N1.voice(friends[0].kind)
+            }
+            if phaseT > 3.9 { reset() }
         }
     }
     private func eat(_ i: Int) {
@@ -140,23 +185,24 @@ final class PizzaPlay: ToyModel {
         case 0:
             guard !sauceFull else { if grain > 26 { grain = 0; S.squish(0.12) }; return }
             if blobs.last.map({ hypot($0.x - x, $0.y - y) > 0.09 }) ?? true { blobs.append(CGPoint(x: x, y: y)) }
-            for dx in -1...1 { for dy in -1...1 { let gx = Int(((x + 1) * 4.5).rounded(.down)) + dx, gy = Int(((y + 1) * 4.5).rounded(.down)) + dy; let cx = (Double(gx) + 0.5) / 4.5 - 1, cy = (Double(gy) + 0.5) / 4.5 - 1; if hypot(cx, cy) < 0.8, hypot(cx - x, cy - y) < 0.3 { grid.insert(gx * 16 + gy) } } }
+            for dx in -2...2 { for dy in -2...2 { let gx = Int(((x + 1) * 4.5).rounded(.down)) + dx, gy = Int(((y + 1) * 4.5).rounded(.down)) + dy; let cx = (Double(gx) + 0.5) / 4.5 - 1, cy = (Double(gy) + 0.5) / 4.5 - 1; if hypot(cx, cy) < 0.8, hypot(cx - x, cy - y) < 0.45 { grid.insert(gx * 16 + gy) } } }
             if grain > 20 { grain = 0; S.squish(0.2 + Double.random(in: 0...0.1)); Haptic.buzz(3) }
-            if grid.count >= 34 {                                       // 다 발렸다 → 치즈 차례
+            if grid.count >= 28 {                                       // 다 발렸다 → 치즈 차례
                 sauceFull = true; blobs = []; drop.kick(1.5); N1.tune([(2, 0), (4, 0.1), (7, 0.2)]); Haptic.buzz(9)
-                if led == 0 { led = 1; tool = 1; toolPop[1] = 0 }
+                if tool == 0 { tool = shreds.count < 30 ? 1 : 2 + favs[0]; toolPop[tool] = 0 }
                 World.shared.add(2)
             }
         case 1:
             guard grain > 9 || dist == 0 else { return }
             grain = 0
-            for _ in 0..<2 where shreds.count < 90 {
-                let a = Double.random(in: 0...TAU), q = Double.random(in: 0...0.2), sx = x + cos(a) * q, sy = y + sin(a) * q
+            let before = shreds.count, wide = dist == 0 ? 0.36 : 0.22
+            for _ in 0..<(dist == 0 ? 8 : 3) where shreds.count < 90 {
+                let a = Double.random(in: 0...TAU), q = Double.random(in: 0...wide), sx = x + cos(a) * q, sy = y + sin(a) * q
                 if hypot(sx, sy) < 0.78 { shreds.append((sx, sy, a)) }
                 sparks.add(4, p.x + cos(a) * q * PR, p.y - (shaker ? cell * 0.4 : 30), vy: 160, life: 0.22, c: N1.c(0xfbe08a), size: 0.45)
             }
             S.tick(Int.random(in: 2...4)); Haptic.buzz(2)
-            if shreds.count >= 40, led == 1 { led = 2; tool = 2 + favs[0]; toolPop[tool] = 0; S.glass(PENTA[6], 0.4) }
+            if before < 30, shreds.count >= 30, tool == 1 { tool = sauceFull ? 2 + favs[0] : 0; toolPop[tool] = 0; S.glass(PENTA[6], 0.4) }
         default:
             guard d < 0.8, tops.count < 28, dist == 0 || grain > PR * 0.34 else { return }
             grain = 0
@@ -184,9 +230,10 @@ final class PizzaPlay: ToyModel {
         let T = clock.T, cy = counterY, k = k, PR = PR
         Backdrops.plain(ctx, W, H, 0xfbefd9)
         for i in 0..<count {                                             // 친구들과 좋아하는 고명
-            let s = seat(i), f = face(i), br = k * 0.44
+            let f = face(i), br = k * 0.44, h = here(i), step = h > 0 && h < 1 ? abs(sin(T * 11)) * k * 0.1 : 0
             if phase == 5, slices.contains(where: { $0.finger != nil }) { N1.glow(ctx, f.x, f.y, k * 1.2, t: T + Double(i), col: .white) }
-            friends[i].draw(ctx, s.x, s.y, k: k, t: T)
+            friends[i].draw(ctx, f.x, counterY - step, k: k, t: T)
+            guard phase < 6 else { continue }                            // 다 먹었으면 풍선은 없다
             let c = CGPoint(x: f.x + (tall ? (i % 2 == 0 ? -1 : 1) * k * 0.2 : k * 0.5), y: max(H * 0.1 + br, f.y - k * 1.0 - br))
             N1.bubble(ctx, c.x, c.y, br, tail: f, t: T + Double(i))
             topping(ctx, favs[i], c.x, c.y + sin(T * 2 + Double(i)) * 2, br * 0.5, 0, 1)
@@ -200,10 +247,11 @@ final class PizzaPlay: ToyModel {
         if phase < 5 { pie(ctx, pizzaAt, sx: scale.x, sy: scale.y, slice: nil) }
         else {
             for i in 0..<6 where !slices[i].gone && slices[i].finger == nil && slices[i].to < 0 { pie(ctx, sliceAt(i), sx: 1, sy: 1, slice: i) }
+            for i in 0..<6 where !slices[i].gone && !slices[i].snapped && !shreds.isEmpty { cheese(ctx, i) }
             for i in 0..<6 where !slices[i].gone && (slices[i].finger != nil || slices[i].to >= 0) { pie(ctx, sliceAt(i), sx: 1.06, sy: 1.06, slice: i) }
         }
         if slideS > 0.6 { oven(ctx, front: true, lip: true) }
-        if phase == 0, slideDrag == nil, sauceFull, T.truncatingRemainder(dividingBy: 5) > 3.6 { N1.glow(ctx, grip.x, grip.y, 50, t: T, col: .white) }
+        if phase == 0, slideDrag == nil, tops.count >= 5, T.truncatingRemainder(dividingBy: 5) > 3.6 { N1.glow(ctx, grip.x, grip.y, 50, t: T, col: .white) }
         // 손에 든 것
         for c in carries.values where c.moved {
             let q = CGPoint(x: c.p.x, y: c.p.y - cell * 0.5)
@@ -213,8 +261,20 @@ final class PizzaPlay: ToyModel {
         if let s = stroke { cutter(ctx, CGPoint(x: s.last.x, y: s.last.y - 4), roll: s.travel / 20, ang: atan2(s.dy, s.dx)) }
         else if autoCut < 0.5 { let a = nextCut * .pi / 180, e = N1.ease(autoCut / 0.3) * 2 - 1; cutter(ctx, CGPoint(x: home.x + cos(a) * PR * e, y: home.y + sin(a) * PR * e), roll: e * 6, ang: a) }
         sparks.draw(ctx)
+        guide.draw(ctx, nextMove, k: cell * 0.6)
     }
     private var nextCut: Double { [90.0, 30, 150].first { !cuts.contains($0) } ?? cuts.last ?? 90 }
+    /// 조각과 피자 사이에 늘어난 치즈
+    private func cheese(_ ctx: GraphicsContext, _ i: Int) {
+        let s = pull(i), c = sliceAt(i), a = (60.0 + 60 * Double(i)) * .pi / 180
+        guard s > 0.08, s < 1 else { return }
+        for j in -2...2 {
+            let b = a + Double(j) * 0.2, q = PR * (0.45 + 0.08 * Double(abs(j))), e = CGPoint(x: cos(b) * q, y: sin(b) * q)
+            var p = Path(); p.move(to: CGPoint(x: home.x + e.x * 0.6, y: home.y + e.y * 0.6))
+            p.addQuadCurve(to: CGPoint(x: c.x + e.x, y: c.y + e.y - 10), control: CGPoint(x: (home.x + c.x) / 2 + e.x, y: (home.y + c.y) / 2 + e.y + PR * 0.3 * (1 - s) + sin(clock.T * 9 + Double(j)) * 4))
+            ctx.stroke(p, with: .color(N1.c(j % 2 == 0 ? 0xfbd35e : 0xfde38c)), style: StrokeStyle(lineWidth: 3 + (1 - s) * PR * 0.08, lineCap: .round))
+        }
+    }
     private func sliceAt(_ i: Int) -> CGPoint {
         let a = (60.0 + 60 * Double(i)) * .pi / 180, s = slices[i], g = gap.x * PR * 0.05
         var c = CGPoint(x: home.x + cos(a) * g + s.off.x, y: home.y + sin(a) * g + s.off.y)
@@ -245,7 +305,7 @@ final class PizzaPlay: ToyModel {
             var q = l; q.clip(to: ellipsePath(0, 0, R * 0.84, R * 0.84))
             let red = mix(0xe0503a, 0xc8402c, bake)
             if sauceFull { q.fill(ellipsePath(0, 0, R * 0.82, R * 0.82), with: .color(red)); q.fill(ellipsePath(-R * 0.2, -R * 0.25, R * 0.4, R * 0.3, -0.5), with: .color(.white.opacity(0.08))) }
-            else { for b in blobs { q.fill(ellipsePath(b.x * R, b.y * R, R * 0.2, R * 0.2), with: .color(red)) } }
+            else { for b in blobs { q.fill(ellipsePath(b.x * R, b.y * R, R * 0.34, R * 0.34), with: .color(red)) } }
             if bake > 0 { q.fill(ellipsePath(0, 0, R * 0.79, R * 0.79), with: .color(N1.c(0xfbd35e, min(1, bake * 1.6) * min(1, Double(shreds.count) / 30)))) }
             for s in shreds {
                 var sg = q; sg.translateBy(x: s.x * R, y: s.y * R); sg.rotate(by: .radians(s.r))
@@ -316,7 +376,7 @@ final class PizzaPlay: ToyModel {
             l.fill(arch(mw, mh), with: .color(N1.c(0x4a2f2a)))
         }
         var f = ctx; f.clip(to: arch(mw, mh))
-        let hot = phase == 2 ? 1.0 : 0.55
+        let hot = (phase == 2 ? 1.0 : 0.55) + blaze * 0.6
         for j in 0..<7 {                                                 // 장작불
             let fx = x + (Double(j) - 3) * mw * 0.27, fh = mh * (0.5 + 0.22 * sin(T * 7 + Double(j) * 1.7)) * hot
             f.fill(ellipsePath(fx, cy - fh * 0.4, mw * 0.17, fh * 0.75), with: .color(N1.c(j % 2 == 0 ? 0xff9a3a : 0xffc04a, 0.9)))
@@ -392,32 +452,41 @@ final class PizzaPlay: ToyModel {
 
     // MARK: 손
     func touch(_ id: Int, _ ph: TouchPhase, _ p: CGPoint) {
+        guide.touch(id, ph)
         switch ph {
         case .began:
             if phase == 5 {
                 let dx = p.x - home.x, dy = p.y - home.y
                 if hypot(dx, dy) < PR * 1.08 {
                     var a = atan2(dy, dx) * 180 / .pi - 30; while a < 0 { a += 360 }
-                    let i = Int(a / 60) % 6
-                    if !slices[i].gone, slices[i].to < 0, slices[i].finger == nil { slices[i].finger = id; slices[i].start = p; S.pop(); Haptic.buzz(6); return }
+                    func far(_ i: Int) -> Double { let d = abs(Double(i) * 60 + 30 - a); return min(d, 360 - d) }
+                    // 빈 자리를 눌러도 가장 가까운 남은 조각이 집힌다
+                    if let i = slices.indices.filter({ !slices[$0].gone && slices[$0].to < 0 && slices[$0].finger == nil }).min(by: { far($0) < far($1) }) { slices[i].finger = id; slices[i].start = p; S.pop(); Haptic.buzz(6); return }
                 }
-                tapFriend(p); return
+                if let j = friend(at: p), let i = slices.firstIndex(where: { !$0.gone && $0.to < 0 && $0.finger == nil }) { serve(i, to: j) } else { tapFriend(p) }
+                return
             }
             if phase == 4 {
                 if hypot(p.x - item(6).x, p.y - item(6).y) < cell * 0.7 || hypot(p.x - home.x, p.y - home.y) < PR * 1.6, stroke == nil {
-                    stroke = (id, p, 0, false, 0, 1); S.knock(.iron, 0.25); Haptic.buzz(5)
+                    stroke = (id, p, 0, false, false, 0, 1); S.knock(.iron, 0.25); Haptic.buzz(5)
                 } else { tapFriend(p) }
                 return
             }
-            guard phase == 0 else { if hypot(p.x - mouth.x, p.y - mouth.y) < ovenW * 0.6 { S.knock(.stone, 0.4); Haptic.buzz(4) } else { tapFriend(p) }; return }
-            if hypot(p.x - grip.x, p.y - grip.y) < 46, slideDrag == nil { slideDrag = (id, p); S.wood(PENTA[2], 0.5); Haptic.buzz(7); return }
+            guard phase == 0 else { if hypot(p.x - mouth.x, p.y - mouth.y) < ovenW * 0.6 {
+                S.knock(.stone, 0.4); Haptic.buzz(6)
+                if phase == 2 {                                          // 화르르: 누를수록 빨리 구워진다
+                    blaze = 1; phaseT = min(4.3, phaseT + 0.35); S.crunch(0.25)
+                    for j in 0..<7 { sparks.add(0, mouth.x + Double(j - 3) * 12, mouth.y - 10, vx: Double(j - 3) * 35, vy: -150, life: 0.6, c: j % 2 == 0 ? .coral : .mustard, size: 0.8) }
+                }
+            } else { tapFriend(p) }; return }
+            if hypot(p.x - grip.x, p.y - grip.y) < 64, !onPizza(p, 1.04), slideDrag == nil { slideDrag = (id, p); S.wood(PENTA[2], 0.5); Haptic.buzz(7); return }
             for i in 0..<6 where hypot(p.x - item(i).x, p.y - item(i).y) < cell * 0.62 {
-                tool = i; toolPop[i] = 0; led = 3
+                tool = i; toolPop[i] = 0
                 carries[id] = Carry(tool: i, p: p, start: p, last: p)
                 if i < 2 { S.wood(PENTA[4 + i], 0.5) } else { S.glass(PENTA[i + 2], 0.5) }; S.click(false); Haptic.buzz(6); return
             }
             if onPizza(p, 1.04) { carries[id] = Carry(tool: tool, p: p, start: p, moved: false, last: p); apply(tool == 6 ? 0 : tool, p, dist: 0); if tool == 0 { S.squish(0.3) }; return }
-            if p.y < counterY, abs(p.x - home.x) < ovenW / 2 { phase = 1; S.wood(PENTA[2], 0.5); Haptic.buzz(7); return }   // 화덕을 누르면 주걱이 스르르
+            if p.y < counterY, abs(p.x - home.x) < ovenW / 2 { if ready { phase = 1 } else { drop.kick(2) }; S.wood(PENTA[2], 0.5); Haptic.buzz(7); return }   // 화덕을 누르면 주걱이 스르르
             tapFriend(p)
         case .moved:
             if let d = slideDrag, d.id == id {
@@ -430,40 +499,45 @@ final class PizzaPlay: ToyModel {
                 s.dx = s.dx * 0.6 + dx * 0.4; s.dy = s.dy * 0.6 + dy * 0.4; s.last = p
                 if hypot(p.x - home.x, p.y - home.y) < PR * 1.05 { s.travel += dist; grain += dist; if grain > 16 { grain = 0; S.tick(1); S.crunch(0.08); Haptic.buzz(2) } }
                 if hypot(p.x - home.x, p.y - home.y) < PR * 0.6 { s.near = true }
-                if s.travel > PR * 1.05, s.near { addCut(atan2(s.dy, s.dx)); s.travel = 0; s.near = false }
+                if s.travel > PR * 0.8, s.near { addCut(atan2(s.dy, s.dx)); s.done = true; s.travel = 0; s.near = false }
                 stroke = phase == 4 ? s : nil; return
             }
             if let i = slices.firstIndex(where: { $0.finger == id }) { slices[i].off = CGPoint(x: p.x - slices[i].start.x, y: p.y - slices[i].start.y - 12); return }
             guard var c = carries[id] else { return }
             let dist = hypot(p.x - c.last.x, p.y - c.last.y)
             if hypot(p.x - c.start.x, p.y - c.start.y) > 12 { c.moved = true }
-            c.p = p; c.last = p; carries[id] = c
             let fromItem = !onPizza(c.start, 1.04)
+            if !fromItem { c.tool = tool }                              // 손을 안 떼고 계속 문질러도 소스 다음에 치즈가 나온다
+            c.p = p; c.last = p; carries[id] = c
             if c.tool < 2 || !fromItem { apply(c.tool == 6 ? 0 : c.tool, p, dist: dist, from: fromItem && c.tool == 1) }
         case .ended:
-            if let d = slideDrag, d.id == id { slideDrag = nil; if slideS > 0.4 { phase = 1; S.pop() } else { S.wood(PENTA[1], 0.3) }; return }
+            if let d = slideDrag, d.id == id { slideDrag = nil; if slideS > 0.2 || (ready && hypot(p.x - d.start.x, p.y - d.start.y) < 14) { phase = 1; S.pop() } else { drop.kick(2); S.wood(PENTA[1], 0.3) }; return }
             if let s = stroke, s.id == id {
                 stroke = nil
-                if s.travel < 20, hypot(p.x - home.x, p.y - home.y) < PR * 1.1, autoCut > 0.6 { autoCut = 0; S.tick(2) }   // 톡: 저절로 한 줄
+                if !s.done, autoCut > 0.6 { autoCut = 0; S.tick(2) }       // 톡 누르거나 짧게 그어도 저절로 한 줄
                 return
             }
             if let i = slices.firstIndex(where: { $0.finger == id }) {
                 slices[i].finger = nil
                 let c = sliceAt(i), a = (60.0 + 60 * Double(i)) * .pi / 180, tip = CGPoint(x: c.x + cos(a) * PR * 0.55, y: c.y + sin(a) * PR * 0.55)
-                var best = -1, bd = k * 2.4
-                for j in 0..<count { let q = hypot(tip.x - face(j).x, tip.y - face(j).y); if q < bd { bd = q; best = j } }
-                if hypot(slices[i].off.x, slices[i].off.y) < 14 { best = (0..<count).min { fed[$0] < fed[$1] } ?? 0 }   // 톡: 덜 먹은 친구에게
-                else if best < 0, tip.y < counterY + 10 { best = (0..<count).min { abs(face($0).x - tip.x) < abs(face($1).x - tip.x) } ?? 0 }
-                if best >= 0 { slices[i].from = c; slices[i].off = .zero; slices[i].to = best; slices[i].t = 0; fed[best] += 0; friends[best].openTo = 0.9; S.pop(); Haptic.buzz(6) }
-                else { slices[i].off = .zero; S.wood(PENTA[1], 0.3) }
+                // 톡 누르면 덜 먹은 친구에게, 끌다 놓으면 어디서든 가장 가까운 친구에게
+                let tap = hypot(p.x - slices[i].start.x, p.y - slices[i].start.y) < 14
+                serve(i, to: tap ? eater : (0..<count).min { hypot(face($0).x - tip.x, face($0).y - tip.y) < hypot(face($1).x - tip.x, face($1).y - tip.y) } ?? 0)
                 return
             }
             guard let c = carries.removeValue(forKey: id) else { return }
-            if c.tool >= 2, c.tool <= 5, c.moved, !onPizza(c.start, 1.04) { apply(c.tool, CGPoint(x: p.x, y: p.y - cell * 0.5), dist: 0) }
+            guard c.tool <= 5, !onPizza(c.start, 1.04) else { return }
+            if !c.moved { apply(c.tool, spot(c.tool), dist: 0); if c.tool == 0 { S.squish(0.3) } }      // 톡: 저절로 한 번
+            else if c.tool >= 2 { let q = CGPoint(x: p.x, y: p.y - cell * 0.5); apply(c.tool, onPizza(q, 0.8) ? q : spot(c.tool), dist: 0) }
         }
     }
+    private func serve(_ i: Int, to j: Int) {
+        slices[i].from = sliceAt(i); slices[i].off = .zero; slices[i].to = j; slices[i].t = 0
+        friends[j].openTo = 0.9; S.pop(); Haptic.buzz(6)
+    }
+    private func friend(at p: CGPoint) -> Int? { (0..<count).first { hypot(p.x - face($0).x, p.y - face($0).y) < k * 1.1 } }
     private func tapFriend(_ p: CGPoint) {
-        for i in 0..<count where hypot(p.x - face(i).x, p.y - face(i).y) < k * 1.1 { friends[i].hop.kick(-2.5); friends[i].joy = 0.6; N1.voice(friends[i].kind); Haptic.buzz(5); return }
+        if let i = friend(at: p) { friends[i].hop.kick(-2.5); friends[i].joy = 0.6; N1.voice(friends[i].kind); Haptic.buzz(5); return }
         N1.poke(&sparks, p)
     }
 }

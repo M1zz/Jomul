@@ -1,13 +1,14 @@
 import SwiftUI
 
 /// 아이스크림 가게(떠서 쌓는 아이스크림 장난감): 다섯 가지 맛 통과 국자. 통에 국자를 꾹 넣고 문지르면 사각사각 긁히며 공이 뭉쳐지고,
-/// 콘 위로 가져가 놓으면 퐁 하고 눌려 앉는다(네 덩이까지, 흔들흔들). 시럽 병은 콘 위에서 들고 있는 동안 쭉 짜지고,
+/// 손을 떼면 콘으로 날아가 퐁 하고 눌려 앉는다(네 덩이까지, 흔들흔들). 통을 톡 누르기만 해도 한 덩이가 올라간다. 시럽 병은 콘 위에서 들고 있는 동안 쭉 짜지고,
 /// 알록달록 가루 통은 흔들수록 뿌려지고, 체리는 꼭대기에 올라간다. 계산대 너머 동물 손님은 먹고 싶은 그림을 풍선으로 보여 주지만
-/// 무엇을 주어도 좋아한다. 콘을 손님에게 끌어다 주면 날름날름 먹고 동전을 딸랑 내고 간다.
+/// 무엇을 주어도 좋아한다. 콘을 톡 누르거나 손님에게 끌어다 주면 날름날름 먹고 동전을 딸랑 내고 간다.
+/// 입가에는 먹은 맛이 묻고, 두 덩이 넘게 먹으면 머리가 띵해 부르르 떤다. 먹고 싶던 대로 주면 알록달록 가루비가 내린다.
 final class IcecreamPlay: ToyModel {
     private struct Scoop { var flavor: Int; var sauce = 0.0; var bits: [(x: Double, y: Double, c: Int)] = []; var cherry = false; var land = N1Spring() }
     private struct Ball { var flavor: Int; var a: CGPoint, b: CGPoint; var t = 0.0; var home: Bool; var cherry = false }
-    private struct Tool { var pos = CGPoint.zero; var finger: Int?; var p = CGPoint.zero, start = CGPoint.zero; var auto = 0.0; var rot = N1Spring(); var moved = false }
+    private struct Tool { var pos = CGPoint.zero; var finger: Int?; var p = CGPoint.zero, start = CGPoint.zero; var auto = 0.0; var rot = N1Spring(); var moved = false, used = false }
 
     private static let col: [UInt32] = [0xf7a3b5, 0x94603f, 0xfbecbc, 0x9fdcc0, 0xa594e0]
     private static let dark: [UInt32] = [0xe57f97, 0x774a2e, 0xedd693, 0x7cc4a4, 0x8573c9]
@@ -23,6 +24,7 @@ final class IcecreamPlay: ToyModel {
     private var balls: [Ball] = [], cherryDrag: (id: Int, p: CGPoint, start: CGPoint)?
     private var coneDrag: (id: Int, p: CGPoint, start: CGPoint)?
     private var friend = N1Friend(0), next = N1Friend(1), phase = 0, phaseT = 0.0, wish: [Int] = [], wishCherry = false, hintT = 0.0
+    private var guide = N1Guide(), ate = 0, smear: Int?                // 먹은 덩이 수, 입가에 묻은 맛
     private var coins = 0, coinPop = 9.0, served = 0
     private var rolls = Rolls()   // 화면이 돌면 통 다섯과 체리 접시가 굴러서 제자리를 찾는다
 
@@ -67,9 +69,20 @@ final class IcecreamPlay: ToyModel {
     private func newCustomer() {
         var kd = Int.random(in: 0...6); if kd == friend.kind { kd = (kd + 3) % 7 }
         friend = next; next = N1Friend(kd)
-        phase = 0; phaseT = 0; coneAt = 0; stack = []; bite = 0; conePop = 0; hintT = 0
-        wish = (0..<(served < 2 ? Int.random(in: 1...2) : Int.random(in: 1...3))).map { _ in Int.random(in: 0..<5) }
-        wishCherry = Double.random(in: 0...1) < 0.45
+        phase = 0; phaseT = 0; coneAt = 0; stack = []; bite = 0; conePop = 0; hintT = 0; smear = nil
+        wish = (0..<Int.random(in: 1...min(3, 1 + served / 2))).map { _ in Int.random(in: 0..<5) }   // 처음 두 손님은 한 덩이만
+        wishCherry = served >= 2 && Double.random(in: 0...1) < 0.45
+    }
+    /// 다음에 할 손놀림: 먹고 싶은 맛 통 → 체리 → 손님에게
+    private var nextMove: N1Guide.Move? {
+        guard phase == 1, coneAt == 0, balls.isEmpty else { return nil }
+        if stack.count < wish.count {
+            var left = wish
+            for s in stack { if let i = left.firstIndex(of: s.flavor) { left.remove(at: i) } }
+            if let f = left.first { return .tap(home(f + 1)) }
+        }
+        if wishCherry, !stack.contains(where: { $0.cherry }) { return .tap(home(8)) }
+        return .drag(center(0), face)
     }
     func tick(_ date: Date, _ size: CGSize) {
         W = size.width; H = size.height
@@ -85,7 +98,7 @@ final class IcecreamPlay: ToyModel {
         }
         let dt = clock.step(date), T = clock.T
         rolls.track(size, dt, (1...5).map { home($0) } + [home(8)], r: slot * 0.43)
-        sparks.tick(dt); friend.tick(dt); phaseT += dt; conePop += dt; coinPop += dt
+        sparks.tick(dt); guide.tick(dt); friend.tick(dt); phaseT += dt; conePop += dt; coinPop += dt
         sway.step(dt, k: 70, d: 4.5)
         for i in stack.indices { stack[i].land.step(dt, k: 320, d: 11) }
         for i in 0..<5 { tubHit[i] += dt }
@@ -116,7 +129,15 @@ final class IcecreamPlay: ToyModel {
         case 2: eat(dt)
         case 3:
             if phaseT > 0.55 { phase = 4; phaseT = 0; coins += 1; coinPop = 0; N1.coin(); if coins % 5 == 0 { Cheer.win(&sparks, jar.x, jar.y - 30) } }
-        default: if phaseT > 1.6 { newCustomer() }
+        default:
+            if ate >= 2, phaseT < 0.9 {                                  // 머리가 띵! 부르르
+                friend.lean.x = sin(T * 45) * 0.7
+                if Int(T * 14) != Int((T - dt) * 14) {
+                    S.tick(Int.random(in: 3...4)); Haptic.buzz(3)
+                    sparks.add(0, face.x + Double.random(in: -1...1) * k * 0.7, face.y - k * 0.5, vy: -70, life: 0.6, c: .sky, size: 0.8)
+                }
+            }
+            if phaseT > 1.6 { newCustomer() }
         }
         toolsTick(dt)
         for i in balls.indices { balls[i].t += dt * 3.4 }
@@ -141,6 +162,7 @@ final class IcecreamPlay: ToyModel {
             let on = i > 0 && !stack.isEmpty && over(t.pos) && (t.finger != nil || t.auto > 0)
             t.rot.to = on ? 2.45 : (i == 0 && t.finger != nil && ball != nil && (ball?.size ?? 1) < 1 ? 0.45 : 0)
             t.rot.step(dt, k: 140, d: 13)
+            if on { t.used = true }
             if on, i == 1, t.rot.x > 1.6 {                              // 시럽: 들고 있는 동안 쭉
                 let n = stack.count - 1
                 stack[n].sauce = min(1, stack[n].sauce + dt * 0.5); squeeze -= dt
@@ -177,14 +199,18 @@ final class IcecreamPlay: ToyModel {
         coneAt = 1; flyT = 0; flyFrom = conePos; coneDrag = nil
         let match = stack.map { $0.flavor }.sorted() == wish.sorted() && (!wishCherry || stack.contains { $0.cherry })
         friend.cheer(match ? 1.2 : 0.8); friend.openTo = 0; N1.voice(friend.kind); S.pop(); Haptic.buzz(9)
-        if match { sparks.burst(face.x, face.y - k, n: 12, speed: 200) } else { sparks.hearts(face.x, face.y - k) }
+        ate = stack.count
+        if match {
+            sparks.burst(face.x, face.y - k, n: 12, speed: 200); N1.tune([(4, 0.1), (6, 0.2), (8, 0.3)])
+            for j in 0..<36 { sparks.add(4, Double.random(in: 0...W), Double.random(in: -80...H * 0.25), vy: 190, life: Double.random(in: 1.0...1.9), c: Self.bitCol[j % 6], size: 1.1) }   // 가루비
+        } else { sparks.hearts(face.x, face.y - k) }
     }
     private func eat(_ dt: Double) {
         lickT += dt
         if !stack.isEmpty {
             friend.openTo = lickT > 0.2 ? 0.9 : 0.2
             guard lickT > 0.55 else { return }
-            lickT = 0; stack.removeLast()
+            lickT = 0; smear = stack.removeLast().flavor
             S.squish(0.5); S.drop(PENTA[5 + stack.count], 0.35); Haptic.buzz(5); friend.hop.kick(-1.2)
             sparks.hearts(face.x + k * 0.7, face.y - k * 0.5, n: 1)
         } else if lickT > 0.32 {
@@ -203,6 +229,10 @@ final class IcecreamPlay: ToyModel {
         Backdrops.plain(ctx, W, H, 0xfdf1e4)
         if phase == 1, !stack.isEmpty, coneDrag != nil { N1.glow(ctx, face.x, face.y, k * 1.3, t: T, col: .white) }
         friend.draw(ctx, seat.x + slide, counterY, k: k, t: T)
+        if let m = smear {                                               // 입가에 묻은 아이스크림
+            let d = ctx.pen(face.x, face.y + friend.hop.x * k * 0.1, k: k), col = N1.c(Self.col[m])
+            d.e(-0.21, 0.27, 0.09, 0.07, col); d.e(0.2, 0.3, 0.11, 0.08, col); d.e(0.09, 0.4, 0.07, 0.06, col)
+        }
         counter(ctx)
         // 동전 접시
         let j = jar
@@ -238,6 +268,7 @@ final class IcecreamPlay: ToyModel {
         bottle(ctx, tools[1]); shaker(ctx, tools[2]); scooper(ctx, tools[0])
         if let c = cherryDrag { N1.shadow(ctx, c.p.x, c.p.y + 10, r * 0.3, 0.1); cherry(ctx, c.p.x, c.p.y - slot * 0.45, r * 0.36, T) }
         sparks.draw(ctx)
+        guide.draw(ctx, nextMove, k: slot * 0.5)
     }
     private func counter(_ ctx: GraphicsContext) {
         let cy = counterY
@@ -362,17 +393,18 @@ final class IcecreamPlay: ToyModel {
 
     // MARK: 손
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) {
+        guide.touch(id, phase)
         switch phase {
         case .began:
             if let j = tub(at: p) {
                 tubHit[j] = 0
                 guard tools[0].finger == nil else { S.squish(0.3); return }
-                tools[0].finger = id; tools[0].p = p; tools[0].start = p
+                tools[0].finger = id; tools[0].p = p; tools[0].start = p; tools[0].moved = false
                 if ball == nil || (ball?.size ?? 0) < 1 { ball = (j, 0.1) }
                 S.squish(0.5); S.thock(); Haptic.buzz(7); return
             }
             for (i, h) in [9, 6, 7].enumerated() where tools[i].finger == nil && hypot(p.x - home(h).x, p.y - home(h).y) < slot * 0.55 {
-                tools[i].finger = id; tools[i].p = p; tools[i].start = p; tools[i].moved = false; tools[i].auto = 0
+                tools[i].finger = id; tools[i].p = p; tools[i].start = p; tools[i].moved = false; tools[i].used = false; tools[i].auto = 0
                 if i == 0 { S.knock(.iron, 0.3) } else { S.pop() }; Haptic.buzz(6); return
             }
             if hypot(p.x - home(8).x, p.y - home(8).y) < slot * 0.55, cherryDrag == nil { cherryDrag = (id, p, p); S.pop(); Haptic.buzz(5); return }
@@ -393,47 +425,48 @@ final class IcecreamPlay: ToyModel {
             tools[i].p = p
             if hypot(p.x - tools[i].start.x, p.y - tools[i].start.y) > 14 { tools[i].moved = true }
             guard i == 0 else { return }
+            if ball == nil, let j = tub(at: p) { ball = (j, 0.1); tubHit[j] = 0; S.squish(0.4) }   // 국자를 먼저 집어 통에 넣어도 떠진다
             if var b = ball, b.size < 1 {                               // 통을 긁어 공을 뭉친다
                 if let j = tub(at: p) {
                     if b.flavor != j { b = (j, 0.1) }
-                    b.size += dist / (slot * 1.3); scrape += dist
+                    b.size += dist / (slot * 0.7); scrape += dist
                     if scrape > 18 {
                         scrape = 0; S.crunch(0.1 + Double.random(in: 0...0.06)); S.squish(0.16); Haptic.buzz(3); tubHit[j] = 0.12
                         let c = home(j + 1); marks[j].append(CGPoint(x: clamp((p.x - c.x) / slot, -0.3, 0.3), y: clamp((p.y - c.y) / slot, -0.3, 0.3))); if marks[j].count > 5 { marks[j].removeFirst() }
                     }
                     if b.size >= 1 { b.size = 1; S.pop(); Haptic.buzz(8) }
                     ball = b
-                } else if b.size >= 0.3 { ball = (b.flavor, 1); S.pop(); Haptic.buzz(8) } else { ball = nil }
+                } else { ball = (b.flavor, 1); S.pop(); Haptic.buzz(8) }          // 조금만 긁어도 한 덩이
             } else if let b = ball, coneAt == 0, stack.count < 4, hypot(tools[0].pos.x - landing.x, tools[0].pos.y - landing.y) < r * 1.1 {
                 ball = nil; plop(b.flavor)                               // 콘 꼭대기에 닿으면 바로 퐁
             }
         case .ended:
             if let c = cherryDrag, c.id == id {
                 cherryDrag = nil
-                let from = CGPoint(x: p.x, y: p.y - slot * 0.45), tap = hypot(p.x - c.start.x, p.y - c.start.y) < 14
-                let ok = coneAt == 0 && !stack.isEmpty && !(stack.last?.cherry ?? true) && (tap || over(from))
+                let from = CGPoint(x: p.x, y: p.y - slot * 0.45)
+                let ok = coneAt == 0 && !stack.isEmpty && !(stack.last?.cherry ?? true)      // 어디에 놓아도 꼭대기로
                 balls.append(Ball(flavor: 0, a: from, b: ok ? CGPoint(x: top.x, y: top.y - r) : home(8), home: !ok, cherry: true)); return
             }
             if let c = coneDrag, c.id == id {
                 coneDrag = nil
                 let tap = hypot(p.x - c.start.x, p.y - c.start.y) < 14
-                if !tap, hypot(p.x - face.x, p.y - face.y) < k * 2.4 || p.y < counterY { give() }
+                if tap ? !stack.isEmpty : (hypot(p.x - face.x, p.y - face.y) < k * 2.4 || p.y < counterY) { give() }
                 else { sway.kick(tap ? 3 : 1.5); S.boing(PENTA[4], 0.35); Haptic.buzz(4) }
                 return
             }
             guard let i = tools.firstIndex(where: { $0.finger == id }) else { return }
             tools[i].finger = nil
             if i > 0 {
-                if !tools[i].moved { tools[i].auto = stack.isEmpty || coneAt != 0 ? 0 : 1.1; if tools[i].auto == 0 { S.boing(PENTA[2], 0.3) } }
+                if !tools[i].used { tools[i].auto = stack.isEmpty || coneAt != 0 ? 0 : 1.1; if tools[i].auto == 0 { S.boing(PENTA[2], 0.3) } }
                 return
             }
             guard let b = ball else { return }
             ball = nil
-            if b.size < 0.3 { return }
-            let from = CGPoint(x: tools[0].pos.x, y: tools[0].pos.y - r * 0.2)
-            let toCone = coneAt == 0 && stack.count < 4 && (p.y < workTop || abs(p.x - conePos.x) < slot * 0.8 || !tools[0].moved)
-            if !toCone, coneAt == 0, stack.count >= 4 { sway.kick(2.5); S.boing(PENTA[1], 0.3) }
-            balls.append(Ball(flavor: b.flavor, a: from, b: toCone ? landing : home(b.flavor + 1), home: !toCone))
+            // 톡 눌렀든 덜 긁었든 어디서 놓았든, 자리가 있으면 콘으로 간다
+            let from = tools[0].moved ? CGPoint(x: tools[0].pos.x, y: tools[0].pos.y - r * 0.2) : home(b.flavor + 1)
+            let n = stack.count + balls.filter { !$0.home && !$0.cherry }.count, toCone = coneAt == 0 && n < 4
+            if !toCone, coneAt == 0 { sway.kick(2.5); S.boing(PENTA[1], 0.3) }
+            balls.append(Ball(flavor: b.flavor, a: from, b: toCone ? center(n) : home(b.flavor + 1), home: !toCone))
         }
     }
 }

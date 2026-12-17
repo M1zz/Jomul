@@ -71,6 +71,49 @@ struct N1Friend {
     }
 }
 
+/// 손 안내: 아이가 잠시 멈춰 있으면 하얀 장갑이 나타나 다음 손놀림을 보여 준다. 화면에 손이 닿으면 사라진다.
+struct N1Guide {
+    enum Move { case tap(CGPoint), rub(CGPoint, Double), drag(CGPoint, CGPoint) }
+    private var idle = 1.6, down = Set<Int>()        // 처음에는 조금 일찍 나온다
+
+    mutating func tick(_ dt: Double) { idle = down.isEmpty ? idle + dt : 0 }
+    mutating func touch(_ id: Int, _ phase: TouchPhase) {
+        idle = 0
+        if phase == .ended { down.remove(id) } else { down.insert(id) }
+    }
+    func draw(_ ctx: GraphicsContext, _ move: Move?, k: Double) {
+        guard let move, idle > 3, N1.demo == 0 else { return }
+        let t = idle - 3, show = min(1, t / 0.3)
+        switch move {
+        case .tap(let p):
+            let c = t.truncatingRemainder(dividingBy: 1.3) / 1.3, press = max(0, sin(c * TAU)), ring = clamp((c - 0.25) / 0.6, 0, 1)
+            if ring > 0 { ctx.stroke(ellipsePath(p.x, p.y, k * (0.3 + ring * 0.7), k * (0.3 + ring * 0.7)), with: .color(.coral.opacity((1 - ring) * show)), lineWidth: 5) }
+            glove(ctx, CGPoint(x: p.x, y: p.y + (1 - press) * k * 0.35), k, show)
+        case .rub(let p, let r):
+            glove(ctx, CGPoint(x: p.x + sin(t * 3.4) * r, y: p.y + sin(t * 1.7) * r * 0.5), k, show)
+        case .drag(let a, let b):
+            let c = t.truncatingRemainder(dividingBy: 2.2) / 2.2, e = N1.ease((c - 0.15) / 0.6)
+            let o = min(1, c / 0.1) * min(1, (1 - c) / 0.15)
+            var line = Path(); line.move(to: a); line.addLine(to: b)
+            ctx.stroke(line, with: .color(.coral.opacity(0.45 * show)), style: StrokeStyle(lineWidth: 7, lineCap: .round, dash: [1, 17]))
+            glove(ctx, CGPoint(x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e), k, show * o)
+        }
+    }
+    /// p는 검지 끝
+    private func glove(_ ctx: GraphicsContext, _ p: CGPoint, _ k: Double, _ o: Double) {
+        var g = ctx; g.opacity = o; g.translateBy(x: p.x, y: p.y); g.rotate(by: .radians(-0.35))
+        g.addFilter(.shadow(color: .black.opacity(0.3), radius: 3, x: 0, y: 2))
+        g.drawLayer { l in
+            let d = Pen(g: l, k: k), line = N1.c(0xd8cfc4)
+            d.turned(-0.3, 1.05, -0.6).r(-0.14, -0.5, 0.28, 0.66, 0.14, .white)
+            d.r(-0.16, 0, 0.32, 1.0, 0.16, .white)
+            d.r(-0.36, 0.66, 0.98, 0.74, 0.28, .white)
+            for x in [0.2, 0.42] { d.r(x - 0.015, 0.74, 0.03, 0.26, 0.015, line) }
+            d.r(-0.3, 1.36, 0.86, 0.26, 0.1, .coral)
+        }
+    }
+}
+
 enum N1 {
     static let demo = Int(ProcessInfo.processInfo.environment["JOMUL_DEMO"] ?? "") ?? 0   // (확인용) 장면 건너뛰기
     static func c(_ h: UInt32, _ o: Double = 1) -> Color { Color(hex: h, opacity: o) }
