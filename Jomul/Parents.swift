@@ -1,4 +1,5 @@
 import SwiftUI
+import LeeoKit
 
 /// 부모가 정해 두는 것
 final class Parents: ObservableObject {
@@ -73,13 +74,15 @@ struct ParentPanel: View {
     var body: some View {
         ParentCard {
             Text("부모님 화면").font(Theme.display(26)).foregroundColor(.ink).accessibilityAddTraits(.isHeader)
+            // 요금제와 응원이 맨 위: 온 마을 열기 → 개발자 응원하기 → 선물하기
+            town
+            TipRow()
+            GiftRow()
+            Divider()
             favorites
             Divider()
             shortcuts
             Divider()
-            town
-            TipRow()
-            GiftRow()
             FamilyRow()
             Divider()
             Toggle(isOn: $parents.openAll) {
@@ -190,9 +193,9 @@ struct ParentPanel: View {
         .buttonStyle(.plain)
     }
 
-    /// 온 마을: 열려 있는지, 아니면 아이가 갖고 싶어 한 장난감과 여는 단추
+    /// 요금제와 응원의 첫 줄, 온 마을: 열려 있는지, 아니면 아이가 갖고 싶어 한 장난감과 여는 단추
     @ViewBuilder private var town: some View {
-        Text("온 마을").font(Theme.display(22)).foregroundColor(.ink).frame(maxWidth: .infinity, alignment: .leading)
+        Text(LeeoTipText.planSection).font(Theme.display(22)).foregroundColor(.ink).frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
         if store.owned {
             note(store.founder ? "처음부터 함께해 주셔서 온 마을이 열려 있어요. 고맙습니다." : "온 마을이 열려 있어요.")
