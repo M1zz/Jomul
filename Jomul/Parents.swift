@@ -84,6 +84,7 @@ struct ParentPanel: View {
             shortcuts
             Divider()
             FamilyRow()
+            ShareRow()
             Divider()
             Toggle(isOn: $parents.openAll) {
                 Text("마을 전부 열어 두기").font(.body.weight(.semibold)).foregroundColor(.ink)

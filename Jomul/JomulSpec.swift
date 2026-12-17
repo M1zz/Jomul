@@ -129,6 +129,24 @@ struct FamilyRow: View {
     }
 }
 
+/// 부모님 화면의 '친구에게 소개하기' 줄. 이것도 부모님 문 안에만 있다.
+struct ShareRow: View {
+    var body: some View {
+        if let url = LeeoShareText.appStoreURL(appStoreID: JomulSpec.appStoreID) {
+            ShareLink(item: url, message: Text(LeeoShareText.message(appName: JomulSpec.displayName))) {
+                HStack(spacing: 10) {
+                    Image(systemName: "square.and.arrow.up").foregroundColor(.coral).frame(width: 24)
+                    Text(LeeoShareText.entry).font(.body.weight(.semibold)).foregroundColor(.ink)
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
 struct TipRow: View {
     @ObservedObject private var tipJar = JomulTip.tipJar
     @State private var open = ProcessInfo.processInfo.environment["JOMUL_TIP"] != nil   // (확인용) JOMUL_TIP=1 이면 팁 화면을 바로 연다
