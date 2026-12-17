@@ -4923,16 +4923,6 @@
         }
       }
     },
-    "온 마을" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every village"
-          }
-        }
-      }
-    },
     "아이가 방금 더 하고 싶어 했어요" : {
       "localizations" : {
         "en" : {
