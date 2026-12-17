@@ -103,6 +103,32 @@ struct GiftRow: View {
 }
 
 /// 부모님 화면의 '개발자 응원하기' 줄. 누르면 LeeoKit 의 팁 화면이 시트로 뜬다. 팔 팁이 없으면 줄도 없다.
+/// 부모님 화면의 '함께 쓰는 앱' 줄. 같은 사람이 만든 다른 앱을 시트로 보인다(LeeoKit).
+/// 부모님 문(ParentGate) 안에만 있어서, App Store 로 나가는 길이 아이 화면에는 없다.
+struct FamilyRow: View {
+    @State private var open = false
+
+    var body: some View {
+        Button { S.tick(2); open = true } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "square.grid.2x2.fill").foregroundColor(.coral).frame(width: 24)
+                Text(LeeoFamilyText.entry).font(.body.weight(.semibold)).foregroundColor(.ink)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundColor(.ink.opacity(0.4))
+            }
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $open) {
+            NavigationStack {
+                LeeoFamilyView<JomulSpec>()
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button { open = false } label: { Text("닫기") } } }
+            }
+        }
+    }
+}
+
 struct TipRow: View {
     @ObservedObject private var tipJar = JomulTip.tipJar
     @State private var open = ProcessInfo.processInfo.environment["JOMUL_TIP"] != nil   // (확인용) JOMUL_TIP=1 이면 팁 화면을 바로 연다
