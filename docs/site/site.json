@@ -1,0 +1,39 @@
+{
+  "name": {
+    "en": "Jomul Jomul",
+    "ko": "조물조물"
+  },
+  "url": "https://m1zz.github.io/Jomul/",
+  "appStoreId": "6843884335",
+  "email": "leeo@kakao.com",
+  "copyright": "Jomul Jomul",
+  "year": 2026,
+  "color": {
+    "light": "#B84C2B",
+    "dark": "#F08A66",
+    "darkBg": "#0a0d0f"
+  },
+  "shots": [
+    "01-village",
+    "03-doctor",
+    "09-xylophone",
+    "05-home"
+  ],
+  "shotsFrom": "raw",
+  "shotsFallback": "en",
+  "frame": "phone",
+  "locales": [
+    {
+      "code": "en",
+      "path": "en/",
+      "shots": "en",
+      "name": "English"
+    },
+    {
+      "code": "ko",
+      "path": "",
+      "shots": "ko",
+      "name": "한국어"
+    }
+  ]
+}

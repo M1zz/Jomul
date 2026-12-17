@@ -1,0 +1,109 @@
+{
+  "title": "Jomul Jomul: a wooden toy village for little hands",
+  "description": "Children tap, drag, rub and blow to play. Twelve villages and more than ninety activities, with no ads and no internet needed.",
+  "hero": {
+    "headline": "A toy village\nfor little hands",
+    "lead": "Tap the xylophone, feed the rabbit, blow real breath to make bubbles. No reading, no score, no timer and no wrong answer.",
+    "cta": "Get it free on the App Store",
+    "note": "The home village is always free. No ads."
+  },
+  "problem": {
+    "title": "Looking for screen time you feel good about?",
+    "text": "Most kids' games rush, score and sell. Here a child touches something, and the toy simply answers back."
+  },
+  "features": [
+    {
+      "title": "Play pretend, gently",
+      "text": "Play doctor, cut fruit, make a pizza, wash a puppy. Twelve villages hold more than ninety activities, each with its own kind of play.",
+      "shot": "03-doctor"
+    },
+    {
+      "title": "Sounds that answer every tap",
+      "text": "Play a xylophone, guitar, drum and bells. Turn on the band and the other instruments play along.",
+      "shot": "09-xylophone"
+    },
+    {
+      "title": "Little routines with a baby bear",
+      "text": "Brush teeth, wash up, get dressed, take a bath and go to bed together. The world grows from a single farm to a village and a castle as your child plays.",
+      "shot": "05-home"
+    }
+  ],
+  "steps": {
+    "title": "Three steps to start",
+    "items": [
+      {
+        "title": "Open the village",
+        "text": "No account and nothing to set up."
+      },
+      {
+        "title": "Let them touch",
+        "text": "Every object answers to tapping, dragging or rubbing."
+      },
+      {
+        "title": "Swipe to the neighbours",
+        "text": "Eleven more villages, with one toy free in each."
+      }
+    ]
+  },
+  "faq": {
+    "title": "Questions",
+    "items": [
+      {
+        "q": "Are there ads or links out?",
+        "a": "No. There are no ads and no outside links on any screen your child plays in. The purchase screen opens only after a grown-up check."
+      },
+      {
+        "q": "Does it work offline?",
+        "a": "Yes. It is ready for the car or a flight."
+      },
+      {
+        "q": "Why does it ask for the microphone?",
+        "a": "So bubbles and birthday candles can be blown with real breath. Only loudness is measured, and nothing is recorded or sent. A finger works just as well."
+      },
+      {
+        "q": "Do you collect personal information?",
+        "a": "No. There are no accounts either."
+      },
+      {
+        "q": "Does it run on iPad?",
+        "a": "Yes, on iPhone and iPad, in portrait and landscape, in English and Korean."
+      }
+    ]
+  },
+  "closing": {
+    "headline": "Open the village\ntogether today",
+    "cta": "Get it free on the App Store"
+  },
+  "ui": {
+    "skip": "Skip to content",
+    "languages": "Language",
+    "privacy": "Privacy Policy",
+    "contact": "Questions or ideas? Email {email}.",
+    "links": [
+      [
+        "Support",
+        "support.html"
+      ]
+    ]
+  },
+  "pricing": {
+    "title": "Start free, open the rest when you like",
+    "free": {
+      "name": "Free",
+      "items": [
+        "The whole home village",
+        "One toy in every neighbouring village",
+        "A different visiting toy each day"
+      ]
+    },
+    "pro": {
+      "name": "All villages",
+      "items": [
+        "Every toy in all twelve villages",
+        "Every village added later"
+      ],
+      "note": "One-time lifetime pass, or a yearly or monthly subscription"
+    },
+    "note": "Subscriptions renew automatically unless turned off at least 24 hours before the period ends."
+  }
+}
