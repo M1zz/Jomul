@@ -129,6 +129,31 @@ struct FamilyRow: View {
     }
 }
 
+/// 부모님 화면의 '내 데이터는 어디에' 줄. 무엇이 어디에 있는지와 개발자에게 보내는 것을 끄는 스위치를 시트로 보인다(LeeoKit).
+struct DataPromiseRow: View {
+    @State private var open = false
+
+    var body: some View {
+        Button { S.tick(2); open = true } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "lock.shield.fill").foregroundColor(.coral).frame(width: 24)
+                Text(LeeoDataPromiseText.entry).font(.body.weight(.semibold)).foregroundColor(.ink)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundColor(.ink.opacity(0.4))
+            }
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $open) {
+            NavigationStack {
+                LeeoDataPromiseView<JomulSpec>()
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button { open = false } label: { Text("닫기") } } }
+            }
+        }
+    }
+}
+
 /// 부모님 화면의 '친구에게 소개하기' 줄. 이것도 부모님 문 안에만 있다.
 struct ShareRow: View {
     var body: some View {
