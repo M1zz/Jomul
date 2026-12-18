@@ -114,6 +114,8 @@ struct VillageScene: View {
     var past: Play?         // 저번에 놀러 왔던 놀이(아직 열리지 않은 것): 선물이 되어 풍선에 매달려 있다
     var onPast: (Play) -> Void
     var onVisit: (Play) -> Void
+    var mine: [(slot: Int, play: Play)] = []   // 내 장난감: 우리 집 마당에 나와 있는, 아이가 오래 논 장난감(Mine)
+    var onMine: (Play) -> Void = { _ in }
     var onPick: (Spot) -> Void
     @State private var nightOn = false
     @State private var switched = Date.distantPast
@@ -126,7 +128,9 @@ struct VillageScene: View {
     private let farWorld: CGFloat = 0.5
 
     init(active: Bool, stage: Int, seen: Set<Int>, progress: Double, visitor: Play? = nil, onVisit: @escaping (Play) -> Void = { _ in },
-         past: Play? = nil, onPast: @escaping (Play) -> Void = { _ in }, onPick: @escaping (Spot) -> Void) {
+         past: Play? = nil, onPast: @escaping (Play) -> Void = { _ in },
+         mine: [(slot: Int, play: Play)] = [], onMine: @escaping (Play) -> Void = { _ in }, onPick: @escaping (Spot) -> Void) {
+        self.mine = mine; self.onMine = onMine
         self.active = active; self.stage = stage; self.seen = seen; self.progress = progress; self.visitor = visitor; self.onVisit = onVisit; self.onPick = onPick
         self.past = past; self.onPast = onPast
         _from = State(initialValue: stage)
@@ -207,6 +211,18 @@ struct VillageScene: View {
                         // 세로는 수레 위 하늘에, 가로는 하늘이 낮아 수레 오른쪽에 띄운다
                         let off: (CGFloat, CGFloat) = wide ? (0.72, -0.25) : (-0.06, -0.86)
                         Hot(label: LocalizedStringKey(p.name), at: CGPoint(x: at(7).x + cart * off.0, y: at(7).y + cart * off.1), size: cart * 0.74, action: { onPast(p) }) { Gift.balloon($0, t, p) }
+                    }
+                    // 내 장난감: 우리 집 양옆과 문 앞 마당에 놓여 있다(자리는 늘 같다)
+                    if pop(8) > 0.01 {
+                        let yard: [(CGFloat, CGFloat)] = wide ? [(-0.47, -0.46), (0.47, -0.46), (0, -0.56)] : [(-0.5, 0.06), (0.5, 0.06), (0, 0.47)]
+                        let u = s * ck * pop(8)
+                        ForEach(mine, id: \.play.id) { m in
+                            let o = yard[m.slot % yard.count]
+                            Hot(label: LocalizedStringKey(m.play.name), at: CGPoint(x: at(8).x + u * o.0, y: at(8).y + u * o.1), size: u * 0.46, action: { onMine(m.play) }) { g in
+                                g.fill(ellipsePath(50, 92, 36, 5), with: .color(.black.opacity(0.12)))
+                                m.play.icon(g, t)
+                            }
+                        }
                     }
                     // 아직 안 가 본 곳 위에서 반짝이는 별
                     Canvas { ctx, _ in

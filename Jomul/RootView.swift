@@ -124,6 +124,7 @@ struct RootView: View {
     @ObservedObject private var parents = Parents.shared
     @ObservedObject private var store = Store.shared
     @ObservedObject private var wishes = Wishes.shared
+    @ObservedObject private var mine = Mine.shared
     /// 마을 위에 뜨는 종이: 부모 확인 → 부모님 화면, 아이가 선물을 눌렀을 때의 조르는 그림 → 부모 확인 → 결제 화면
     private enum Paper { case gate, panel, wish(Play), shopGate(Play?), shop(Play?) }
     // (확인용) JOMUL_PAPER=gate|panel|shop 으로 바로 띄운다. JOMUL_WISH=<id> 는 그 장난감의 조르는 그림(shop 과 함께면 그 장난감을 조른 결제 화면)
@@ -154,7 +155,8 @@ struct RootView: View {
                              visitor: Seasons.visitor(reached: trips.open), onVisit: { p in
                                  if store.locked(p) { wishes.hosted(p) }   // 놀러 온 날은 마음껏 논다. 나중에 "저번에 그거"가 된다
                                  box.load(p); open(.trip)
-                             }, past: store.owned ? nil : wishes.past, onPast: { wish($0) }) { spot in
+                             }, past: store.owned ? nil : wishes.past, onPast: { wish($0) },
+                             mine: mine.toys, onMine: { box.load($0); open(.trip) }) { spot in
                     switch spot {
                     case .concert: world.visit(0); enter(.concert)
                     case .workshop: world.visit(1); enter(.workshop)
@@ -232,6 +234,7 @@ struct RootView: View {
                 world.add(1)   // 장난감 안에서 논 시간이 경험이 된다
                 // 어느 장난감에서 놀았는지도 적어 둔다(부모님 화면의 "아이가 좋아한 장난감")
                 if let t = playing, let key = t == .trip ? box.play?.id : "toy-" + t.rawValue { Played.shared.tick(key) }
+                if playing == .trip, let p = box.play { mine.played(p) }   // 오래 논 장난감은 우리 집 마당에 자리를 잡는다
             }
             if !faded, Date().timeIntervalSince(shownAt) > 6, !UIAccessibility.isVoiceOverRunning {
                 withAnimation(.easeInOut(duration: 1.2)) { faded = true }

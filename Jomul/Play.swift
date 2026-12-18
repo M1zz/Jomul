@@ -38,6 +38,38 @@ final class PlayBox: ObservableObject, ToyModel {
     func touch(_ id: Int, _ phase: TouchPhase, _ p: CGPoint) { model?.touch(id, phase, p) }
 }
 
+/// 내 장난감: 아이가 오래 논 이웃 마을 장난감 셋이 우리 집 마당에 나와 있다. 앱을 열면 바로 손이 닿는다.
+/// 아이가 고르지 않는다(두세 살은 "담기"를 못 한다). 논 시간(Played)으로 저절로 정해진다.
+/// 자리는 바뀌지 않는다: 한 번 놓인 장난감은 그 자리에 있고, 더 오래 논 장난감이 생겼을 때만 가장 덜 논 하나가 바뀐다.
+/// 제 마을에서도 사라지지 않는다. 잠긴 장난감은 놓지 않는다(조르게 만드는 자리가 아니다).
+final class Mine: ObservableObject {
+    static let shared = Mine()
+    static let room = 3
+    /// 이만큼(초)은 놀아야 내 장난감이 된다. 한 번 눌러 본 것은 올라오지 않는다.
+    static let enough = 60
+    /// 자리마다 놓인 장난감(Play.id). 빈 자리는 ""
+    @Published private(set) var ids: [String]
+    private init() {
+        ids = UserDefaults.standard.stringArray(forKey: "jomul-mine") ?? []
+        // (확인용) JOMUL_MINE=pizza,bubbles,doctor 로 마당에 놓고 시작
+        if let m = ProcessInfo.processInfo.environment["JOMUL_MINE"] { ids = m.split(separator: ",").map(String.init) }
+        ids = Array((ids + Array(repeating: "", count: Self.room)).prefix(Self.room))
+    }
+    /// 마당에 나와 있는 장난감(자리 번호와 함께). 지금 열려 있는 것만.
+    var toys: [(slot: Int, play: Play)] {
+        ids.enumerated().compactMap { i, id in Plays.all.first { $0.id == id }.flatMap { Store.shared.locked($0) ? nil : (i, $0) } }
+    }
+    /// 그 장난감에서 놀고 있다(1초마다). 오래 놀았으면 마당에 자리를 잡는다.
+    func played(_ p: Play) {
+        let sec = Played.shared.seconds
+        guard !ids.contains(p.id), !Store.shared.locked(p), let mine = sec[p.id], mine >= Self.enough else { return }
+        let slot = ids.firstIndex(of: "") ?? ids.indices.min { sec[ids[$0], default: 0] < sec[ids[$1], default: 0] } ?? 0
+        guard ids[slot].isEmpty || sec[ids[slot], default: 0] < mine else { return }
+        ids[slot] = p.id
+        UserDefaults.standard.set(ids, forKey: "jomul-mine")
+    }
+}
+
 struct PlayToy: View {
     @ObservedObject var box: PlayBox
     var body: some View {
