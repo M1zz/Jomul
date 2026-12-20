@@ -2,6 +2,20 @@
 
 DeployBar 가 이 파일을 읽어 App Store 의 '이 버전의 새로운 기능' 에 올린다.
 
+## 2026.52.1
+
+### 앱스토어 (한국어)
+
+오래 논 장난감이 우리 집 마당에 나와 있어요
+아이스크림과 피자 놀이가 더 쉽고 재미있어요
+친구에게 앱을 소개할 수 있어요
+
+### App Store (en)
+
+Favorite toys now wait in your yard
+Ice cream and pizza play is easier and more fun
+Tell a friend about the app from Settings
+
 ## 2026.50.5
 
 ### 앱스토어 (한국어)
