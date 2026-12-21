@@ -74,8 +74,9 @@ struct ParentPanel: View {
     var body: some View {
         ParentCard {
             Text("부모님 화면").font(Theme.display(26)).foregroundColor(.ink).accessibilityAddTraits(.isHeader)
-            // 요금제와 응원이 맨 위: 온 마을 열기 → 개발자 응원하기 → 선물하기
+            // 요금제와 응원이 맨 위: 온 마을 열기 → 내 회원 카드 → 개발자 응원하기 → 선물하기
             town
+            MemberCardRow()
             TipRow()
             GiftRow()
             Divider()

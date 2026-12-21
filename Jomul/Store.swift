@@ -1,5 +1,6 @@
 import SwiftUI
 import StoreKit
+import LeeoKit
 
 /// 온 마을 열기: 평생권 하나, 또는 월간 · 연간 구독. 무엇이든 이웃 마을의 장난감이 전부 열린다.
 /// 구독 값은 평생권이 가장 이득으로 보이게 둔다(월 9,900원 × 10 = 평생권, 연 59,000원도 2년이면 넘는다).
@@ -87,6 +88,12 @@ final class Store: ObservableObject {
                 if case .verified(let t) = r, t.productID == Self.productID, t.revocationDate != nil { bought(false) }
             }
         }
+        // 회원 카드: 실제로 산 것만 적는다(창단 가족 · 개발 빌드의 열림은 산 게 아니다). 온 마을 열기는 한 칸이라 Pro 다.
+        if has || until != nil {
+            LeeoCelebration.shared.noteOwned(tierID: "pro", tierName: "Pro", justNow: false)
+        } else {
+            LeeoMembership.shared.notePlan(id: nil, name: nil)
+        }
         // 지웠다 다시 깐 창단 가족: 처음 받은 빌드가 요금제보다 앞이면(심사·시험 환경은 늘 1.0 이라 빼고 본다)
         if !founder, let r = try? await AppTransaction.shared, case .verified(let app) = r, app.environment == .production,
            let first = Double(app.originalAppVersion), first < Self.firstPaidBuild {
@@ -117,6 +124,7 @@ final class Store: ObservableObject {
             if case .success(let v) = try await product.purchase(), case .verified(let t) = v {
                 await t.finish()
                 if plan == .lifetime { bought(true) } else { await refresh() }
+                LeeoCelebration.shared.noteOwned(tierID: "pro", tierName: "Pro", justNow: true)
                 return true
             }
         } catch { failed = true }

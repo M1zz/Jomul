@@ -172,6 +172,37 @@ struct ShareRow: View {
     }
 }
 
+/// 부모님 화면의 '내 회원 카드' 줄. 요금제 · 응원 중 높은 쪽의 등급이 있을 때만 선다(LeeoKit).
+struct MemberCardRow: View {
+    @ObservedObject private var membership = LeeoMembership.shared
+    @State private var open = false
+
+    var body: some View {
+        if let grade = membership.grade {
+            Button { S.tick(2); open = true } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "creditcard.fill").foregroundColor(grade.tint).frame(width: 24)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(LeeoMemberCardText.entry).font(.body.weight(.semibold)).foregroundColor(.ink)
+                        Text(grade.title).font(.subheadline).foregroundColor(.ink.opacity(0.7))
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundColor(.ink.opacity(0.4))
+                }
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $open) {
+                NavigationStack {
+                    LeeoMemberCardView<JomulSpec>()
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button { open = false } label: { Text("닫기") } } }
+                }
+            }
+        }
+    }
+}
+
 struct TipRow: View {
     @ObservedObject private var tipJar = JomulTip.tipJar
     @State private var open = ProcessInfo.processInfo.environment["JOMUL_TIP"] != nil   // (확인용) JOMUL_TIP=1 이면 팁 화면을 바로 연다
