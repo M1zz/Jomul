@@ -172,7 +172,7 @@ struct ShareRow: View {
     }
 }
 
-/// 부모님 화면의 '내 회원 카드' 줄. 요금제 · 응원 중 높은 쪽의 등급이 있을 때만 선다(LeeoKit).
+/// 부모님 화면의 '내 회원 카드' 줄. 요금제를 산 사람에게만 선다(LeeoKit).
 struct MemberCardRow: View {
     @ObservedObject private var membership = LeeoMembership.shared
     @State private var open = false
@@ -183,8 +183,8 @@ struct MemberCardRow: View {
                 HStack(spacing: 10) {
                     Image(systemName: "creditcard.fill").foregroundColor(grade.tint).frame(width: 24)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(LeeoMemberCardText.entry).font(.body.weight(.semibold)).foregroundColor(.ink)
-                        Text(grade.title).font(.subheadline).foregroundColor(.ink.opacity(0.7))
+                        Text(membership.cardTitle).font(.body.weight(.semibold)).foregroundColor(.ink)
+                        Text(LeeoMemberCardText.entry).font(.body).foregroundColor(.ink.opacity(0.7))
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundColor(.ink.opacity(0.4))
