@@ -195,7 +195,7 @@ struct MemberCardRow: View {
             .buttonStyle(.plain)
             .sheet(isPresented: $open) {
                 NavigationStack {
-                    LeeoMemberCardView<JomulSpec>()
+                    LeeoMemberCardView<JomulSpec>(.wholeVillage) { ShopSheet() }
                         .toolbar { ToolbarItem(placement: .confirmationAction) { Button { open = false } label: { Text("닫기") } } }
                 }
             }

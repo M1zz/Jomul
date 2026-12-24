@@ -322,31 +322,33 @@ struct Shop: View {
                 point("checkmark.seal.fill", "평생권은 한 번만 사면 끝이에요. 다시 결제하지 않아요.")
                 point("person.3.fill", "가족 공유로 온 가족이 함께 써요.")
             }
-            Button { buy(.lifetime) } label: {
-                VStack(spacing: 2) {
-                    if store.busy { ProgressView() }
-                    else if let price = store.price { Text("평생권 \(price)") }
-                    else { Text("평생권으로 열기") }
-                    Text("가장 이득이에요").font(.footnote.weight(.semibold)).opacity(0.75)
+            if !store.owned {   // 회원 카드에서 다시 열었으면 더 팔 것이 없다
+                Button { buy(.lifetime) } label: {
+                    VStack(spacing: 2) {
+                        if store.busy { ProgressView() }
+                        else if let price = store.price { Text("평생권 \(price)") }
+                        else { Text("평생권으로 열기") }
+                        Text("가장 이득이에요").font(.footnote.weight(.semibold)).opacity(0.75)
+                    }
+                    .font(Theme.display(22)).frame(maxWidth: .infinity, minHeight: 64)
                 }
-                .font(Theme.display(22)).frame(maxWidth: .infinity, minHeight: 64)
-            }
-            .buttonStyle(WoodStyle(radius: 18, lip: 6))
-            .disabled(store.busy)
-            // 구독 값이 스토어에서 오기 전에는 구독 단추를 보이지 않는다(빈 값 단추를 누르게 하지 않게)
-            if store.subUntil == nil, store.prices[.yearly] != nil, store.prices[.monthly] != nil {
-                HStack(spacing: 10) {
-                    plan(.yearly, "1년", store.prices[.yearly])
-                    plan(.monthly, "1달", store.prices[.monthly])
-                }
+                .buttonStyle(WoodStyle(radius: 18, lip: 6))
                 .disabled(store.busy)
-                Text("구독은 기간이 끝나기 24시간 전까지 끄지 않으면 같은 값으로 저절로 이어져요. App Store 계정 설정에서 언제든 끌 수 있어요.")
-                    .font(.caption).foregroundColor(.ink.opacity(0.6)).multilineTextAlignment(.center)
-                HStack(spacing: 16) {
-                    Link("이용약관", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
-                    Link("개인정보처리방침", destination: URL(string: String(localized: "https://m1zz.github.io/Jomul/privacy.html"))!)
+                // 구독 값이 스토어에서 오기 전에는 구독 단추를 보이지 않는다(빈 값 단추를 누르게 하지 않게)
+                if store.subUntil == nil, store.prices[.yearly] != nil, store.prices[.monthly] != nil {
+                    HStack(spacing: 10) {
+                        plan(.yearly, "1년", store.prices[.yearly])
+                        plan(.monthly, "1달", store.prices[.monthly])
+                    }
+                    .disabled(store.busy)
+                    Text("구독은 기간이 끝나기 24시간 전까지 끄지 않으면 같은 값으로 저절로 이어져요. App Store 계정 설정에서 언제든 끌 수 있어요.")
+                        .font(.caption).foregroundColor(.ink.opacity(0.6)).multilineTextAlignment(.center)
+                    HStack(spacing: 16) {
+                        Link("이용약관", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
+                        Link("개인정보처리방침", destination: URL(string: String(localized: "https://m1zz.github.io/Jomul/privacy.html"))!)
+                    }
+                    .font(.caption.weight(.semibold)).foregroundColor(.ink.opacity(0.7))
                 }
-                .font(.caption.weight(.semibold)).foregroundColor(.ink.opacity(0.7))
             }
             if store.failed {
                 Text("결제를 마치지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.").font(.footnote).foregroundColor(.coral).multilineTextAlignment(.center)
@@ -424,4 +426,23 @@ struct ToyFace: View {
         }
         .frame(width: size, height: size).accessibilityHidden(true)
     }
+}
+
+// MARK: - 회원 카드 화면에 넘길 지금 요금제 (→ LeeoPlanLink)
+
+extension LeeoPlan {
+    /// 결제 화면의 줄과 같은 말. 한 칸이라 늘 Pro 다.
+    static var wholeVillage: LeeoPlan {
+        LeeoPlan(id: "pro", name: "Pro", summary: String(localized: "온 마을이 열려 있어요."), features: [
+            .init(icon: "gift.fill", title: String(localized: "이웃 마을의 장난감 \(Store.shared.lockedCount)가지와 앞으로 생기는 마을까지 전부 열려요.")),
+            .init(icon: "person.3.fill", title: String(localized: "가족 공유로 온 가족이 함께 써요.")),
+        ])
+    }
+}
+
+/// 회원 카드의 '요금제 보기'. 결제 화면은 닫기를 주인에게 맡기므로, 시트로 띄울 때는 여기서 닫는다.
+struct ShopSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View { Shop(wished: nil) { _ in dismiss() } }
 }
