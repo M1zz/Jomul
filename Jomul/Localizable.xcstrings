@@ -7,7 +7,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shop Checkout"
+            "value" : "Grocery Store"
           }
         }
       }
@@ -938,7 +938,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pop-up Box"
+            "value" : "Pop-Up Box"
           }
         }
       }
@@ -1638,7 +1638,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cut, color and decorate the hair."
+            "value" : "Cut and color the hair, then add a ribbon."
           }
         }
       }
@@ -1969,6 +1969,12 @@
             "state" : "translated",
             "value" : "Tap the stones in the order they lit up to help the frog across."
           }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반짝인 차례대로 돌을 눌러 개구리가 건너게 도와줘요."
+          }
         }
       }
     },
@@ -2220,7 +2226,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Doctor Play"
+            "value" : "Doctor's Office"
           }
         }
       }
@@ -2733,7 +2739,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pretend village"
+            "value" : "Pretend-play village"
           }
         }
       }
@@ -2863,7 +2869,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hide and seek"
+            "value" : "Hide and Seek"
           }
         }
       }
@@ -2962,7 +2968,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Town village"
+            "value" : "Downtown"
           }
         }
       }
@@ -2995,7 +3001,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peekaboo Box"
+            "value" : "Drop-In Box"
           }
         }
       }
@@ -3028,7 +3034,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Baby room"
+            "value" : "Nursery"
           }
         }
       }
@@ -3116,7 +3122,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peek into the hospital that cares for animal friends."
+            "value" : "Peek into the hospital that cares for sick animal friends."
           }
         }
       }
@@ -3160,7 +3166,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cup shuffle"
+            "value" : "Cup Shuffle"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "컵 섞기"
           }
         }
       }
@@ -3466,7 +3478,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "My home"
+            "value" : "My Home"
           }
         }
       }
@@ -3682,7 +3694,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Little world"
+            "value" : "Little World"
           }
         }
       }
@@ -4658,7 +4670,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Before 18 months, toys they can hold are better than a screen. Before age 2, please play alongside them."
+            "value" : "For babies under 18 months, toys they can hold are better than a screen. Until age 2, please play alongside your child."
           }
         }
       }
@@ -4728,7 +4740,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When off, neighbor villages appear one at a time: try three toys in the newest village and the next one shows up. With fewer toys in view, children play longer and in more ways with each one."
+            "value" : "When off, neighboring villages appear one at a time: try three toys in the newest village and the next one shows up. With fewer toys in view, children play longer and in more ways with each one."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "꺼 두면 이웃 마을은 하나씩 생겨요. 가장 새로 생긴 마을에서 놀이 세 가지를 해 보면 다음 마을이 나타나요. 한 번에 보이는 장난감이 적을수록 아이는 하나를 더 오래, 더 여러 가지로 갖고 놀아요."
           }
         }
       }
@@ -4778,7 +4796,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Baby toys that answer a tap or a rub. Please play alongside your child."
+            "value" : "Baby toys that respond to a tap or a rub. Please play alongside your child."
           }
         }
       }
@@ -4958,7 +4976,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens all %lld toys in the neighbor villages, plus every village we add later."
+            "value" : "Opens all %lld toys in the neighboring villages, plus every village we add later."
           }
         }
       }
@@ -4988,7 +5006,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restore purchase"
+            "value" : "Restore purchases"
           }
         }
       }
@@ -5129,6 +5147,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 month"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1개월"
           }
         }
       }
