@@ -164,7 +164,7 @@
 				};
 			};
 			buildConfigurationList = 7A000000000000000000000B /* Build configuration list for PBXProject "Jomul" */;
-			developmentRegion = ko;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
