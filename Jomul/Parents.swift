@@ -302,7 +302,7 @@ struct ParentCard<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         ZStack {
-            LeeoScrim()
+            Rectangle().fill(.ultraThinMaterial).overlay(Color.ink.opacity(0.5)).ignoresSafeArea()   // 흐릿하게, 색은 앱의 남색 그대로
             ScrollView {
                 VStack(spacing: 16) { content }
                     .padding(24)
