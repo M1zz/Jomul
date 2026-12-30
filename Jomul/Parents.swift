@@ -302,7 +302,7 @@ struct ParentCard<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         ZStack {
-            Color.ink.opacity(0.5).ignoresSafeArea()
+            LeeoScrim()
             ScrollView {
                 VStack(spacing: 16) { content }
                     .padding(24)
