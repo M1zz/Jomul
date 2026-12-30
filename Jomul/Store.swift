@@ -269,7 +269,7 @@ struct WishCard: View {
 
     var body: some View {
         ZStack {
-            LeeoScrim().contentShape(Rectangle()).onTapGesture { S.tick(2); onClose() }
+            Rectangle().fill(.ultraThinMaterial).overlay(Color.ink.opacity(0.5)).ignoresSafeArea().contentShape(Rectangle()).onTapGesture { S.tick(2); onClose() }
                 .accessibilityLabel(Text("닫기")).accessibilityAddTraits(.isButton)
             VStack(spacing: 22) {
                 TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
