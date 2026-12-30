@@ -309,19 +309,22 @@ struct Shop: View {
     var body: some View {
         ParentCard {
             Text("온 마을 열기").font(Theme.display(26)).foregroundColor(.ink).accessibilityAddTraits(.isHeader)
+                .leeoStagger(0)   // 컷의 호흡: 제목 → 아이가 조른 장난감 → 무엇이 열리는지. 값과 단추는 늦추지 않는다
             if let p = wished {
                 VStack(spacing: 6) {
                     ToyFace(play: p, size: 84)
                     Text(LocalizedStringKey(p.name)).font(Theme.display(20)).foregroundColor(.ink)
                     Text("아이가 방금 더 하고 싶어 했어요").font(.subheadline).foregroundColor(.ink.opacity(0.75))
                 }
+                .leeoStagger(1)
             }
-            WishList(skip: wished?.id)
+            WishList(skip: wished?.id).leeoStagger(2)
             VStack(alignment: .leading, spacing: 8) {
                 point("gift.fill", "이웃 마을의 장난감 \(store.lockedCount)가지와 앞으로 생기는 마을까지 전부 열려요.")
                 point("checkmark.seal.fill", "평생권은 한 번만 사면 끝이에요. 다시 결제하지 않아요.")
                 point("person.3.fill", "가족 공유로 온 가족이 함께 써요.")
             }
+            .leeoStagger(3)
             if !store.owned {   // 회원 카드에서 다시 열었으면 더 팔 것이 없다
                 Button { buy(.lifetime) } label: {
                     VStack(spacing: 2) {

@@ -63,6 +63,7 @@ struct ParentPanel: View {
     @ObservedObject private var store = Store.shared
     @State private var showAll = false
     @State private var shelf: Int?   // 바로 가기에서 펼친 마을(-1 은 우리 마을)
+    @State private var behind = false   // 줄에서 연 시트가 떠 있는 동안: 종이의 내용이 뒤로 물러난다(피사계 심도)
 
     private static let bands: [(name: LocalizedStringKey, note: LocalizedStringKey)] = [
         ("18개월부터", "톡 치고 문지르면 대답하는 아기 장난감이에요. 곁에서 함께 놀아 주세요."),
@@ -72,7 +73,8 @@ struct ParentPanel: View {
     ]
 
     var body: some View {
-        ParentCard {
+        let behind = $behind
+        ParentCard(behind: self.behind) {
             Text("부모님 화면").font(Theme.display(26)).foregroundColor(.ink).accessibilityAddTraits(.isHeader)
             // 요금제와 응원이 맨 위: 온 마을 열기 → 내 회원 카드 → 개발자 응원하기 → 선물하기
             town
@@ -127,6 +129,7 @@ struct ParentPanel: View {
                 Text("닫기").font(.body.weight(.semibold)).foregroundColor(.ink.opacity(0.7)).frame(maxWidth: .infinity, minHeight: 44)
             }
         }
+        .onPreferenceChange(SheetUp.self) { behind.wrappedValue = $0 }
     }
 
     /// 장난감 바로 가기: 마을을 고르면 그 마을의 장난감이 펼쳐지고, 누르면 그 장난감으로 바로 간다
@@ -299,15 +302,18 @@ struct ParentGate: View {
 
 /// 마을 위에 뜨는 종이 한 장. 뒤는 어둡게 가리고, 화면이 낮으면(가로 전화) 안에서 굴린다.
 struct ParentCard<Content: View>: View {
+    var behind = false   // 이 종이 위로 시트가 떠 있는가
     @ViewBuilder var content: Content
     var body: some View {
+        let paper = RoundedRectangle(cornerRadius: 28, style: .continuous)
         ZStack {
             Rectangle().fill(.ultraThinMaterial).overlay(Color.ink.opacity(0.5)).ignoresSafeArea()   // 흐릿하게, 색은 앱의 남색 그대로
             ScrollView {
                 VStack(spacing: 16) { content }
                     .padding(24)
                     .frame(maxWidth: 440)
-                    .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color.cream)
+                    .leeoDepth(behind).clipShape(paper)   // 종이는 그대로, 적힌 것만 물러난다
+                    .background(paper.fill(Color.cream)
                         .shadow(color: .black.opacity(0.25), radius: 18, y: 8))
                     .padding(20)
                     .frame(maxWidth: .infinity)
@@ -317,4 +323,10 @@ struct ParentCard<Content: View>: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
+}
+
+/// 부모님 화면의 줄이 시트를 띄웠는지 종이에게 알린다(하나라도 떠 있으면 참)
+struct SheetUp: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
