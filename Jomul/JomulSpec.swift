@@ -84,6 +84,7 @@ struct GiftRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .preference(key: SheetUp.self, value: open)
             .sheet(isPresented: $open) {
                 NavigationStack {
                     LeeoGiftPickerView<JomulSpec>(gifts: senders, showsRedeemLink: false,
@@ -120,6 +121,7 @@ struct FamilyRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .preference(key: SheetUp.self, value: open)
         .sheet(isPresented: $open) {
             NavigationStack {
                 LeeoFamilyView<JomulSpec>()
@@ -145,6 +147,7 @@ struct DataPromiseRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .preference(key: SheetUp.self, value: open)
         .sheet(isPresented: $open) {
             NavigationStack {
                 LeeoDataPromiseView<JomulSpec>()
@@ -193,6 +196,7 @@ struct MemberCardRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .preference(key: SheetUp.self, value: open)
             .sheet(isPresented: $open) {
                 NavigationStack {
                     LeeoMemberCardView<JomulSpec>(.wholeVillage) { ShopSheet() }
@@ -224,6 +228,7 @@ struct TipRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .preference(key: SheetUp.self, value: open)
             .sheet(isPresented: $open) {
                 NavigationStack {
                     LeeoTipJarView<JomulSpec>(tipJar: tipJar)
