@@ -269,7 +269,7 @@ struct WishCard: View {
 
     var body: some View {
         ZStack {
-            Color.ink.opacity(0.5).ignoresSafeArea().contentShape(Rectangle()).onTapGesture { S.tick(2); onClose() }
+            LeeoScrim().contentShape(Rectangle()).onTapGesture { S.tick(2); onClose() }
                 .accessibilityLabel(Text("닫기")).accessibilityAddTraits(.isButton)
             VStack(spacing: 22) {
                 TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
@@ -334,6 +334,7 @@ struct Shop: View {
                 }
                 .buttonStyle(WoodStyle(radius: 18, lip: 6))
                 .disabled(store.busy)
+                .leeoShake(trigger: store.failed, when: store.failed)   // 결제를 마치지 못하면 살짝 흔든다
                 // 구독 값이 스토어에서 오기 전에는 구독 단추를 보이지 않는다(빈 값 단추를 누르게 하지 않게)
                 if store.subUntil == nil, store.prices[.yearly] != nil, store.prices[.monthly] != nil {
                     HStack(spacing: 10) {
